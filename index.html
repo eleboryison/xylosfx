@@ -1,233 +1,247 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYLOS BINARY // QUANTUM FLOW DESK v2 · QUALITY GATE</title>
+<title>XYLOS BINARY // QUANTUM FLOW DESK v3.1</title>
 <style>
-:root{--bg:#0B0E14;--card:#141923;--line:#232b3a;--tx:#E6E9F0;--mu:#8A93A6;--gold:#D4AF37;--up:#10B981;--dn:#EF4444}
+:root{--bg:#090C11;--pane:#10151D;--raise:#161D28;--line:#212A37;--tx:#E8ECF2;--mu:#8B95A7;--gold:#D4AF37;--up:#10B981;--dn:#EF4444;--r:12px}
 *{box-sizing:border-box}html,body{margin:0}
-body{background:radial-gradient(1200px 600px at 20% -10%,#1a2030,var(--bg));color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,sans-serif;min-height:100vh}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(20,25,35,.7);backdrop-filter:blur(10px)}
-h1{margin:0;font-size:17px;letter-spacing:.14em;color:var(--gold);font-weight:700}
-.hr{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--mu);font-variant-numeric:tabular-nums}
-.pill{padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:600;max-width:520px}
-.pill.ok{color:var(--up);border-color:#0d6b4c;background:#10b98115}.pill.err{color:var(--dn);border-color:#7f2a2a;background:#ef444415}.pill.wait{color:var(--gold);border-color:#6b5a1c}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
-/* ---- trade desk banner: countdown | signal | alignment ---- */
-.desk{display:grid;grid-template-columns:1fr 1.6fr 1fr;margin:14px;border-radius:14px;border:2px solid var(--line);background:#0e131c;overflow:hidden}
-.desk>div{padding:16px 22px}
-.desk>div+div{border-left:1px solid var(--line)}
-.desk small{display:block;color:var(--mu);font-size:11px;letter-spacing:.08em;font-weight:600}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--pane);position:sticky;top:0;z-index:8;min-height:52px}
+h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.06em;color:var(--gold)}
+h1 span{color:var(--mu);font-weight:500;margin-left:8px}
+.hr{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--mu);font-size:12px}
+.pill{padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:600;max-width:560px}
+.pill.ok{color:var(--up);border-color:#0d6b4c;background:#10b98115}.pill.err{color:var(--dn);border-color:#7f2a2a;background:#ef444415}.pill.wait{color:var(--gold);border-color:#6b5a1c}
+#dbg:empty{display:none}#dbg{font-size:12px;color:var(--gold);padding:6px 20px;word-break:break-word}
+
+.page{padding:16px 76px 28px 20px;display:grid;gap:16px}
+body.dopen .page{padding-right:calc(var(--dw,460px) + 92px)}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.lower{grid-template-columns:1fr}}
+
+.p{background:var(--pane);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--raise)}
+.ph h2{margin:0;font-size:13px;font-weight:600;color:var(--tx)}
+.ph small{color:var(--mu);font-size:12px}
+.pb{padding:14px 16px}
+h3{margin:14px 0 8px;font-size:12px;font-weight:600;color:var(--mu)}
+h3:first-child{margin-top:0}
+
+.desk{display:grid;grid-template-columns:1fr 1.7fr 1fr;border-radius:var(--r);border:2px solid var(--line);background:var(--pane);overflow:hidden}
+.desk>div{padding:16px 22px}.desk>div+div{border-left:1px solid var(--line)}
+.desk small{display:block;color:var(--mu);font-size:12px;font-weight:500}
 .desk.call{border-color:var(--up)}.desk.put{border-color:var(--dn)}
 .desk.call .sig{background:#10b9811a}.desk.put .sig{background:#ef44441a}
 .desk.now{animation:pl 1s ease-in-out infinite}@keyframes pl{50%{box-shadow:0 0 0 6px #d4af3733}}
 @media(prefers-reduced-motion:reduce){.desk.now{animation:none}}
-#cd{display:block;font-size:46px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.1;margin:2px 0}
-#cdn{letter-spacing:0;font-weight:500}
+#cd{display:block;font-size:44px;font-weight:800;color:var(--gold);line-height:1.1;margin:2px 0}
 #bdir{font-size:44px;font-weight:900;line-height:1.1;margin:2px 0;color:var(--mu)}.desk.call #bdir{color:var(--up)}.desk.put #bdir{color:var(--dn)}
-#bsub{color:var(--tx);font-size:13px;letter-spacing:0;font-weight:500;margin-top:2px}
-#bst{color:var(--gold);margin-top:6px}
-#bch{display:block;font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;margin:2px 0}
+#bsub{color:var(--tx);font-size:13px;margin-top:2px}#bst{color:var(--gold);margin-top:6px}
+#bch{display:block;font-size:40px;font-weight:800;line-height:1.1;margin:2px 0}
 .abar{height:8px;border-radius:99px;background:#202838;margin:8px 0;overflow:hidden}.abar i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
-#bchs{letter-spacing:0;font-weight:500}
 @media(max-width:900px){.desk{grid-template-columns:1fr}.desk>div+div{border-left:0;border-top:1px solid var(--line)}}
 
-/* ---- signal performance: last 15 trades ---- */
-.perf{margin:0 14px 14px}
-.perf .top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline}
-.perf h2{margin:0}
-#pst{font-size:13px;color:var(--tx);font-weight:700;font-variant-numeric:tabular-nums}
-.cells{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin:10px 0 6px}
-.cells div{min-height:50px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:800;line-height:1.1;cursor:default}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input[type=number]{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--bg);color:var(--mu);border:0;padding:7px 14px;cursor:pointer;font-weight:600}
+.seg button.on{background:var(--gold);color:#111}
+.btn{background:var(--gold);color:#111;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer}
+.btn.g{background:var(--bg);color:var(--tx);border:1px solid var(--line);font-weight:600;padding:6px 11px}
+canvas{width:100%;height:min(64vh,620px);min-height:420px;display:block;border-radius:10px;background:var(--bg);cursor:grab;touch-action:pan-y;user-select:none}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;font-size:12px;color:var(--mu)}
+.nav .btn{padding:6px 12px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mu);align-items:center}.leg i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+
+#pst{font-size:13px;font-weight:700}
+.cells{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin:0 0 10px}
+.cells div{min-height:48px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:800;line-height:1.1;cursor:default}
 .cells small{font-size:10px;font-weight:700;opacity:.85}
 .cells .wn{background:var(--up);color:#06120d}.cells .ls{background:var(--dn);color:#1a0505}.cells .dr{background:#202838;color:var(--mu)}
-.cells .e{background:transparent;border:2px dashed var(--line);color:var(--mu)}
+.cells .lm{background:none;display:block;min-height:0;font-weight:400;font-size:12px}
 .pbar{height:8px;border-radius:99px;background:#202838;overflow:hidden}.pbar i{display:block;height:100%;width:0;transition:width .4s}
-.pmeta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--mu);margin-top:6px}
-@media(max-width:620px){.cells{gap:3px}.cells div{min-height:42px;font-size:13px}.cells small{font-size:9px}}
+.pmeta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--mu);margin-top:8px}
 
-.lab{margin:0 14px 14px}.lab .top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center}.lab h2{margin:0}
-.tg{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;font-size:12px;color:var(--mu)}.tg label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.tg{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--mu)}.tg label{display:flex;gap:5px;align-items:center;cursor:pointer}
 .tw{overflow-x:auto}
-.lr{display:grid;grid-template-columns:1.5fr .6fr 1.4fr .8fr 1fr 1.6fr;gap:8px;padding:7px 4px;border-bottom:1px solid #1a2130;font-size:12px;min-width:660px;align-items:center;font-variant-numeric:tabular-nums}
-.lr.h{color:var(--mu);font-size:11px;letter-spacing:.04em;font-weight:600}
-.lr em{font-style:normal;color:var(--mu);font-size:11px}
+.lr{display:grid;grid-template-columns:1.5fr .6fr 1.4fr .8fr 1fr 1.6fr;gap:8px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:12px;min-width:660px;align-items:center}
+.lr.h{color:var(--mu);font-weight:600}.lr em{font-style:normal;color:var(--mu);font-size:11px}
 .lr .y{color:var(--up)}.lr .m{color:var(--gold)}.lr .n{color:var(--dn)}
 .lm{color:var(--mu);font-size:12px;padding:8px 0}
-main{display:grid;gap:14px;padding:0 14px 14px;grid-template-columns:1.7fr 1fr 1fr;align-items:start}
-@media(max-width:1180px){main{grid-template-columns:1fr 1fr}.chartp{grid-column:1/-1}}
-@media(max-width:720px){main{grid-template-columns:1fr}}
-.p{background:linear-gradient(180deg,#171d29,var(--card));border:1px solid var(--line);border-radius:14px;padding:14px}
-h2{margin:0 0 10px;font-size:12px;color:var(--mu);font-weight:600;letter-spacing:.06em}
-h2.sub{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-select,input[type=number]{background:#0e131c;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;min-width:0}
-.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{background:#0e131c;color:var(--mu);border:0;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600}
-.seg button.on{background:var(--gold);color:#111}
-.btn{background:var(--gold);color:#111;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
-.btn.g{background:#0e131c;color:var(--tx);border:1px solid var(--line);font-weight:600;padding:6px 10px}
-canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e131c;cursor:grab;touch-action:pan-y;user-select:none}
-.nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;font-size:12px;color:var(--mu)}
-.nav .btn{padding:6px 12px}
-.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mu);align-items:center}.leg i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.pills span{font-size:12px;padding:4px 9px;border-radius:7px;background:#0e131c;border:1px solid var(--line);color:var(--mu)}
-.pills .g{color:var(--up);border-color:#0d6b4c}.pills .r{color:var(--dn);border-color:#7f2a2a}.pills .y{color:var(--gold);border-color:#6b5a1c}
 
-/* ---- confidence check ---- */
-.vd{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0e131c;margin-bottom:6px}
-.vd b{display:block;font-size:20px;font-weight:900;letter-spacing:.02em;color:var(--mu)}
-.vd small{color:var(--mu);font-size:11px}
+.vd{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg);margin-bottom:8px}
+.vd b{display:block;font-size:20px;font-weight:900;color:var(--mu)}.vd small{color:var(--mu);font-size:12px}
 .vd.take{border-color:var(--up)}.vd.take b{color:var(--up)}
 .vd.caut{border-color:#6b5a1c}.vd.caut b{color:var(--gold)}
 .vd.skip{border-color:var(--dn)}.vd.skip b{color:var(--dn)}
-.ck{display:grid;grid-template-columns:20px 1fr auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #1a2130;font-size:12px}
+.ck{display:grid;grid-template-columns:20px 1fr auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px}
 .ck:last-child{border-bottom:0}
 .ck i{font-style:normal;font-weight:800;text-align:center}
 .ck.y i{color:var(--up)}.ck.n i{color:var(--dn)}.ck.m i{color:var(--gold)}
 .ck em{font-style:normal;color:var(--mu);font-size:11px;text-align:right}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills span{font-size:12px;padding:3px 9px;border-radius:7px;background:var(--bg);border:1px solid var(--line);color:var(--mu)}
+.pills .g{color:var(--up);border-color:#0d6b4c}.pills .r{color:var(--dn);border-color:#7f2a2a}.pills .y{color:var(--gold);border-color:#6b5a1c}
+details.more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:600}
 
-.rows{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin-bottom:10px}
-.rows span{color:var(--mu)}
-.step{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#0e131c}
-.step.act{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
-.step small{color:var(--mu);display:block}.step b{font-size:17px;font-variant-numeric:tabular-nums}
-.warn{font-size:12px;color:#f3b4b4;background:#ef444414;border:1px solid #7f2a2a;border-radius:8px;padding:8px;margin:8px 0}
-.wl{display:flex;gap:8px}.wl button{flex:1;padding:11px;border:0;border-radius:8px;font-weight:800;cursor:pointer;font:inherit;font-weight:800}
-.w{background:var(--up);color:#06120d}.l{background:var(--dn);color:#fff}
-.stat{display:flex;justify-content:space-between;margin-top:10px;color:var(--mu);font-variant-numeric:tabular-nums}
-.note{font-size:11px;color:var(--mu);padding:0 18px 18px;max-width:1100px}
-
-/* ---- AI Analyst chat ---- */
-.chat{margin:0 14px 14px;display:flex;flex-direction:column;max-height:420px}
-.chat .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.chat h2{margin:0}
-.chmsgs{flex:1;overflow-y:auto;background:#0e131c;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;min-height:180px;max-height:280px;font-size:13px;line-height:1.5}
-.chmsg{margin-bottom:12px;max-width:92%}
-.chmsg.user{margin-left:auto;text-align:right}
-.chmsg .bubble{display:inline-block;padding:8px 12px;border-radius:12px;text-align:left}
-.chmsg.bot .bubble{background:#1a2230;border:1px solid var(--line);color:var(--tx)}
+.chmsgs{overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.55;scroll-behavior:smooth}
+.chmsg{max-width:94%}.chmsg.user{align-self:flex-end;text-align:right}
+.chmsg .who{font-size:11px;color:var(--mu);margin-bottom:3px}
+.bubble{display:inline-block;padding:9px 13px;border-radius:12px;text-align:left}
+.chmsg.bot .bubble{background:var(--raise);border:1px solid var(--line)}
 .chmsg.user .bubble{background:#D4AF3722;border:1px solid #6b5a1c;color:var(--gold)}
-.chmsg .who{font-size:10px;color:var(--mu);margin-bottom:3px;letter-spacing:.04em}
-.chin{display:flex;gap:8px}
-.chin input{flex:1;background:#0e131c;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit}
-.chin button{background:var(--gold);color:#111;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;font:inherit}
-.qsugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.qsugs button{background:#0e131c;color:var(--mu);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:11px;cursor:pointer;font:inherit}
+.bubble ul{margin:6px 0 0;padding-left:18px}.bubble li{margin:2px 0}
+.bubble .t{color:var(--mu);font-size:11px;display:block;margin-top:6px}
+.qsugs{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.qsugs button{background:var(--bg);color:var(--mu);border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:12px;cursor:pointer}
 .qsugs button:hover{border-color:var(--gold);color:var(--gold)}
+.chin{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.chin input{flex:1;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0}
+
+.rows{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-bottom:12px}.rows span{color:var(--mu)}
+.step{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--bg)}
+.step.act{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.step small{color:var(--mu);display:block}.step b{font-size:17px}
+.warn{font-size:12px;color:#f3b4b4;background:#ef444414;border:1px solid #7f2a2a;border-radius:8px;padding:8px;margin:8px 0}
+.wl{display:flex;gap:8px}.wl button{flex:1;padding:11px;border:0;border-radius:8px;font-weight:800;cursor:pointer}
+.w{background:var(--up);color:#06120d}.l{background:var(--dn);color:#fff}
+.stat{display:flex;justify-content:space-between;margin-top:10px;color:var(--mu)}
+.note{font-size:12px;color:var(--mu);max-width:1000px;line-height:1.6}
+.note summary{cursor:pointer;font-weight:600}
+
+/* right-edge tab rail + drawer */
+.rail{position:fixed;right:0;top:52px;bottom:0;width:60px;background:var(--pane);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:10px 6px;z-index:7}
+.rail button{background:var(--bg);color:var(--mu);border:1px solid var(--line);border-radius:10px;padding:10px 2px;cursor:pointer;font-size:11px;font-weight:600;line-height:1.25;display:flex;flex-direction:column;align-items:center;gap:3px}
+.rail button b{font-size:15px;color:var(--tx)}
+.rail button:hover{border-color:var(--gold);color:var(--gold)}
+.rail button.on{background:var(--gold);color:#111;border-color:var(--gold)}.rail button.on b{color:#111}
+.drawer{display:none;position:fixed;right:60px;top:52px;bottom:0;width:var(--dw,460px);background:var(--pane);border-left:1px solid var(--line);z-index:6;flex-direction:column}
+.drawer.open{display:flex}
+.dp{display:none;flex-direction:column;flex:1;min-height:0}.dp.on{display:flex}
+.dp .pb{overflow:auto;flex:1}
+.dp .chmsgs{flex:1;min-height:0}
+.dclose{background:none;border:0;color:var(--mu);font-size:20px;cursor:pointer;line-height:1}
+@media(max-width:1100px){body.dopen .page{padding-right:76px}.drawer{width:min(94vw,var(--dw,460px))}}
+@media(max-width:620px){
+ .page{padding:12px 12px 76px}body.dopen .page{padding-right:12px}
+ .rail{top:auto;left:0;right:0;bottom:0;width:auto;flex-direction:row;border-left:0;border-top:1px solid var(--line);padding:6px}
+ .rail button{flex:1;flex-direction:row;justify-content:center;gap:6px}
+ .drawer{left:0;right:0;width:auto;top:52px;bottom:56px;border-left:0}
+ .cells{gap:3px}.cells div{min-height:40px;font-size:13px}.cells small{font-size:9px}}
 </style></head><body>
 <header>
- <h1>XYLOS BINARY // QUANTUM FLOW DESK v2 · QUALITY GATE</h1>
+ <h1>XYLOS BINARY<span>Quantum Flow Desk v3.1</span></h1>
  <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">STARTING…</span></div>
 </header>
-<div id="dbg" style="font-size:12px;color:var(--gold);padding:6px 20px;word-break:break-word"></div>
+<div id="dbg"></div>
 
-<!-- 1. TRADE DESK: when the candle closes, what to execute, how aligned the readings are -->
-<section class="desk" id="top">
- <div><small>CURRENT CANDLE CLOSES IN</small><span id="cd">--:--</span><small id="cdn">Waiting for live candles</small></div>
- <div class="sig"><small id="blab">NEXT TRADE</small><div id="bdir">STANDBY</div><small id="bsub">Waiting for live candles</small><small id="bst"></small></div>
- <div><small>SIGNAL ALIGNMENT</small><b id="bch">--</b><div class="abar"><i id="abar"></i></div><small id="bchs"></small></div>
-</section>
+<div class="page">
+ <section class="desk" id="top">
+  <div><small>Current candle closes in</small><span id="cd">--:--</span><small id="cdn">Waiting for live candles</small></div>
+  <div class="sig"><small id="blab">NEXT TRADE</small><div id="bdir">STANDBY</div><small id="bsub">Waiting for live candles</small><small id="bst"></small></div>
+  <div><small>Signal alignment</small><b id="bch">--</b><div class="abar"><i id="abar"></i></div><small id="bchs"></small></div>
+ </section>
 
-<!-- 1b. SIGNAL PERFORMANCE: how the recommended trade did on each of the last 15 candles -->
-<section class="p perf">
- <div class="top"><h2>SIGNAL PERFORMANCE · LAST 15 TRADES (oldest → newest)</h2><span id="pst">--</span></div>
- <div class="cells" id="pcells"></div>
- <div class="pbar"><i id="pbar"></i></div>
- <div class="pmeta"><span id="pm1">Each box = the BUY/SELL the desk recommended at a candle's close, judged on the next candle</span><span id="pm2"></span></div>
-</section>
-
-<!-- 1c. STRATEGY LAB: tests each price-action add-on on the candles loaded here -->
-<section class="p lab" id="labsec">
- <div class="top">
-  <h2>STRATEGY LAB · DO CHoCH, BOS, FVG AND ORDER BLOCKS ACTUALLY HELP?</h2>
-  <div style="display:flex;gap:8px;align-items:center">
-   <button class="btn" id="labrun">RUN LAB</button>
-   <button class="btn g" id="labtog">MINIMISE</button>
+ <section class="p">
+  <div class="ph"><h2>Chart</h2>
+   <div class="bar">
+    <select id="sym" aria-label="Market">
+     <optgroup label="24/7 Live Crypto"><option value="BINANCE:BTCUSDT">BTC/USDT</option><option value="BINANCE:ETHUSDT">ETH/USDT</option><option value="BINANCE:SOLUSDT">SOL/USDT</option></optgroup>
+     <optgroup label="Forex &amp; Gold"><option value="OANDA:EUR_USD">EUR/USD</option><option value="OANDA:GBP_USD">GBP/USD</option><option value="OANDA:USD_JPY">USD/JPY</option><option value="OANDA:AUD_USD">AUD/USD</option><option value="OANDA:EUR_JPY">EUR/JPY</option><option value="OANDA:GBP_JPY">GBP/JPY</option><option value="OANDA:XAU_USD">XAU/USD (Gold)</option></optgroup>
+    </select>
+    <div class="seg" id="exp"><button data-m="1" class="on">1 MIN</button><button data-m="2">2 MIN</button><button data-m="5">5 MIN</button></div>
+   </div>
   </div>
- </div>
- <div id="labbody">
-  <div class="tg"><span>Use in live signal:</span>
-   <label><input type="checkbox" data-f="choch" checked> CHoCH</label>
-   <label><input type="checkbox" data-f="bos" checked> BOS + retest</label>
-   <label><input type="checkbox" data-f="fvg" checked> FVG</label>
-   <label><input type="checkbox" data-f="ob" checked> Order block</label></div>
-  <div class="tw"><div id="labt"><div class="lm">Runs automatically when candles load. Press RUN LAB to repeat it.</div></div></div>
-  <div class="pmeta"><span id="labs"></span></div>
- </div>
-</section>
+  <div class="pb">
+   <canvas id="cv"></canvas>
+   <div class="nav"><button class="btn g" id="bk" title="Back in time">◀</button><button class="btn g" id="fw" title="Forward">▶</button><button class="btn g" id="zo" title="Zoom out">−</button><button class="btn g" id="zi" title="Zoom in">+</button><button class="btn" id="live">⟲ LIVE</button><span>Drag or scroll to move · Ctrl+scroll to zoom</span></div>
+   <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span>- - Key levels</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
+  </div>
+ </section>
 
-<!-- AI ANALYST CHAT -->
-<section class="p chat" id="chatsec">
- <div class="top">
-  <h2>AI ANALYST · ASK ABOUT THE CURRENT SETUP</h2>
-  <div style="display:flex;gap:8px">
-   <button class="btn g" id="chattog">MINIMISE</button>
-  </div>
+ <div class="lower">
+  <section class="p">
+   <div class="ph"><h2>Confidence check</h2><small>Should you take this signal?</small></div>
+   <div class="pb">
+    <div class="vd" id="vd"><b id="vdt">STANDBY</b><small id="vds">Waiting for live candles</small></div>
+    <div id="chk"></div>
+    <details class="more"><summary>Price action, indicators and market read</summary>
+     <h3>Price action (decides the call)</h3><div class="pills" id="gpa"></div>
+     <h3>Indicator confirmation (confirms only)</h3><div class="pills" id="gci"></div>
+     <h3>Market read</h3><div class="pills" id="pills"></div>
+    </details>
+   </div>
+  </section>
+  <section class="p">
+   <div class="ph"><h2>Capital &amp; 3-step recovery</h2></div>
+   <div class="pb">
+    <div class="rows">
+     <span>Balance ($)</span><input type="number" id="bal" value="1000" min="1" step="any">
+     <span>Base stake %</span><input type="number" id="pct" value="2" min="0.1" step="0.1">
+     <span>Payout %</span><input type="number" id="pay" value="85" min="1" max="100" step="1">
+    </div>
+    <div id="ladder"></div>
+    <div class="warn" id="risk"></div>
+    <div class="wl"><button class="w" id="win">WIN</button><button class="l" id="loss">LOSS</button></div>
+    <div class="stat"><span>Session P&amp;L: <b id="pnl">$0.00</b></span><span>W <b id="wc">0</b> / L <b id="lc">0</b></span></div>
+    <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
+   </div>
+  </section>
  </div>
- <div id="chatbody">
-  <div class="chmsgs" id="chmsgs">
-   <div class="chmsg bot"><div class="who">XYLOS ANALYST</div><div class="bubble">I can see the live desk state — current signal, confidence checks, levels, ADX, RSI, last 15 trades and more. Ask me anything about what the desk is doing right now.</div></div>
+
+ <details class="note"><summary>How this desk works, and its limits</summary>
+  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. The desk reads ANALYZING until 10 seconds before the candle closes, then runs the full confidence check. Only TAKE or TAKE WITH CAUTION setups are locked and shown, and only those are counted in Signal performance. Price action decides direction; indicators only confirm. Alignment is not a win probability. The Strategy Lab replays the rules on every loaded candle as a rules test. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
+ </details>
+</div>
+
+<nav class="rail" aria-label="Panels">
+ <button data-p="perf" title="Signal performance"><b id="rb">--</b>Signals</button>
+ <button data-p="ai" title="AI analyst"><b>AI</b>Analyst</button>
+ <button data-p="lab" title="Strategy lab"><b>&#9879;</b>Lab</button>
+</nav>
+<aside class="drawer" id="drw">
+ <section class="dp" data-p="perf">
+  <div class="ph"><h2>Signal performance · last 15 signals given</h2><span><span id="pst"></span> <button class="dclose" data-close aria-label="Close">&times;</button></span></div>
+  <div class="pb">
+   <div class="cells" id="pcells"></div>
+   <div class="pbar"><i id="pbar"></i></div>
+   <div class="pmeta"><span id="pm1">Only signals the desk actually gave are judged, on the candle after the signal. Candles with no signal are not counted.</span><span id="pm2"></span></div>
   </div>
+ </section>
+
+ <section class="dp chat" data-p="ai" id="chatsec">
+  <div class="ph"><h2>AI analyst</h2><span><small>Reads the live desk</small> <button class="dclose" data-close aria-label="Close">&times;</button></span></div>
+  <div class="chmsgs" id="chmsgs" aria-live="polite"></div>
   <div class="qsugs" id="qsugs">
-   <button data-q="Why is this signal showing?">Why this signal?</button>
-   <button data-q="Should I take this trade?">Should I take it?</button>
-   <button data-q="Explain the confidence check">Explain confidence</button>
-   <button data-q="What is the market regime right now?">Market regime?</button>
-   <button data-q="How is recent performance?">Recent performance</button>
-   <button data-q="What are the nearest key levels?">Key levels</button>
+   <button data-q="Why this signal?">Why this signal?</button>
+   <button data-q="Should I take it?">Should I take it?</button>
+   <button data-q="What could go wrong?">What could go wrong?</button>
+   <button data-q="What is the stake now?">Stake now</button>
+   <button data-q="How is recent performance?">Performance</button>
+   <button data-q="Does the lab show an edge?">Lab verdict</button>
+   <button data-q="Key levels">Key levels</button>
+   <button data-q="Market regime?">Regime</button>
   </div>
-  <div class="chin">
-   <input type="text" id="chin" placeholder="Ask about the current trade setup…" autocomplete="off">
-   <button id="chsend">Ask</button>
-  </div>
- </div>
-</section>
-
-<main>
- <!-- 2. CHART -->
- <section class="p chartp">
-  <h2>CHART</h2>
-  <div class="bar">
-   <select id="sym">
-    <optgroup label="24/7 Live Crypto"><option value="BINANCE:BTCUSDT">BTC/USDT</option><option value="BINANCE:ETHUSDT">ETH/USDT</option><option value="BINANCE:SOLUSDT">SOL/USDT</option></optgroup>
-    <optgroup label="Forex &amp; Gold"><option value="OANDA:EUR_USD">EUR/USD</option><option value="OANDA:GBP_USD">GBP/USD</option><option value="OANDA:USD_JPY">USD/JPY</option><option value="OANDA:AUD_USD">AUD/USD</option><option value="OANDA:EUR_JPY">EUR/JPY</option><option value="OANDA:GBP_JPY">GBP/JPY</option><option value="OANDA:XAU_USD">XAU/USD (Gold)</option></optgroup>
-   </select>
-   <div class="seg" id="exp"><button data-m="1" class="on">1 MIN</button><button data-m="2">2 MIN</button><button data-m="5">5 MIN</button></div>
-  </div>
-  <canvas id="cv"></canvas>
-  <div class="nav"><button class="btn g" id="bk" title="Back in time">◀</button><button class="btn g" id="fw" title="Forward">▶</button><button class="btn g" id="zo" title="Zoom out">−</button><button class="btn g" id="zi" title="Zoom in">+</button><button class="btn" id="live">⟲ LIVE</button><span>Drag or scroll to move through history · Ctrl+scroll to zoom</span></div>
-  <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span>- - Nearest key levels (R / S)</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
+  <div class="chin"><input type="text" id="chin" placeholder="Ask about the current setup…" autocomplete="off" aria-label="Ask the analyst"><button class="btn" id="chsend">Ask</button></div>
  </section>
 
- <!-- 3. SIGNAL DETAILS -->
- <section class="p">
-  <h2>CONFIDENCE CHECK · SHOULD YOU TAKE THIS SIGNAL?</h2>
-  <div class="vd" id="vd"><b id="vdt">STANDBY</b><small id="vds">Waiting for live candles</small></div>
-  <div id="chk"></div>
-  <h2 class="sub">PRICE ACTION READ (decides the call)</h2>
-  <div class="pills" id="gpa"></div>
-  <h2 class="sub">INDICATOR CONFIRMATION (confirms only)</h2>
-  <div class="pills" id="gci"></div>
-  <h2 class="sub">MARKET READ</h2>
-  <div class="pills" id="pills"></div>
- </section>
-
- <!-- 4. CAPITAL -->
- <section class="p">
-  <h2>CAPITAL &amp; 3-STEP RECOVERY DESK</h2>
-  <div class="rows">
-   <span>Balance ($)</span><input type="number" id="bal" value="1000" min="1" step="any">
-   <span>Base stake %</span><input type="number" id="pct" value="2" min="0.1" step="0.1">
-   <span>Payout %</span><input type="number" id="pay" value="85" min="1" max="100" step="1">
+ <section class="dp" data-p="lab" id="labsec">
+  <div class="ph"><h2>Strategy lab · do CHoCH, BOS, FVG and order blocks help?</h2>
+   <span style="display:flex;gap:8px;align-items:center"><button class="btn" id="labrun">Run lab</button><button class="btn g" id="labtog" style="display:none">MINIMISE</button><button class="dclose" data-close aria-label="Close">&times;</button></span></div>
+  <div class="pb" id="labbody">
+   <div class="tg"><span>Use in live signal:</span>
+    <label><input type="checkbox" data-f="choch" checked> CHoCH</label>
+    <label><input type="checkbox" data-f="bos" checked> BOS + retest</label>
+    <label><input type="checkbox" data-f="fvg" checked> FVG</label>
+    <label><input type="checkbox" data-f="ob" checked> Order block</label></div>
+   <div class="tw"><div id="labt"><div class="lm">Runs automatically when candles load. Press Run lab to repeat it.</div></div></div>
+   <div class="pmeta"><span id="labs"></span></div>
   </div>
-  <div id="ladder"></div>
-  <div class="warn" id="risk"></div>
-  <div class="wl"><button class="w" id="win">WIN</button><button class="l" id="loss">LOSS</button></div>
-  <div class="stat"><span>Session P&amp;L: <b id="pnl">$0.00</b></span><span>W <b id="wc">0</b> / L <b id="lc">0</b></span></div>
-  <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
  </section>
-</main>
-<p class="note">Decision support only — quality over quantity. Candles refresh silently in the background every second from Deriv's public WebSocket (primary), public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, CryptoCompare, Gate, MEXC, Binance, whichever responds) and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. <b>How the quality gate works:</b> the desk reads ANALYZING until 10 seconds before the candle closes. At that point a full confidence check runs. Only setups that pass as TAKE or TAKE WITH CAUTION are locked and shown; weak or conflicting setups stay in ANALYZING and are never offered. This deliberately reduces trade frequency in exchange for a higher hit rate on the signals that do appear. Place the locked trade the moment the candle closes and the next one opens. You get at most one signal per candle. <b>Price action decides the direction</b> (momentum, patterns, market structure, liquidity sweeps, key-level reactions, thrust, EMA21 pullbacks, plus optional CHoCH / BOS+retest / FVG / order blocks). <b>Indicators only confirm</b> (EMA trend &amp; slope, MACD, ADX/DI, RSI). Alignment blends the two (65 % price action / 35 % confirmation) and is not a win probability. The performance bar and Strategy Lab replay the same rules on closed candles so you can see real hit rates and the value of each add-on. The Confidence Check scores candle quality, room to the next key level, trend alignment, confirmation, market regime, historical similar setups, and a ±0.25 ATR stress test. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. The built-in AI Analyst can answer questions about the live signal, confidence checks, market regime, key levels and recent performance — it only reads the same data the panels show. Trade only what you can afford to lose.</p>
+</aside>
 
 <script>
 const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
@@ -355,7 +369,7 @@ async function liveTick(){const sym=$('sym').value;if(busy||!forming)return;
  if(liveSrc==='deriv'||!ind||!src||!sym.startsWith('BINANCE:'))return;
  const my=loadId;
  try{const r=await getCrypto(true),f=r.all[r.all.length-1];if(my===loadId&&f&&forming&&f.t===forming.t){forming=f;price=f.c;lastData=Date.now();draw()}}catch(e){}}
-/* BACKGROUND LOOP: runs every second. Keeps candles fresh, retries dead feeds, re-runs the analysis. Nothing here is visible to you. */
+/* BACKGROUND LOOP: runs every second. Keeps candles fresh, retries dead feeds, re-runs the analysis. */
 function bg(){const now=Date.now();
  if(busy){if(candles.length)analyze();return}
  if(!candles.length){if(now-lastLoad>5000)load(true);return}
@@ -367,7 +381,6 @@ function bg(){const now=Date.now();
 /* ---------- engine: PRICE ACTION decides the call, indicators only CONFIRM it (always BUY or SELL) ---------- */
 const clamp=(v,a=-1,b=1)=>Math.max(a,Math.min(b,v));
 function mkCtx(c){const cl=c.map(x=>x.c);return{e9:ema(cl,9),e21:ema(cl,21),e50:ema(cl,50),m:macd(cl),A:adxS(c),fr:fractals(c),R:rsiS(c),AT:atrS(c)}}
-/* nearest confirmed swing high above price (resistance) and swing low below price (support) */
 function levelsAt(c,n,fr,cl){let res=null,sup=null;
  for(let j=fr.length-1;j>=0;j--){const f=fr[j];if(f.i>n-2)continue;if(n-f.i>150)break;
   if(f.t==='s'){const v=c[f.i].h;if(v>cl&&(res==null||v<res))res=v}
@@ -375,7 +388,6 @@ function levelsAt(c,n,fr,cl){let res=null,sup=null;
  return{res,sup}}
 const FEAT={choch:true,bos:true,fvg:true,ob:true};
 const swings=(c,n,fr,t,max)=>fr.filter(f=>f.t===t&&f.i<=n-2&&n-f.i<=max);
-/* BOS: a close beyond the last swing high/low. A retest that holds scores full; a fresh break scores half. */
 function bosV(c,n,fr,atr){
  const FH=swings(c,n,fr,'s',90),FL=swings(c,n,fr,'b',90);if(!FH.length||!FL.length)return 0;
  const k=c[n],hi=FH[FH.length-1].i,H=c[hi].h,li=FL[FL.length-1].i,L=c[li].l;let v=0,bj=-1;
@@ -384,14 +396,12 @@ function bosV(c,n,fr,atr){
  bj=-1;for(let j=li+1;j<=n;j++)if(c[j].c<L){bj=j;break}
  if(bj>=0&&bj>=n-10&&k.c<L){if(bj===n)v-=.5;else{let rt=false;for(let m=bj+1;m<=n;m++)if(c[m].h>=L-.3*atr){rt=true;break}if(rt&&k.c<k.o)v-=1}}
  return v}
-/* CHoCH: a downtrend (lower highs + lower lows) whose last lower high is broken upward, or the mirror for an uptrend. */
 function chochV(c,n,fr){
  const FH=swings(c,n,fr,'s',120),FL=swings(c,n,fr,'b',120);if(FH.length<2||FL.length<2)return 0;
  const h1=FH[FH.length-1].i,h0=FH[FH.length-2].i,l1=FL[FL.length-1].i,l0=FL[FL.length-2].i,k=c[n];let v=0;
  if(c[h1].h<c[h0].h&&c[l1].l<c[l0].l){const lv=c[h1].h;let bj=-1;for(let j=h1+1;j<=n;j++)if(c[j].c>lv){bj=j;break}if(bj>=0&&bj>=n-6&&k.c>lv)v+=bj===n?1:.7}
  if(c[h1].h>c[h0].h&&c[l1].l>c[l0].l){const lv=c[l1].l;let bj=-1;for(let j=l1+1;j<=n;j++)if(c[j].c<lv){bj=j;break}if(bj>=0&&bj>=n-6&&k.c<lv)v-=bj===n?1:.7}
  return v}
-/* FVG: unfilled 3-candle gap in the last 30 candles. Price returning into it and rejecting scores. */
 function fvgV(c,n,atr){const k=c[n];let v=0,bull=false,bear=false;
  for(let i=n-1;i>=Math.max(2,n-30)&&!(bull&&bear);i--){const a=c[i-2],b=c[i];
   if(!bull&&b.l-a.h>=.2*atr){const top=b.l,bot=a.h;let ok=true;for(let m=i+1;m<n;m++)if(c[m].c<bot){ok=false;break}
@@ -399,7 +409,6 @@ function fvgV(c,n,atr){const k=c[n];let v=0,bull=false,bear=false;
   if(!bear&&a.l-b.h>=.2*atr){const top=a.l,bot=b.h;let ok=true;for(let m=i+1;m<n;m++)if(c[m].c>top){ok=false;break}
    if(ok){bear=true;if(k.h>=bot&&k.h<=top+.3*atr&&k.c<k.o&&k.c<(top+bot)/2)v-=1}}}
  return v}
-/* Order block: last opposite candle before a displacement of 1 ATR+, still unbroken. Price returning to it and rejecting scores. */
 function obV(c,n,atr){const k=c[n];let v=0,bull=false,bear=false;
  for(let i=n-3;i>=Math.max(1,n-40)&&!(bull&&bear);i--){const o=c[i];
   if(!bull&&o.c<o.o){let d=false;for(let m=i+1;m<=i+3&&m<n;m++)if(c[m].c>o.h+atr){d=true;break}
@@ -426,7 +435,6 @@ function sigAt(c,n,X,ft=FEAT){
  if(FL.length&&cl<c[FL[FL.length-1].i].l)st-=.5;
  add('pa','Market structure',3.5,st);
  let sw=0;if(k.l<p.l&&k.c>p.l)sw+=1;if(k.h>p.h&&k.c<p.h)sw-=1;add('pa','Liquidity sweep',2.5,sw);
- /* key level reaction: bounce off a swing low / reject a swing high / break-through of either */
  let kl=0;fr.filter(f=>f.i<=n-2&&n-f.i<=120).slice(-12).forEach(f=>{
   if(f.t==='b'){const L=c[f.i].l;
    if(k.l<=L+.3*atr&&k.l>=L-.8*atr&&cl>L&&cl>k.o)kl+=1;
@@ -466,48 +474,48 @@ function backtest(){const key=$('sym').value+exp+candles.length+candles[candles.
  btKey=key;bt=rec;return rec}
 function est(rec,al,h){let win=0,n=0;for(const w of[4,8,15,100]){win=0;n=0;rec.forEach(r=>{if(Math.abs(r.al-al)<=w&&r.w[h]!=null){n++;win+=r.w[h]}});if(n>=15)break}
  return{p:n?win/n:null,n}}
-/* STRESS TEST: re-run the whole vote with the forming candle's close nudged ±0.25 ATR. Returns how many of the 2 nudges keep the same call. */
+/* STRESS TEST: re-run the whole vote with the forming candle's close nudged ±0.25 ATR. */
 function stress(arr,call,atr){const base=arr.slice(-250),last=base[base.length-1];let held=0;
  [1,-1].forEach(s=>{const c2=last.c+s*.25*atr,q={t:last.t,o:last.o,h:Math.max(last.h,c2),l:Math.min(last.l,c2),c:c2,v:0},b=base.slice(0,-1).concat([q]),r=sigAt(b,b.length-1,mkCtx(b));if((r.dirS>0)===call)held++});
  return held}
 function hms(t){return new Date(t*1000).toLocaleTimeString([],{hour12:false})}
 function mmss(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 
-/* ---------- performance bar: the recommended trade of each of the last 15 candles ---------- */
-function perf(rec){
- const last=rec.slice(-15);let w=0,l=0,d=0;
- const cells=last.map(r=>{const o=r.w[0],cls=o==null?'dr':o?'wn':'ls';if(o==null)d++;else if(o)w++;else l++;
-  const q=candles[r.i+1],tm=q?hms(q.t):'';
-  return`<div class="${cls}" title="${tm} · ${r.d==='b'?'BUY':'SELL'} · ${o==null?'doji — no result':o?'WIN':'LOSS'}">${r.d==='b'?'▲':'▼'}<small>${o==null?'–':o?'WIN':'LOSS'}</small></div>`}).join('');
- const dec=w+l,rate=dec?Math.round(w/dec*100):null,be=Math.round(100/(1+((+$('pay').value||85)/100)));
- let sk=0,sw=null;for(let i=last.length-1;i>=0;i--){const o=last[i].w[0];if(o==null)continue;if(sw===null)sw=o;if(o===sw)sk++;else break}
- setH('pcells',cells);
- setT('pst',rate==null?'--':w+' W · '+l+' L'+(d?' · '+d+' doji':'')+' → '+rate+'% hit rate');
- $('pbar').style.width=(rate==null?0:rate)+'%';$('pbar').style.background=rate==null?'#8A93A6':rate>=be?'#10B981':rate>=be-8?'#D4AF37':'#EF4444';
- setT('pm2',(sw===null?'':'Current streak: '+sk+(sw?' win':' loss')+(sk>1?'s':'')+' · ')+'Break-even at your payout: '+be+'%')}
+/* ---------- SIGNAL LOG: only signals the desk actually gave are ever judged win/loss ---------- */
+let sigLog=[];try{sigLog=JSON.parse(localStorage.getItem('xylosSigLog')||'[]')}catch(e){}
+function logSig(t,ui){const s=$('sym').value,per=exp*60;
+ if(sigLog.some(e=>e.s===s&&e.per===per&&e.t===t))return;
+ sigLog.push({s,per,t,d:ui.call?'b':'s',al:ui.al,vc:ui.vc});if(sigLog.length>300)sigLog.shift();
+ try{localStorage.setItem('xylosSigLog',JSON.stringify(sigLog))}catch(e){}}
+/* result of one logged signal: 'p' = trade candle not closed yet, null = doji, 1 = win, 0 = loss */
+function sigRes(e){const q=candles.find(x=>x.t===e.t+e.per);if(!q)return'p';if(q.c===q.o)return null;return(q.c>q.o)===(e.d==='b')?1:0}
+function mySigs(){const s=$('sym').value,per=exp*60;return sigLog.filter(e=>e.s===s&&e.per===per).slice(-15).map(e=>Object.assign({},e,{o:sigRes(e)}))}
+function sigStats(){const L=mySigs();let w=0,l=0,d=0,p=0;L.forEach(r=>{if(r.o==='p')p++;else if(r.o==null)d++;else r.o?w++:l++});
+ let sk=0,sw=null;for(let i=L.length-1;i>=0;i--){const o=L[i].o;if(o==='p'||o==null)continue;if(sw===null)sw=o;if(o===sw)sk++;else break}
+ return{n:L.length,w,l,d,p,rate:w+l?Math.round(w/(w+l)*100):null,streak:sw===null?null:sk+(sw?' win':' loss')+(sk>1?'s':'')}}
+function perf(){
+ const L=mySigs(),S=sigStats(),be=Math.round(100/(1+((+$('pay').value||85)/100)));
+ const cells=L.map(r=>{const o=r.o,cls=o==='p'||o==null?'dr':o?'wn':'ls',txt=o==='p'?'WAIT':o==null?'–':o?'WIN':'LOSS';
+  return`<div class="${cls}" title="${hms(r.t+r.per)} · ${r.d==='b'?'BUY':'SELL'} · ${r.vc==='take'?'TAKE':'CAUTION'} · ${o==='p'?'waiting for the trade candle to close':o==null?'doji — no result':o?'WIN':'LOSS'}">${r.d==='b'?'▲':'▼'}<small>${txt}</small></div>`}).join('');
+ setH('pcells',cells||'<div class="lm">No signals given yet on this market and timeframe. Only locked TAKE / CAUTION signals are judged here.</div>');
+ setT('pst',S.rate==null?(S.n?S.n+' given · no result yet':'No signals yet'):S.w+' W · '+S.l+' L'+(S.d?' · '+S.d+' doji':'')+(S.p?' · '+S.p+' pending':'')+' → '+S.rate+'%');
+ setT('rb',S.rate==null?'--':S.rate+'%');
+ $('pbar').style.width=(S.rate==null?0:S.rate)+'%';$('pbar').style.background=S.rate==null?'#8A93A6':S.rate>=be?'#10B981':S.rate>=be-8?'#D4AF37':'#EF4444';
+ setT('pm2',(S.streak?'Current streak: '+S.streak+' · ':'')+'Break-even at your payout: '+be+'%')}
 
 /* ---------- confidence check: a transparent checklist, not a promise ---------- */
 function confidence(sg,call,locked,e,hr,X,arr,n){
  const k=sg.k,cl=k.c,rng=(k.h-k.l)||1e-12,atr=sg.atr,lv=sg.lv,C=[];
- const tri=(ok,m)=>ok?true:m?null:false;
- // 1 price action conviction
  const a=Math.abs(sg.Spa);C.push({t:'Price action is clear',ok:a>=.35?true:a>=.18?null:false,d:'score '+Math.round(a*100)+'/100'});
- // 2 candle quality
  const cp=call?(cl-k.l)/rng:(k.h-cl)/rng;C.push({t:'Candle closes with the move',ok:cp>=.65?true:cp>=.5?null:false,d:'closes in '+Math.round(cp*100)+'% of range'});
- // 3 room to run
  const dist=call?(lv.res==null?null:(lv.res-cl)/atr):(lv.sup==null?null:(cl-lv.sup)/atr);
  C.push({t:call?'Room up to resistance':'Room down to support',ok:dist==null?true:dist>=1?true:dist>=.5?null:false,d:dist==null?'no level nearby':dist.toFixed(1)+' ATR'});
- // 4 bigger trend
  const tr=call?(cl>X.e50[n]?1:0)+(X.e21[n]>X.e50[n]?1:0):(cl<X.e50[n]?1:0)+(X.e21[n]<X.e50[n]?1:0);
  C.push({t:'Trades with the bigger trend',ok:tr===2?true:tr===1?null:false,d:tr===2?'EMA 21/50 agree':tr===1?'mixed':'counter-trend'});
- // 5 indicator confirmation
  const conflict=sg.Sci*sg.dirS<-.3;
  C.push({t:'Indicators confirm',ok:conflict?false:sg.ciN>=3?true:sg.ciN===2?null:false,d:sg.ciN+'/'+sg.ciT+(conflict?' · conflict':'')});
- // 6 conditions
  C.push({t:'Market is moving, not ranging',ok:sg.ax>=20?true:sg.ax>=15?null:false,d:'ADX '+sg.ax.toFixed(0)});
- // 7 history
  C.push({t:'Similar setups paid off',ok:hr==null||e.n<15?null:hr>=58?true:hr>=52?null:false,d:hr==null||e.n<15?'not enough history':hr+'% (n='+e.n+')'});
- // 8 stress test
  if(locked)C.push({t:'Stress test',ok:true,d:'candle closed — locked'});
  else{const hd=stress(arr,call,atr);C.push({t:'Stress test (price ±0.25 ATR)',ok:hd===2?true:hd===1?null:false,d:hd===2?'call holds both ways':hd===1?'flips one way':'flips both ways'})}
  let sc=0;C.forEach(x=>{sc+=x.ok===true?1:x.ok===null?.5:0});const pct=sc/C.length;
@@ -518,8 +526,7 @@ const REV=10; /* seconds before the candle closes at which the signal drops */
 let sigLock=null;
 function empty(){pred=null;lvl=null;sigLock=null;setC('top','desk');setT('blab','NEXT TRADE');setT('bdir','STANDBY');setT('bsub','Waiting for live candles');setT('bst','');setT('bch','--');setT('bchs','');$('abar').style.width='0%';
  setH('pills','');setH('gpa','');setH('gci','');setH('chk','');setC('vd','vd');setT('vdt','STANDBY');setT('vds','Waiting for live candles');
- setH('pcells','');setT('pst','--');$('pbar').style.width='0%';setT('pm2','');ind=null;draw()}
-/* everything the signal panels show, frozen at the moment the signal drops */
+ ind=null;draw()}
 function buildUI(sg,e,hr,X,arr,n){
  const call=sg.dirS>0,verb=call?'BUY':'SELL',cf=confidence(sg,call,false,e,hr,X,arr,n);
  const chip=x=>`<span class="${x.v>.05?'g':x.v<-.05?'r':''}">${x.name} ${x.v>.05?'▲':x.v<-.05?'▼':'•'}</span>`;
@@ -533,9 +540,7 @@ function buildUI(sg,e,hr,X,arr,n){
   gci:sg.V.filter(x=>x.g==='ci').map(chip).join(''),
   hrPill:`<span class="${e.n<30?'y':''}">Past hit rate at this alignment: ${hr==null?'n/a':hr+'%'} (n=${e.n}${e.n<30?', small sample':''})</span>`,
   abarCol:call?'#10B981':'#EF4444'}}
-/* TIMING: the desk reads ANALYZING... until REV seconds before the current candle closes. Then the signal drops and is LOCKED:
-   the BUY/SELL shown is the trade to place the moment that candle closes and the next one opens. It stays on screen through the
-   first seconds of the new candle (EXECUTE NOW), then the desk goes back to ANALYZING... for the next candle. */
+/* TIMING: ANALYZING until REV seconds before the candle closes. Then, only if the quality gate passes, the signal drops, is LOCKED and logged. */
 function analyze(){
  if(candles.length<80)return empty();
  if(labKey!==$('sym').value+exp){labKey=$('sym').value+exp;setTimeout(runLab,400)}
@@ -548,9 +553,8 @@ function analyze(){
  if(forming&&left<=REV&&(!sigLock||sigLock.t!==forming.t)){
   const e=est(rec,sg.align,0),hr=e.p==null?null:Math.round(e.p*100);
   const ui=buildUI(sg,e,hr,X,arr,n);
-  // QUALITY GATE: only lock & show the trade when the confidence filter says take or caution.
-  // Skip-grade setups stay in ANALYZING — fewer signals, materially higher hit rate on those that fire.
-  if(ui.vc!=='skip') sigLock={t:forming.t,ui}}
+  /* QUALITY GATE: only lock, show and LOG the trade when the confidence filter says take or caution. */
+  if(ui.vc!=='skip'){sigLock={t:forming.t,ui};logSig(forming.t,ui)}}
  let mode='an',ui=null;
  if(forming&&sigLock&&sigLock.t===forming.t){mode='pre';ui=sigLock.ui}
  else if(forming&&sigLock&&sigLock.t+per===forming.t&&age>=0&&age<W){mode='now';ui=sigLock.ui}
@@ -583,7 +587,7 @@ function analyze(){
   `<span class="r">Resistance ${lv.res==null?'--':fmt(lv.res)+' · '+((lv.res-cl)/atr).toFixed(1)+' ATR'}</span>`+
   `<span class="g">Support ${lv.sup==null?'--':fmt(lv.sup)+' · '+((cl-lv.sup)/atr).toFixed(1)+' ATR'}</span>`+
   (ui?ui.hrPill:''));
- perf(rec);
+ perf();
  draw()}
 
 /* ---------- strategy lab ---------- */
@@ -655,7 +659,7 @@ function draw(){
   setT('px',new Date(q.t*1000).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'  O '+fmt(q.o)+'  H '+fmt(q.h)+'  L '+fmt(q.l)+'  C '+fmt(q.c))}
  else setT('px',live?(forming?'Live ':'Last close ')+fmt(p0):'History view · '+hms(cs[N-1].t)+' · press LIVE')}
 
-/* ---------- clock & countdown: ONLY the time until the current candle closes ---------- */
+/* ---------- clock & countdown ---------- */
 function tick(){const n=new Date();
  setT('clk','UTC '+n.toISOString().slice(11,19)+' · Local '+n.toLocaleTimeString());
  if(!candles.length){setT('cd','--:--');setT('cdn','Waiting for live candles');return}
@@ -700,215 +704,108 @@ $('sym').onchange=()=>{resetData();load(false)};
 $('win').onclick=()=>result(true);$('loss').onclick=()=>result(false);
 $('reset').onclick=()=>{stop=false;pnl=0;wc=0;lc=0;step=0;renderRisk()};
 
-/* ---------- AI Analyst chatbot (context-aware, no external API) ---------- */
-let chatMin=false;
-$('chattog').onclick=()=>{chatMin=!chatMin;$('chatbody').style.display=chatMin?'none':'block';$('chattog').textContent=chatMin?'EXPAND':'MINIMISE'};
+/* ---------- drawer ---------- */
+const DW={perf:460,ai:460,lab:780};let dcur=null;
+function openD(k){dcur=(k==null||dcur===k)?null:k;document.body.classList.toggle('dopen',!!dcur);$('drw').classList.toggle('open',!!dcur);
+ document.querySelectorAll('.dp').forEach(p=>p.classList.toggle('on',p.dataset.p===dcur));
+ document.querySelectorAll('.rail button').forEach(b=>b.classList.toggle('on',b.dataset.p===dcur));
+ if(dcur){document.documentElement.style.setProperty('--dw',DW[dcur]+'px');if(dcur==='ai'){const m=$('chmsgs');m.scrollTop=m.scrollHeight;setTimeout(()=>$('chin').focus(),50)}}
+ setTimeout(draw,0)}
+document.querySelectorAll('.rail button').forEach(b=>b.onclick=()=>openD(b.dataset.p));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>openD(null));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dcur)openD(null)});
 
-function addMsg(who, text){
-  const box=$('chmsgs');
-  const div=document.createElement('div');
-  div.className='chmsg '+(who==='user'?'user':'bot');
-  div.innerHTML=`<div class="who">${who==='user'?'YOU':'XYLOS ANALYST'}</div><div class="bubble">${text}</div>`;
-  box.appendChild(div);
-  box.scrollTop=box.scrollHeight;
-}
+/* ---------- AI Analyst: runs fully in the page, reads the same numbers the panels show ---------- */
+const chatMem={topic:null};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+function addMsg(who,html){const b=$('chmsgs'),d=document.createElement('div');d.className='chmsg '+(who==='user'?'user':'bot');
+ d.innerHTML='<div class="who">'+(who==='user'?'You':'Analyst')+'</div><div class="bubble">'+html+'</div>';b.appendChild(d);b.scrollTop=b.scrollHeight}
+const B=t=>'<b>'+t+'</b>',LI=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
 
-function getDeskContext(){
-  // Build a live snapshot the bot can reason about
-  const ctx={
-    hasData: candles.length>=80,
-    sym: $('sym').value.split(':')[1]||$('sym').value,
-    exp: exp,
-    forming: !!forming,
-    left: null,
-    signal: null,
-    mode: 'idle',
-    align: null,
-    verdict: null,
-    dir: null,
-    spa: null,
-    sci: null,
-    adx: null,
-    rsi: null,
-    chop: null,
-    res: null,
-    sup: null,
-    atr: null,
-    price: price,
-    lastPerf: null,
-    streak: null
-  };
-  if(!ctx.hasData) return ctx;
+function snap(){
+ const S={ok:candles.length>=80,sym:($('sym').value.split(':')[1]||'').replace('_','/'),exp,fmt:v=>v==null?'none nearby':v.toFixed(v>100?2:5)};
+ if(!S.ok)return S;
+ const per=exp*60,now=Date.now()/1000;
+ S.left=forming?Math.max(0,Math.ceil(forming.t+per-now)):null;
+ S.ui=forming&&sigLock&&(sigLock.t===forming.t||sigLock.t+per===forming.t)?sigLock.ui:null;
+ S.entry=!!(pred&&pred.entry);
+ try{S.sg=sigAt(ind.arr,ind.arr.length-1,ind)}catch(e){}
+ S.chk=[...document.querySelectorAll('#chk .ck')].map(r=>({s:r.classList.contains('y')?'pass':r.classList.contains('m')?'mixed':'fail',t:r.children[1].textContent,d:r.children[2].textContent}));
+ S.be=Math.round(100/(1+((+$('pay').value||85)/100)));
+ Object.assign(S,sigStats());
+ return S}
 
-  const per=exp*60, nowS=Date.now()/1000;
-  if(forming){
-    ctx.left = Math.max(0, Math.ceil(forming.t+per-nowS));
-  }
-
-  // Current locked or live analysis
-  if(sigLock && sigLock.ui){
-    const ui=sigLock.ui;
-    ctx.signal = ui.verb;
-    ctx.dir = ui.call ? 'BUY' : 'SELL';
-    ctx.align = ui.al;
-    ctx.verdict = ui.vc; // take / caut / skip
-    ctx.mode = (pred && pred.entry) ? 'EXECUTE NOW' : 'LOCKED (wait for close)';
-  } else {
-    ctx.mode = 'ANALYZING';
-  }
-
-  // Live indicators from last analysis if available
-  if(ind && ind.arr){
-    const n=ind.arr.length-1;
-    try{
-      const sg = sigAt(ind.arr, n, ind);
-      ctx.spa = Math.round(sg.Spa*100);
-      ctx.sci = Math.round(sg.Sci*100);
-      ctx.adx = sg.ax ? sg.ax.toFixed(1) : null;
-      ctx.rsi = sg.rsi != null ? Math.round(sg.rsi) : null;
-      ctx.chop = sg.chop;
-      ctx.atr = sg.atr;
-      if(sg.lv){
-        ctx.res = sg.lv.res;
-        ctx.sup = sg.lv.sup;
-      }
-      if(!ctx.signal){
-        // Even while analyzing we can still report the current lean
-        ctx.lean = sg.dirS > 0 ? 'BUY' : 'SELL';
-        ctx.align = sg.align;
-      }
-    }catch(e){}
-  }
-
-  // Performance snapshot
-  try{
-    const rec = backtest();
-    if(rec && rec.length){
-      const last = rec.slice(-15);
-      let w=0,l=0,d=0;
-      last.forEach(r=>{const o=r.w[0]; if(o==null)d++; else if(o)w++; else l++});
-      const dec=w+l;
-      ctx.lastPerf = dec ? Math.round(w/dec*100) : null;
-      ctx.wins = w; ctx.losses = l; ctx.dojis = d;
-      // streak
-      let sk=0, sw=null;
-      for(let i=last.length-1;i>=0;i--){
-        const o=last[i].w[0]; if(o==null) continue;
-        if(sw===null) sw=o;
-        if(o===sw) sk++; else break;
-      }
-      ctx.streak = sw===null ? null : (sk + (sw?' win':' loss') + (sk>1?'s':''));
-    }
-  }catch(e){}
-
-  return ctx;
-}
-
+const INTENTS=[
+ {k:'why',re:/why|reason|driv|behind|explain.*(signal|call)|how.*(decid|pick)/,a:S=>{
+  const sg=S.sg;if(!sg)return'The engine has not produced a reading yet.';
+  const dir=sg.dirS>0?'BUY':'SELL',sup=sg.V.filter(x=>x.g==='pa'&&x.v*sg.dirS>.05).sort((a,b)=>b.w*Math.abs(b.v)-a.w*Math.abs(a.v)).slice(0,3),
+   opp=sg.V.filter(x=>x.v*sg.dirS<-.05).sort((a,b)=>b.w*Math.abs(b.v)-a.w*Math.abs(a.v)).slice(0,2);
+  let h=(S.ui?'The locked call is '+B(S.ui.verb):'The current lean is '+B(dir)+' (not locked, no signal given)')+' with alignment at '+B(sg.align+'%')+'. ';
+  h+='Price action scores '+Math.round(sg.Spa*100)+'/100 and indicators '+Math.round(sg.Sci*100)+'/100.';
+  if(sup.length)h+='<br>Strongest price-action reasons:'+LI(sup.map(x=>x.name));
+  if(opp.length)h+='Working against it:'+LI(opp.map(x=>x.name+(x.g==='ci'?' (indicator)':'')));
+  if(sg.noPA)h+='<br>Price action has no real edge right now, so the lean comes from indicators alone. That is weak.';
+  return h}},
+ {k:'take',re:/should i|take (it|this)|enter|worth|good (trade|setup)|green light|trade it/,a:S=>{
+  if(!S.ui)return'There is no locked signal. The desk stays in ANALYZING until a setup clears the quality gate, so the answer for now is '+B('no trade')+'. Waiting is a valid position.';
+  const v=S.ui.vc,bad=S.chk.filter(c=>c.s==='fail').map(c=>c.t),mix=S.chk.filter(c=>c.s==='mixed').length;
+  let h='Verdict: '+B(v==='take'?'TAKE':'TAKE WITH CAUTION')+' on a '+B(S.ui.verb)+', alignment '+S.ui.al+'%. ';
+  h+=bad.length?'Failed checks: '+bad.join(', ')+'. ':'No checks failed. ';if(mix)h+=mix+' were borderline. ';
+  if(S.rate!=null)h+='Signals given recently hit '+S.rate+'% against a break-even of '+S.be+'%. ';
+  return h+'<span class="t">A passing check is a filter, not a prediction. Any single trade can lose.</span>'}},
+ {k:'risk',re:/wrong|risk|fail|lose|losing|danger|flip|invalid|against|weak|worry/,a:S=>{
+  if(!S.chk.length)return'No locked setup to stress yet. Ask again when a signal drops.';
+  const items=S.chk.filter(c=>c.s!=='pass').map(c=>c.t+' ('+c.d+')');
+  let h='Where this setup is exposed:';h+=items.length?LI(items):'<br>Every check passed, but the next candle can still go against you.';
+  if(S.sg&&S.sg.chop)h+='ADX is low, so the market is ranging and signals are less reliable.<br>';
+  return h+'Remember the loss path: each recovery step stakes more, and Step 3 losing triggers the hard stop.'}},
+ {k:'checks',re:/confidence|checklist|check list|filter|gate|score|criteria/,a:S=>{
+  if(!S.chk.length)return'The confidence check runs when a signal drops, '+B('10 seconds')+' before the candle closes. It scores price-action clarity, candle quality, room to the next level, trend alignment, indicator confirmation, ADX, history of similar setups and a &plusmn;0.25 ATR stress test. Setups that fail it are never given as signals.';
+  return'Current checklist:'+LI(S.chk.map(c=>(c.s==='pass'?'&#10003; ':c.s==='mixed'?'~ ':'&#10007; ')+c.t+' <i>'+esc(c.d)+'</i>'))}},
+ {k:'perf',re:/perform|hit rate|win rate|record|last 15|recent|streak|how.*(doing|going)/,a:S=>{
+  if(!S.n)return'The desk has not given any signal for this market and timeframe yet, so there is nothing to judge. Candles with no signal are never counted as wins or losses.';
+  if(S.rate==null)return'The desk has given '+S.n+' signal'+(S.n>1?'s':'')+', but none has closed with a result yet (pending or doji).';
+  return'Of the last '+(S.w+S.l+S.d+S.p)+' signals given: '+B(S.w+' W / '+S.l+' L')+(S.d?' ('+S.d+' dojis)':'')+(S.p?', '+S.p+' pending':'')+', a '+B(S.rate+'%')+' hit rate'+(S.streak?', current streak '+S.streak:'')+'. Break-even at your payout is '+S.be+'%, so this sample is '+(S.rate>=S.be?'above':'below')+' it. A handful of signals is a very small sample.'}},
+ {k:'lab',re:/lab|edge|backtest|proven|prove|choch|bos|fvg|order block|add-?on|strategy/,a:S=>{
+  const rows=[...document.querySelectorAll('#labt .lr:not(.h)')].map(r=>[...r.children].map(c=>c.textContent.trim()));
+  if(!rows.length)return'The lab has not finished yet. Open the Lab tab and press Run lab, then ask again.';
+  return'Strategy lab on the loaded candles (a rules test over every candle, separate from the signals actually given):'+LI(rows.map(r=>r[0]+': '+r[2]+' &rarr; '+r[5]))+esc(($('labs').textContent||''))}},
+ {k:'stake',re:/stake|how much|martingale|recover|step|capital|balance|size|bet/,a:S=>{
+  const s=stakes(),n=['Step 1','Step 2','Step 3'];
+  return'Active: '+B(n[step]+' = $'+s[step].toFixed(2))+'. Ladder: '+s.map((v,i)=>n[i]+' $'+v.toFixed(2)).join(' &middot; ')+'. Total at risk if all three lose: '+B('$'+(s[0]+s[1]+s[2]).toFixed(2))+'. Session P&amp;L '+(pnl<0?'-':'')+'$'+Math.abs(pnl).toFixed(2)+'.'+(stop?' <b>Hard stop is active: step away.</b>':'')}},
+ {k:'levels',re:/level|support|resistance|room|target|swing|where.*(go|stop)/,a:S=>{
+  const sg=S.sg;if(!sg)return'No levels yet.';const p=sg.k.c,at=sg.atr,lv=sg.lv;
+  return'Resistance '+B(S.fmt(lv.res))+(lv.res?' ('+((lv.res-p)/at).toFixed(1)+' ATR away)':'')+'<br>Support '+B(S.fmt(lv.sup))+(lv.sup?' ('+((p-lv.sup)/at).toFixed(1)+' ATR away)':'')+'<br><span class="t">Less than 1 ATR of room in the trade direction fails the room check.</span>'}},
+ {k:'regime',re:/regime|trend|range|ranging|chop|adx|volatil|condition|market/,a:S=>{
+  const sg=S.sg;if(!sg)return'No reading yet.';
+  return'ADX is '+B(sg.ax.toFixed(1))+': '+(sg.ax>=25?'a strong trend':sg.ax>=20?'a developing trend':'a ranging or choppy market, where the desk is least reliable')+'. RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+(sg.rsi>=70?' (stretched high)':sg.rsi<=30?' (stretched low)':' (neutral zone)')+'.'}},
+ {k:'timing',re:/when|time|close|clock|expire|expiry|enter now|execute|late/,a:S=>{
+  if(S.left==null)return'Waiting for the next candle to open.';
+  return'The '+S.exp+'-minute candle closes in '+B(S.left+'s')+'. '+(S.entry?'The new candle has just opened: '+B('execute now')+' if you are taking the locked trade.':S.ui?'The signal is locked. Place '+B(S.ui.verb)+' at the close.':'The signal drops '+REV+'s before the close, and only if it passes the quality gate.')}},
+ {k:'status',re:/status|happening|now|doing|current|summary|overview|update/,a:S=>{
+  let h=B(S.sym)+' &middot; '+S.exp+' min. ';
+  h+=S.ui?(S.entry?'EXECUTE NOW: ':'Locked: ')+B(S.ui.verb)+' ('+S.ui.al+'%, '+S.ui.vc+').':'No signal given; the desk is analysing.';
+  if(S.sg)h+=' Lean: '+(S.sg.dirS>0?'BUY':'SELL')+' at '+S.sg.align+'%. ADX '+S.sg.ax.toFixed(0)+'.';
+  if(S.rate!=null)h+=' Hit rate on signals given: '+S.rate+'%.';return h}},
+ {k:'ind',re:/rsi|macd|indicator|ema|momentum/,a:S=>{
+  const sg=S.sg;if(!sg)return'No reading yet.';
+  return'Indicator side: '+Math.round(sg.Sci*100)+'/100, '+sg.ciN+' of '+sg.ciT+' agree with the call. RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+', ADX '+sg.ax.toFixed(0)+'. Indicators confirm but never choose the direction.'}},
+ {k:'help',re:/help|what can you|commands|hello|^hi\b|hey/,a:()=>'Ask me about the live setup. For example:'+LI(['Why this signal?','Should I take it?','What could go wrong?','What is the stake now?','How is recent performance?','Does the lab show an edge?'])+'I only read numbers already on this page. I cannot predict the next candle.'}
+];
 function botReply(q){
-  const ctx = getDeskContext();
-  const low = q.toLowerCase().trim();
-
-  if(!ctx.hasData){
-    return "I don't have enough live candles yet. Wait until the desk shows LIVE status and at least 80 closed candles, then ask again.";
-  }
-
-  // --- Why this signal / explain current call ---
-  if(/why.*(signal|call|buy|sell|showing|this)/.test(low) || low==='why this signal?'){
-    if(ctx.verdict==='skip' || !ctx.signal){
-      return `Right now the quality gate is holding the signal in ANALYZING. Price-action edge is ${ctx.spa!=null?ctx.spa+'/100':'unknown'} and the confidence filter did not clear TAKE or CAUTION. The desk only shows a trade when confluence is high enough.`;
-    }
-    return `The locked signal is <b>${ctx.dir}</b> with ${ctx.align}% alignment (${ctx.verdict==='take'?'TAKE':'TAKE WITH CAUTION'}). Price action is leaning ${ctx.spa>=0?'bullish':'bearish'} (score ${ctx.spa}/100) and indicators are ${ctx.sci>=0?'supportive':'mixed'} (${ctx.sci}/100). The quality gate passed, so the desk is willing to show this one.`;
-  }
-
-  // --- Should I take it? ---
-  if(/should i (take|trade|enter)|take this|is it good|recommend/.test(low)){
-    if(!ctx.signal){
-      return `No locked signal at the moment. The desk is still scanning. Only TAKE or TAKE WITH CAUTION setups are offered — when one appears I can give a clearer view.`;
-    }
-    if(ctx.verdict==='take'){
-      return `The confidence filter scored this as a clean <b>TAKE</b>. Alignment is ${ctx.align}%. That is the strongest green light the desk gives. Still size according to your risk rules — nothing is guaranteed.`;
-    }
-    if(ctx.verdict==='caut'){
-      return `This is marked <b>TAKE WITH CAUTION</b>. Alignment ${ctx.align}%. Some checks passed, others were mixed. Acceptable if it fits your risk plan, but it is not a high-conviction green light.`;
-    }
-    return `The current lean is not strong enough to clear the quality gate. I would skip.`;
-  }
-
-  // --- Confidence explanation ---
-  if(/confidence|checklist|filter|quality gate|why.*(skip|caution|take)/.test(low)){
-    return `The Confidence Check scores eight points: (1) clear price action, (2) candle closes with the move, (3) room to the next key level, (4) trades with the bigger EMA trend, (5) indicators confirm without conflict, (6) market is trending (ADX), (7) similar past setups paid off, (8) stress test ±0.25 ATR still keeps the same call. Only TAKE or CAUTION results are locked and shown. Everything else stays in ANALYZING.`;
-  }
-
-  // --- Market regime ---
-  if(/regime|trending|ranging|adx|chop|condition/.test(low)){
-    if(ctx.adx==null) return "ADX data is not ready yet.";
-    if(ctx.chop){
-      return `Market looks <b>ranging / choppy</b>. ADX is ${ctx.adx} (below ~20). Signals in this regime have historically lower reliability. The desk is more selective when ADX is low.`;
-    }
-    return `Market is showing a <b>trending</b> regime. ADX is ${ctx.adx}. Directional moves have a better chance of continuing, which is why the desk prefers these conditions.`;
-  }
-
-  // --- Performance ---
-  if(/performance|hit rate|last 15|recent|how.*(doing|performing)|win rate/.test(low)){
-    if(ctx.lastPerf==null) return "Not enough closed signals yet to show a reliable recent hit rate.";
-    return `On the last 15 closed signals (judged on the next candle): <b>${ctx.wins} wins · ${ctx.losses} losses</b>${ctx.dojis?` · ${ctx.dojis} dojis`:''} → <b>${ctx.lastPerf}% hit rate</b>.${ctx.streak?` Current streak: ${ctx.streak}.`:''} Remember this is the desk’s own historical replay on the candles currently loaded — not a live account track record.`;
-  }
-
-  // --- Key levels ---
-  if(/level|support|resistance|room|target|stop/.test(low)){
-    const fmt = v => v==null ? 'none nearby' : (v>100?v.toFixed(2):v.toFixed(5));
-    let msg = `Nearest confirmed swing levels from the fractal map:<br>• Resistance: <b>${fmt(ctx.res)}</b><br>• Support: <b>${fmt(ctx.sup)}</b>`;
-    if(ctx.price && ctx.atr){
-      if(ctx.res) msg += `<br>Room up ≈ ${((ctx.res-ctx.price)/ctx.atr).toFixed(1)} ATR`;
-      if(ctx.sup) msg += `<br>Room down ≈ ${((ctx.price-ctx.sup)/ctx.atr).toFixed(1)} ATR`;
-    }
-    return msg + "<br>The confidence check penalises setups that have very little room to the next level.";
-  }
-
-  // --- Current status / what is happening ---
-  if(/what.*(happening|doing|status|now)|current signal|desk status/.test(low)){
-    let msg = `Symbol: <b>${ctx.sym}</b> · ${ctx.exp} min · Mode: <b>${ctx.mode}</b>`;
-    if(ctx.left!=null) msg += ` · Candle closes in ${ctx.left}s`;
-    if(ctx.signal) msg += `<br>Locked signal: <b>${ctx.dir}</b> (${ctx.align}% · ${ctx.verdict})`;
-    else if(ctx.lean) msg += `<br>Current lean while analysing: ${ctx.lean} (${ctx.align}% alignment)`;
-    if(ctx.adx) msg += `<br>ADX ${ctx.adx}${ctx.chop?' (ranging)':''} · RSI ${ctx.rsi??'—'}`;
-    return msg;
-  }
-
-  // --- RSI / indicators ---
-  if(/rsi|macd|indicator|ema/.test(low)){
-    return `Current snapshot: RSI ${ctx.rsi??'—'} · ADX ${ctx.adx??'—'}${ctx.chop?' (ranging)':''}. Indicators only confirm; they never pick the direction on their own. Price action still has the final say.`;
-  }
-
-  // --- Risk / capital ---
-  if(/risk|stake|martingale|capital|balance|how much/.test(low)){
-    return `The Capital & 3-Step Recovery desk is independent of the signal engine. Use the base stake % and hard-stop after step 3. The AI analyst does not size positions for you — that stays with your own risk rules. Martingale can wipe a balance quickly on a short losing streak.`;
-  }
-
-  // --- Help / what can you do ---
-  if(/help|what can you|commands|how do you work/.test(low)){
-    return `I can answer questions about the live desk state. Try:<br>• Why is this signal showing?<br>• Should I take this trade?<br>• Explain the confidence check<br>• What is the market regime?<br>• How is recent performance?<br>• What are the nearest key levels?<br>• What is the desk doing right now?<br>I read the same numbers the panels show — I do not invent prices or future outcomes.`;
-  }
-
-  // Default fallback
-  return `I can see the live desk (signal, confidence, levels, ADX, RSI, last 15 trades). Try asking “Why this signal?”, “Should I take it?”, “Market regime?”, “Recent performance?”, or “Key levels?”. Or just ask what the desk is doing right now.`;
-}
-
-function askBot(q){
-  q = (q||'').trim();
-  if(!q) return;
-  addMsg('user', q);
-  $('chin').value='';
-  // small delay so it feels responsive
-  setTimeout(()=>{
-    const reply = botReply(q);
-    addMsg('bot', reply);
-  }, 180 + Math.random()*220);
-}
-
+ const S=snap();if(!S.ok)return'I need at least 80 closed live candles first. Wait for the status to show LIVE, then ask again.';
+ const low=q.toLowerCase();let best=null,sc=0;
+ INTENTS.forEach(it=>{const m=low.match(it.re);if(m){const s=m[0].length+(it.k===chatMem.topic?0:1);if(s>sc){sc=s;best=it}}});
+ if(!best&&/^(and|what about|ok|so|then|why)\b|\?$/.test(low)&&chatMem.topic)best=INTENTS.find(i=>i.k===chatMem.topic);
+ if(/guarantee|sure win|will (it|price) (win|go|rise|fall)|predict|certain/.test(low))return'No. Nothing on this desk can say what the next candle will do. The alignment figure is not a win probability. The most I can tell you is how this setup scored and how the signals given so far did.';
+ if(!best)return'I did not catch that. I can cover the signal, whether to take it, risks, the confidence checklist, performance, the lab, stakes, levels, regime and timing. Try one of the buttons below.';
+ chatMem.topic=best.k;return best.a(S)}
+function askBot(q){q=(q||'').trim();if(!q)return;addMsg('user',esc(q));$('chin').value='';
+ setTimeout(()=>{let r;try{r=botReply(q)}catch(e){r='Something went wrong reading the desk: '+esc(e.message)}addMsg('bot',r)},160)}
 $('chsend').onclick=()=>askBot($('chin').value);
-$('chin').addEventListener('keydown', e=>{ if(e.key==='Enter') askBot($('chin').value) });
+$('chin').addEventListener('keydown',e=>{if(e.key==='Enter')askBot($('chin').value)});
 document.querySelectorAll('#qsugs button').forEach(b=>b.onclick=()=>askBot(b.dataset.q));
+addMsg('bot','I can see the live desk: signal, confidence checks, levels, performance on signals given, lab results and your stake ladder. Ask me anything about the current setup, or tap a button below.');
 
 window.addEventListener('resize',draw);
 setInterval(tick,250);tick();renderRisk();analyze();setInterval(bg,1000);load(false);
