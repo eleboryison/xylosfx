@@ -36,7 +36,7 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .pills span{font-size:12px;padding:4px 9px;border-radius:7px;background:#0e131c;border:1px solid var(--line);color:var(--mu)}
 .pills .g{color:var(--up);border-color:#0d6b4c}.pills .r{color:var(--dn);border-color:#7f2a2a}.pills .y{color:var(--gold);border-color:#6b5a1c}
-.flow{display:flex;gap:6px;margin-top:6px}.flow div{flex:1;height:34px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#06120d}
+.flow{display:flex;gap:6px;margin-top:6px}.flow div{flex:1;min-height:58px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#06120d;gap:2px}.flow small{font-size:11px;font-weight:600;opacity:.9}
 .flow .u{background:var(--up)}.flow .d{background:var(--dn);color:#1a0505}.flow .n{background:transparent;border:2px dashed var(--mu);color:var(--mu)}
 .rows{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin-bottom:10px}
 .rows span{color:var(--mu)}
@@ -48,12 +48,22 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
 .w{background:var(--up);color:#06120d}.l{background:var(--dn);color:#fff}
 .stat{display:flex;justify-content:space-between;margin-top:10px;color:var(--mu);font-variant-numeric:tabular-nums}
 .note{font-size:11px;color:var(--mu);padding:0 18px 18px;max-width:1100px}
+.top{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;align-items:center;margin:14px 14px 0;padding:16px 22px;border-radius:14px;border:2px solid var(--line);background:#0e131c}
+.top.call{border-color:var(--up);background:#10b9811f}.top.put{border-color:var(--dn);background:#ef44441f}
+.top.now{animation:pl 1s ease-in-out infinite}@keyframes pl{50%{box-shadow:0 0 0 6px #d4af3733}}
+@media(prefers-reduced-motion:reduce){.top.now{animation:none}}
+#bdir{font-size:40px;font-weight:900;line-height:1.1}.top.call #bdir{color:var(--up)}.top.put #bdir{color:var(--dn)}
+#blab{letter-spacing:.08em;font-weight:700;margin:0 0 2px}
+.top b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.top small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+#bwhen{font-size:28px;color:var(--gold)}
+@media(max-width:720px){.top{grid-template-columns:1fr}#bdir{font-size:34px}}
 </style></head><body>
 <header>
  <h1>XYLOS BINARY // QUANTUM FLOW DESK</h1>
  <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">IDLE — PRESS SCAN &amp; SYNC</span></div>
 </header>
 <div id="dbg" style="font-size:12px;color:var(--gold);padding:6px 20px;word-break:break-word"></div>
+<section class="top" id="top"><div><small id="blab">NEXT CANDLE</small><div id="bdir">STANDBY</div></div><div><b id="bwhen">--</b><small id="bsub">Waiting for live candles</small></div><div><b id="bch">--</b><small id="bchs"></small></div></section>
 <main>
  <section class="p chartp">
   <div class="bar">
@@ -66,16 +76,15 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
    <label class="t"><input type="checkbox" id="auto" checked> Auto-scan every 1 min</label>
   </div>
   <canvas id="cv"></canvas>
-  <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
+  <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span style="color:var(--gold)">┆ Dashed candles = predicted</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
  </section>
 
  <section class="p">
   <h2>QUANTUM FLOW SIGNAL</h2>
-  <div class="gauge" id="gauge"><div><span><b id="score">--</b><small>confluence</small></span></div></div>
-  <div class="badge" id="badge">STANDBY</div>
+  <div class="gauge" id="gauge"><div><span><b id="score">--</b><small id="gsm">chance</small></span></div></div>
   <div class="cd"><span id="cd">--:--</span><small id="cdn">time to candle close</small></div>
   <div class="pills" id="pills"></div>
-  <h2 style="margin-top:12px">LAST 5 CLOSED CANDLES + NEXT BIAS</h2>
+  <h2 style="margin-top:12px">PREDICTED NEXT CANDLES (first = entry)</h2>
   <div class="flow" id="flow"></div>
   <div class="pills" id="gates" style="margin-top:12px"></div>
  </section>
@@ -94,27 +103,25 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
   <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
  </section>
 </main>
-<p class="note">Indicator-based decision support only. It reads real candles from Deriv's public WebSocket (primary), public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, CryptoCompare, Gate, MEXC, Binance, whichever responds) and Polygon.io (forex and gold) and never invents prices; when data is missing the signal stays on STANDBY. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
+<p class="note">Indicator-based decision support only. It reads real candles from Deriv's public WebSocket (primary), public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, CryptoCompare, Gate, MEXC, Binance, whichever responds) and Polygon.io (forex and gold) and never invents prices; when data is missing the signal stays on STANDBY. The forecast always targets the candle that opens right after the current one closes; before the close it is provisional and firms up as the candle matures. The percentage is the hit rate these same rules achieved on the candles loaded here for that one predicted candle (sample size n shown), not a guarantee. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
 
 <script>
 const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
 const $=id=>document.getElementById(id);
-let liveSrc=null,pend=null,rid=0,ws=null,stop=false,exp=1,forming=null,candles=[],last=null,price=null,busy=false,tm=null,step=0,pnl=0,wc=0,lc=0,view=[],ind=null;
+let liveSrc=null,pend=null,rid=0,ws=null,stop=false,exp=1,forming=null,candles=[],last=null,price=null,busy=false,tm=null,step=0,pnl=0,wc=0,lc=0,view=[],ind=null,pred=null,lastTick=0;
 
 /* ---------- indicators ---------- */
 function ema(a,p){const k=2/(p+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[0];o.push(e)}return o}
 function macd(c){const f=ema(c,12),s=ema(c,26),l=f.map((v,i)=>v-s[i]),sg=ema(l,9);return{l,sg,h:l.map((v,i)=>v-sg[i])}}
-function adx(c,p=14){const tr=[],pd=[],md=[];
- for(let i=1;i<c.length;i++){const u=c[i].h-c[i-1].h,d=c[i-1].l-c[i].l;pd.push(u>d&&u>0?u:0);md.push(d>u&&d>0?d:0);
-  tr.push(Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)))}
- if(tr.length<p*2+2)return null;
- const sm=(a)=>a.slice(0,p).reduce((x,y)=>x+y,0);
- let A=sm(tr),P=sm(pd),M=sm(md),dx=[],pi=0,mi=0;
+function adxS(c,p=14){const n=c.length,out=new Array(n).fill(null);if(n<p*2+2)return out;
+ const tr=[],pd=[],md=[];
+ for(let i=1;i<n;i++){const u=c[i].h-c[i-1].h,d=c[i-1].l-c[i].l;pd.push(u>d&&u>0?u:0);md.push(d>u&&d>0?d:0);tr.push(Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)))}
+ const sm=a=>a.slice(0,p).reduce((x,y)=>x+y,0);let A=sm(tr),P=sm(pd),M=sm(md);const dxv=[],pis=[],mis=[];
  for(let i=p;i<=tr.length;i++){if(i>p){A=A-A/p+tr[i-1];P=P-P/p+pd[i-1];M=M-M/p+md[i-1]}
-  pi=100*P/A;mi=100*M/A;dx.push(100*Math.abs(pi-mi)/((pi+mi)||1))}
- let a=dx.slice(0,p).reduce((x,y)=>x+y,0)/Math.min(p,dx.length);
- for(let i=p;i<dx.length;i++)a=(a*(p-1)+dx[i])/p;
- return{adx:a,pdi:pi,mdi:mi}}
+  const pi=A?100*P/A:0,mi=A?100*M/A:0;dxv[i]=100*Math.abs(pi-mi)/((pi+mi)||1);pis[i]=pi;mis[i]=mi}
+ let a=0;for(let j=p;j<2*p;j++)a+=dxv[j];a/=p;out[2*p-1]={adx:a,pdi:pis[2*p-1],mdi:mis[2*p-1]};
+ for(let j=2*p;j<n;j++){a=(a*(p-1)+dxv[j])/p;out[j]={adx:a,pdi:pis[j],mdi:mis[j]}}
+ return out}
 function fractals(c){const f=[];for(let i=2;i<c.length-2;i++){
  const lo=c[i].l<c[i-1].l&&c[i].l<c[i-2].l&&c[i].l<c[i+1].l&&c[i].l<c[i+2].l;
  const hi=c[i].h>c[i-1].h&&c[i].h>c[i-2].h&&c[i].h>c[i+1].h&&c[i].h>c[i+2].h;
@@ -125,7 +132,7 @@ function status(t,c){const s=$('st');s.textContent=t;s.className='pill '+c}
 async function getJSON(u){const r=await fetch(u);const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(e){}
  if(!r.ok)throw new Error('HTTP '+r.status+(j&&(j.message||j.error)?' — '+(j.message||j.error):tx?' — '+tx.slice(0,90):''));return j}
 function tkr(s){return s.startsWith('BINANCE:')?'X:'+s.slice(8).replace('USDT','USD'):'C:'+s.slice(6).replace('_','')}
-function lock(msg){candles=[];forming=null;ind=null;price=null;status(msg,'err');analyze()}
+function lock(msg){candles=[];forming=null;ind=null;price=null;pred=null;status(msg,'err');analyze()}
 const PV={
  bybit:{n:'Bybit',u:(b,m)=>`https://api.bybit.com/v5/market/kline?category=spot&symbol=${b}USDT&interval=${m}&limit=1000`,p:j=>{if(j.retCode!==0)throw new Error(j.retMsg||'bad reply');return j.result.list.map(k=>[+k[0]/1000,k[1],k[2],k[3],k[4],k[5]])}},
  okx:{n:'OKX',u:(b,m)=>`https://www.okx.com/api/v5/market/candles?instId=${b}-USDT&bar=${m}m&limit=300`,p:j=>j.data.map(k=>[+k[0]/1000,k[1],k[2],k[3],k[4],k[5]])},
@@ -165,7 +172,7 @@ function dmsg(ev){let j;try{j=JSON.parse(ev.data)}catch(e){return}
   else if(j.candles&&j.candles.length)p.res(j.candles.map(c=>({t:+c.epoch,o:+c.open,h:+c.high,l:+c.low,c:+c.close,v:0})));
   else p.rej(new Error('no candles'));return}
  if(j.msg_type==='ohlc'&&liveSrc==='deriv'&&j.ohlc&&+j.ohlc.granularity===exp*60&&j.ohlc.symbol===DV[$('sym').value])dlive(j.ohlc)}
-function dlive(o){if(!candles.length)return;
+function dlive(o){if(!candles.length)return;lastTick=Date.now();
  const b={t:+o.open_time,o:+o.open,h:+o.high,l:+o.low,c:+o.close,v:0},ref=forming?forming.t:candles[candles.length-1].t;
  if(forming&&b.t===forming.t){forming=b;price=b.c;draw()}
  else if(b.t>ref){if(forming)candles.push(forming);if(candles.length>400)candles.shift();forming=b;price=b.c;analyze()}}
@@ -178,7 +185,7 @@ async function load(){
  const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),now=Date.now(),nowS=now/1000,per=exp*60;let delayed=false,srcN='Polygon',dwarn='';liveSrc=null;
  try{
   let all=null;
-  if(DV[sym]){try{all=await deriv(sym);srcN='Deriv';liveSrc='deriv'}catch(e){dwarn='Deriv unavailable ('+e.message+') — using fallback feed. '}}
+  if(DV[sym]){try{all=await deriv(sym);srcN='Deriv';liveSrc='deriv';lastTick=Date.now()}catch(e){dwarn='Deriv unavailable ('+e.message+') — using fallback feed. '}}
   if(all){}
   else if(crypto){const r=await getCrypto();all=r.all;srcN=PV[r.k].n}
   else{
@@ -197,13 +204,16 @@ async function load(){
   if(typeof AggregateError!=='undefined'&&e instanceof AggregateError){$('dbg').textContent=dwarn+'Feed errors → '+errs.join(' | ');lock('ALL LIVE CRYPTO FEEDS UNREACHABLE — turn off ad-blocker/VPN/private DNS or switch network, then press SCAN')}
   else lock('API ERROR: '+e.message+' — SIGNAL LOCKED')}
  finally{busy=false;$('scan').disabled=false}}
-/* live price movement between scans (crypto): refreshes the forming candle every 5s */
-async function liveTick(){const sym=$('sym').value;if(busy||liveSrc==='deriv'||!forming||!ind||!src||!sym.startsWith('BINANCE:'))return;
- if(Date.now()/1000>=forming.t+exp*60){load();return}
+/* auto-scan: skip the full reload while the Deriv stream is healthy (it already updates the forming candle live) */
+function autoLoad(){if(liveSrc==='deriv'&&candles.length&&!busy&&Date.now()-lastTick<20000)return;load()}
+/* per-second refresh of the forming candle for non-Deriv crypto feeds, and rollover safety net */
+async function liveTick(){const sym=$('sym').value;if(busy||!forming)return;
+ if(Date.now()/1000>=forming.t+exp*60+3){load();return}
+ if(liveSrc==='deriv'||!ind||!src||!sym.startsWith('BINANCE:'))return;
  try{const r=await getCrypto(true),f=r.all[r.all.length-1];if(f&&f.t===forming.t){forming=f;price=f.c;draw()}}catch(e){}}
 
 /* ---------- engine ---------- */
-function score(dir,c,e9,e21,e50,m,A,fr){const n=c.length-1,k=c[n],p=c[n-1],s=dir==='b'?1:-1,g={};
+function score(dir,c,n,X){const{e9,e21,e50,m,fr}=X,A=X.A[n],k=c[n],p=c[n-1],s=dir==='b'?1:-1,g={};
  const cl=k.c;
  let g1=0;const stack=s>0?(cl>e9[n]&&e9[n]>e21[n]&&e21[n]>e50[n]):(cl<e9[n]&&e9[n]<e21[n]&&e21[n]<e50[n]);
  const bounce=s>0?(e21[n]>e50[n]&&k.l<=e21[n]*1.0004&&cl>e21[n]):(e21[n]<e50[n]&&k.h>=e21[n]*0.9996&&cl<e21[n]);
@@ -220,57 +230,114 @@ function score(dir,c,e9,e21,e50,m,A,fr){const n=c.length-1,k=c[n],p=c[n-1],s=dir
  const slope=s>0?h[n]>h[n-1]:h[n]<h[n-1];
  g.mom=(acc?15:slope?7:0)+(A&&A.adx>=22?10:0);
  g.tot=g.ema+g.crt+g.frac+g.mom;g.fz=fz;g.eng=eng;return g}
+function mkCtx(c){const cl=c.map(x=>x.c);return{e9:ema(cl,9),e21:ema(cl,21),e50:ema(cl,50),m:macd(cl),A:adxS(c),fr:fractals(c)}}
+function sigAt(c,n,X){const B=score('b',c,n,X),S=score('s',c,n,X),A=X.A[n],dir=B.tot>=S.tot?'b':'s',G=dir==='b'?B:S,ax=A?A.adx:0,chop=!A||ax<20;
+ return{dir,G,B,S,tot:G.tot,ax,chop,go:G.tot>=75&&!chop}}
+let bt=null,btKey='';
+function backtest(){const key=$('sym').value+exp+candles.length+candles[candles.length-1].t;if(bt&&btKey===key)return bt;
+ const X=mkCtx(candles),rec=[];
+ for(let i=60;i<candles.length-1;i++){if(!X.A[i])continue;const sg=sigAt(candles,i,X);
+  rec.push({tot:sg.tot,w:[1,2,3].map(h=>{const q=candles[i+h];if(!q||q.c===q.o)return null;return(q.c>q.o)===(sg.dir==='b')?1:0})})}
+ btKey=key;bt=rec;return rec}
+function est(rec,tot,h){let win=0,n=0;for(const w of[10,20,100]){win=0;n=0;rec.forEach(r=>{if(Math.abs(r.tot-tot)<=w&&r.w[h]!=null){n++;win+=r.w[h]}});if(n>=15)break}
+ return{p:n?win/n:null,n}}
+function hms(t){return new Date(t*1000).toLocaleTimeString([],{hour12:false})}
+function mmss(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function empty(){pred=null;$('top').className='top';$('blab').textContent='NEXT CANDLE';$('bdir').textContent='STANDBY';$('bwhen').textContent='--';$('bsub').textContent='Waiting for live candles';$('bch').textContent='--';$('bchs').textContent='';
+ $('score').textContent='--';$('gsm').textContent='chance';setG(0,'#444');$('pills').innerHTML='';$('flow').innerHTML='';$('gates').innerHTML='';ind=null;draw()}
+/* Always forecasts the candle that opens right after the one currently forming.
+   - while a candle is forming: analysis runs on the forming candle as if it closed now (provisional, firms up toward the close)
+   - for a short window right after a new candle opens: the verdict from the just-closed candle is shown as ENTER NOW */
 function analyze(){
- const b=$('badge'),pills=$('pills');
- if(!candles.length||candles.length<80){ind=null;view=[];b.className='badge';b.textContent='STANDBY';$('score').textContent='--';setG(0,'#444');pills.innerHTML='';$('flow').innerHTML='';$('gates').innerHTML='';draw();return}
- const c=candles,cl=c.map(x=>x.c),e9=ema(cl,9),e21=ema(cl,21),e50=ema(cl,50),m=macd(cl),A=adx(c),fr=fractals(c);
- ind={e9,e21,e50,m,A,fr};
- const B=score('b',c,e9,e21,e50,m,A,fr),S=score('s',c,e9,e21,e50,m,A,fr);
- const dir=B.tot>=S.tot?'b':'s',G=dir==='b'?B:S,tot=G.tot,ax=A?A.adx:0;
- const chop=!A||ax<20,go=tot>=75&&!chop;
- $('score').textContent=tot+'%';setG(tot,go?(dir==='b'?'#10B981':'#EF4444'):'#D4AF37');
- b.className='badge'+(go?(dir==='b'?' call':' put'):'');
- b.textContent=go?(dir==='b'?'CALL (BUY) ▲':'PUT (SELL) ▼'):(chop?'WAIT / NO SETUP — CHOPPY':'WAIT / NO SETUP');
- const h=m.h,n=h.length-1;
- pills.innerHTML=`<span class="${chop?'r':ax>=22?'g':'y'}">ADX ${ax.toFixed(1)}${chop?' · CHOPPY / LOW TREND STRENGTH — DO NOT TRADE':''}</span>`+
-  `<span class="${h[n]>h[n-1]?'g':'r'}">MACD hist ${h[n].toFixed(4)} ${h[n]>h[n-1]?'rising':'falling'}</span>`+
-  `<span class="${G.crt>=14?'g':'y'}">CRT ${G.crt}/25</span>`;
- $('gates').innerHTML=`<span>EMA ${G.ema}/25</span><span>CRT ${G.crt}/25</span><span>Fractal+Engulf ${G.frac}/25</span><span>MACD+ADX ${G.mom}/25</span><span>Bias ${dir==='b'?'CALL':'PUT'} (CALL ${B.tot} / PUT ${S.tot})</span>`;
- $('flow').innerHTML=c.slice(-5).map(x=>`<div class="${x.c>=x.o?'u':'d'}">${x.c>=x.o?'▲':'▼'}</div>`).join('')+`<div class="n">${go?(dir==='b'?'▲':'▼'):'?'}</div>`;
+ if(candles.length<80)return empty();
+ const per=exp*60,nowS=Date.now()/1000,W=Math.min(10,per*0.2),lastC=candles[candles.length-1];
+ const arr=forming?candles.concat([forming]):candles,age=forming?nowS-forming.t:999,entry=!!forming&&age>=0&&age<W;
+ const X=mkCtx(arr);X.arr=arr;ind=X;
+ const n=(entry||!forming)?candles.length-1:arr.length-1,sg=sigAt(arr,n,X),rec=backtest();
+ const call=sg.dir==='b',word=call?'BUY ▲':'SELL ▼',open=forming?forming.t+per:lastC.t+per,left=Math.max(0,Math.ceil(open-nowS));
+ const e=est(rec,sg.tot,0),pc=e.p==null?null:Math.round(e.p*100),who=entry?'this':'next';
+ pred=sg.go?{entry,call,items:[0,1,2].map(k=>{const r=k?est(rec,sg.tot,k):e;return{k,p:r.p,ok:r.p!=null&&r.p>=0.52}})}:null;
+ $('top').className='top'+(sg.go?(call?' call':' put')+(entry?' now':''):'');
+ const closes=forming?'Candle closes in '+mmss(left):'Awaiting next candle from feed';
+ if(!sg.go){$('blab').textContent=entry?'THIS CANDLE':'NEXT CANDLE';$('bdir').textContent='NO TRADE';
+  $('bwhen').textContent=entry?'Skip this candle':closes;
+  $('bsub').textContent=sg.chop?'ADX '+sg.ax.toFixed(1)+' — choppy, low trend strength':'Confluence '+sg.tot+'/100 is below the 75 needed';$('bch').textContent='--';$('bchs').textContent=''}
+ else if(entry){$('blab').textContent='TRADE THE CANDLE THAT JUST OPENED';$('bdir').textContent='ENTER NOW · '+word;
+  $('bwhen').textContent='Window closes in '+Math.max(0,Math.ceil(W-age))+'s';
+  $('bsub').textContent='Opened '+hms(forming.t)+' · '+exp+' min expiry';
+  $('bch').textContent=pc==null?'n/a':pc+'%';$('bchs').textContent='chance this candle closes '+(call?'UP':'DOWN')+' · backtest n='+e.n}
+ else{$('blab').textContent='NEXT CANDLE · ENTER AT '+hms(open);$('bdir').textContent=word;
+  $('bwhen').textContent=closes;
+  $('bsub').textContent=(left<=5?'FINAL CALL — enter the moment the new candle opens':left<=15?'Almost final — direction firming up':'Provisional — can still flip before the close')+' · '+exp+' min expiry';
+  $('bch').textContent=pc==null?'n/a':pc+'%';$('bchs').textContent='chance the next candle closes '+(call?'UP':'DOWN')+' · backtest n='+e.n}
+ $('score').textContent=sg.go&&pc!=null?pc+'%':'--';$('gsm').textContent=sg.go?who+' candle · '+(call?'UP':'DOWN'):'chance';
+ setG(sg.go&&pc!=null?pc:0,sg.go?(call?'#10B981':'#EF4444'):'#D4AF37');
+ const h=X.m.h,hn=n;
+ $('pills').innerHTML=`<span class="${sg.go?'g':'y'}">Confluence ${sg.tot}/100</span>`+
+  `<span class="${sg.chop?'r':sg.ax>=22?'g':'y'}">ADX ${sg.ax.toFixed(1)}${sg.chop?' · CHOPPY — DO NOT TRADE':''}</span>`+
+  `<span class="${h[hn]>h[hn-1]?'g':'r'}">MACD hist ${h[hn].toFixed(4)} ${h[hn]>h[hn-1]?'rising':'falling'}</span>`+
+  `<span class="${sg.G.crt>=14?'g':'y'}">CRT ${sg.G.crt}/25</span><span class="${e.n<30?'y':''}">Backtest n=${e.n}${e.n<30?' · small sample':''}</span>`;
+ $('gates').innerHTML=`<span>EMA ${sg.G.ema}/25</span><span>CRT ${sg.G.crt}/25</span><span>Fractal+Engulf ${sg.G.frac}/25</span><span>MACD+ADX ${sg.G.mom}/25</span><span>CALL ${sg.B.tot} / PUT ${sg.S.tot}</span>`;
+ const caps=entry?['This','Next','+2']:['Next','+2','+3'];
+ $('flow').innerHTML=[0,1,2].map(k=>{const it=pred&&pred.items[k];if(!it)return`<div class="n">?<small>${caps[k]}</small></div>`;
+  return`<div class="${it.ok?(call?'u':'d'):'n'}">${it.ok?(call?'▲':'▼'):'~'}<small>${it.p==null?'n/a':Math.round(it.p*100)+'%'} · ${caps[k]}</small></div>`}).join('');
  draw()}
 function setG(v,c){const g=$('gauge');g.style.setProperty('--v',v);g.style.setProperty('--gc',c)}
 
 /* ---------- chart ---------- */
 function draw(){
- const cv=$('cv'),d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*d;cv.height=H*d;
+ const cv=$('cv'),d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=W*d;cv.height=H*d}
  const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
  if(!ind){x.fillStyle='#8A93A6';x.font='13px Segoe UI';x.textAlign='center';x.fillText('No live candles loaded',W/2,H/2-8);x.fillText('Press SCAN & SYNC CANDLES',W/2,H/2+12);return}
- const N=50,nc=forming?N-1:N,s=candles.length-nc,cs=candles.slice(-nc);if(forming)cs.push(forming);
- const ser=[ind.e50,ind.e21,ind.e9].map(a=>a.slice(-nc));
+ const N=46,G=3,AR=ind.arr,s=AR.length-N,cs=AR.slice(-N);
+ const ser=[ind.e50,ind.e21,ind.e9].map(a=>a.slice(-N));
+ const p0=price||cs[cs.length-1].c;
+ /* predicted (ghost) candles */
+ const gh=[];
+ if(pred){const cl=AR.slice(-21,-1);let ab=cl.reduce((a,q)=>a+Math.abs(q.c-q.o),0)/(cl.length||1);
+  if(!(ab>0))ab=cl.reduce((a,q)=>a+(q.h-q.l),0)/(cl.length||1)*0.3;
+  let prev=p0;
+  pred.items.forEach(it=>{if(pred.entry&&it.k===0)return;const bd=ab*0.8,o=prev;let c=prev,h,l;
+   if(it.ok){c=pred.call?prev+bd:prev-bd;h=Math.max(o,c)+bd*0.4;l=Math.min(o,c)-bd*0.4}else{h=prev+bd*0.5;l=prev-bd*0.5}
+   gh.push({o,h,l,c,ok:it.ok,k:it.k,p:it.p});prev=c})}
  let hi=Math.max(...cs.map(q=>q.h),...ser.flat()),lo=Math.min(...cs.map(q=>q.l),...ser.flat());
  if(price){hi=Math.max(hi,price);lo=Math.min(lo,price)}
+ gh.forEach(g=>{hi=Math.max(hi,g.h);lo=Math.min(lo,g.l)});
  const pad=(hi-lo)*0.06||1;hi+=pad;lo-=pad;
- const L=8,R=70,T=10,Bt=22,pw=W-L-R,ph=H-T-Bt,step=pw/(N+1),Y=v=>T+(hi-v)/(hi-lo)*ph,X=i=>L+step*(i+1);
+ const L=8,R=70,T=10,Bt=22,pw=W-L-R,ph=H-T-Bt,step=pw/(N+G+1),Y=v=>T+(hi-v)/(hi-lo)*ph,X=i=>L+step*(i+1);
  x.strokeStyle='#1c2433';x.fillStyle='#8A93A6';x.font='11px Segoe UI';x.textAlign='left';x.lineWidth=1;
  for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.fillText(v.toFixed(v>100?2:5),W-R+6,y+4)}
  cs.forEach((q,i)=>{const up=q.c>=q.o,col=up?'#10B981':'#EF4444',cx=X(i),bw=Math.max(2,step*0.62);
   x.strokeStyle=col;x.fillStyle=col;x.beginPath();x.moveTo(cx,Y(q.h));x.lineTo(cx,Y(q.l));x.stroke();
   const y1=Y(Math.max(q.o,q.c)),y2=Y(Math.min(q.o,q.c));x.fillRect(cx-bw/2,y1,bw,Math.max(1,y2-y1))});
  [['#FFFFFF',0],['#3B82F6',1],['#F59E0B',2]].forEach(([col,k])=>{x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();ser[k].forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke()});
- ind.fr.forEach(f=>{const i=f.i-s;if(i<0)return;const q=candles[f.i],cx=X(i);x.beginPath();
+ ind.fr.forEach(f=>{const i=f.i-s;if(i<0)return;const q=AR[f.i],cx=X(i);x.beginPath();
   if(f.t==='b'){const y=Y(q.l)+7;x.fillStyle='#10B981';x.moveTo(cx,y);x.lineTo(cx-5,y+9);x.lineTo(cx+5,y+9)}
   else{const y=Y(q.h)-7;x.fillStyle='#EF4444';x.moveTo(cx,y);x.lineTo(cx-5,y-9);x.lineTo(cx+5,y-9)}
   x.closePath();x.fill()});
- const p=price||cs[cs.length-1].c,y=Y(p);x.setLineDash([4,4]);x.strokeStyle='#D4AF37';x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.setLineDash([]);
- x.fillStyle='#D4AF37';x.fillRect(W-R,y-9,R-2,18);x.fillStyle='#111';x.fillText(p.toFixed(p>100?2:5),W-R+4,y+4);
- x.fillStyle='#8A93A6';x.textAlign='center';[0,24,49].forEach(i=>{const t=new Date(cs[i].t*1000);x.fillText(t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),Math.min(Math.max(X(i),30),W-R-20),H-6)});
+ /* "now" divider after the forming candle */
+ const dx=X(N-1)+step/2;x.setLineDash([2,4]);x.strokeStyle='rgba(212,175,55,.45)';x.lineWidth=1;x.beginPath();x.moveTo(dx,T);x.lineTo(dx,H-Bt);x.stroke();x.setLineDash([]);
+ /* entry marker on the candle that just opened */
+ if(pred&&pred.entry){x.fillStyle='#D4AF37';x.font='bold 11px Segoe UI';x.textAlign='center';x.fillText('ENTRY '+(pred.call?'▲':'▼'),Math.min(X(N-1),W-R-24),Math.max(12,Y(cs[N-1].h)-18))}
+ /* ghost candles */
+ gh.forEach((g,gi)=>{const cx=X(N+gi),bw=Math.max(3,step*0.62),col=g.ok?(pred.call?'#10B981':'#EF4444'):'#8A93A6';
+  x.setLineDash([3,3]);x.lineWidth=1.4;x.strokeStyle=col;x.fillStyle=col+'44';
+  x.beginPath();x.moveTo(cx,Y(g.h));x.lineTo(cx,Y(g.l));x.stroke();
+  const y1=Y(Math.max(g.o,g.c)),y2=Y(Math.min(g.o,g.c)),bh=Math.max(2,y2-y1);x.fillRect(cx-bw/2,y1,bw,bh);x.strokeRect(cx-bw/2,y1,bw,bh);x.setLineDash([]);
+  x.fillStyle=col;x.font='bold 11px Segoe UI';x.textAlign='center';
+  const cap=pred.entry?['This','Next','+2'][g.k]:['NEXT','+2','+3'][g.k],arrow=g.ok?(pred.call?'▲':'▼'):'~',pc=g.p==null?'':Math.round(g.p*100)+'%';
+  const lab=gi===0?cap+' '+arrow+(pc?' '+pc:''):arrow;
+  x.fillText(lab,Math.min(cx,W-R-28),Math.max(12,Y(g.h)-6))});
+ const p=p0,y=Y(p);x.setLineDash([4,4]);x.strokeStyle='#D4AF37';x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.setLineDash([]);
+ x.textAlign='left';x.fillStyle='#D4AF37';x.fillRect(W-R,y-9,R-2,18);x.fillStyle='#111';x.font='11px Segoe UI';x.fillText(p.toFixed(p>100?2:5),W-R+4,y+4);
+ x.fillStyle='#8A93A6';x.textAlign='center';[0,Math.floor(N/2),N-1].forEach(i=>{const t=new Date(cs[i].t*1000);x.fillText(t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),Math.min(Math.max(X(i),30),W-R-20),H-6)});
  $('px').textContent=(forming?'Live ':'Last close ')+p}
 
-/* ---------- clock & countdown ---------- */
+/* ---------- clock & countdown (current candle) ---------- */
 function tick(){const n=new Date();
  $('clk').textContent='UTC '+n.toISOString().slice(11,19)+' · Local '+n.toLocaleTimeString();
- const per=exp*60,ns=Math.floor(n/1000),an=candles.length?candles[candles.length-1].t+per:0,rem=per-((((ns-an)%per)+per)%per),mm=String(Math.floor(rem/60)).padStart(2,'0'),ss=String(rem%60).padStart(2,'0');
- $('cd').textContent=mm+':'+ss;$('cdn').textContent=rem<=5?'NEW CANDLE OPENS — ENTER NOW':'until current '+exp+'m candle closes'}
+ const per=exp*60,ns=Math.floor(n/1000),an=forming?forming.t:(candles.length?candles[candles.length-1].t+per:0),rem=per-((((ns-an)%per)+per)%per);
+ $('cd').textContent=mmss(rem);$('cdn').textContent=rem<=5?'CANDLE CLOSING — NEW CANDLE OPENS, ENTER NOW':'until current '+exp+'m candle closes'}
 
 /* ---------- risk desk ---------- */
 function stakes(){const bal=+$('bal').value||0,r=(+$('pay').value||0)/100,s1=bal*(+$('pct').value||0)/100;
@@ -286,10 +353,10 @@ function result(w){const s=stakes(),r=(+$('pay').value||0)/100;
 /* ---------- wiring ---------- */
 $('exp').onclick=e=>{const b=e.target.closest('button');if(!b)return;exp=+b.dataset.m;[...$('exp').children].forEach(x=>x.classList.toggle('on',x===b));load()};
 $('scan').onclick=load;$('sym').onchange=load;
-$('auto').onchange=e=>{clearInterval(tm);if(e.target.checked){tm=setInterval(load,60000);load()}};
+$('auto').onchange=e=>{clearInterval(tm);if(e.target.checked){tm=setInterval(autoLoad,60000);load()}};
 ['bal','pct','pay'].forEach(i=>$(i).oninput=renderRisk);
 $('win').onclick=()=>result(true);$('loss').onclick=()=>result(false);
 $('reset').onclick=()=>{stop=false;pnl=0;wc=0;lc=0;step=0;renderRisk()};
 window.addEventListener('resize',draw);
-setInterval(tick,250);tick();renderRisk();draw();tm=setInterval(load,60000);setInterval(liveTick,5000);load();
+setInterval(tick,250);tick();renderRisk();draw();tm=setInterval(autoLoad,60000);setInterval(liveTick,1000);setInterval(analyze,1000);load();
 </script></body></html>
