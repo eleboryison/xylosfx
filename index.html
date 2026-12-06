@@ -35,7 +35,7 @@
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 900px;
             margin: 0 auto;
             width: 100%;
         }
@@ -92,11 +92,11 @@
 
         .dashboard-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-columns: 1fr 1fr;
             gap: 20px;
         }
 
-        @media (max-width: 1024px) {
+        @media (max-width: 768px) {
             .dashboard-grid {
                 grid-template-columns: 1fr;
             }
@@ -166,36 +166,13 @@
             align-items: center;
         }
 
-        .copy-btn {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--gold-accent);
-            color: var(--gold-accent);
-            padding: 6px 12px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .copy-btn:hover {
-            background-color: var(--gold-accent);
-            color: var(--bg-deep);
-        }
-
-        .copy-btn.copied {
-            background-color: var(--success-color);
-            border-color: var(--success-color);
-            color: white;
-        }
-
         .gauge-container {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 10px 0 5px 0;
-            gap: 12px;
+            padding: 10px 0;
+            gap: 15px;
         }
 
         .gauge-circle {
@@ -218,13 +195,14 @@
             font-weight: 800;
             letter-spacing: 1px;
             text-transform: uppercase;
-            padding: 8px 20px;
+            padding: 12px 25px;
             border-radius: 8px;
             display: none;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
         }
 
         .arrow-icon {
@@ -245,9 +223,9 @@
         }
 
         .filter-status {
-            font-size: 11px;
+            font-size: 12px;
             text-align: center;
-            padding: 6px;
+            padding: 8px;
             border-radius: 6px;
             font-weight: 600;
         }
@@ -263,7 +241,7 @@
         }
 
         .sequence-bar {
-            width: 35px;
+            width: 40px;
             height: 10px;
             border-radius: 4px;
             background-color: var(--bg-surface);
@@ -274,17 +252,19 @@
         .bar-red { background-color: var(--danger-color); box-shadow: 0 0 10px var(--danger-color); }
 
         .btn-scan {
+            width: 100%;
             background: linear-gradient(135deg, var(--gold-accent), #B38F2E);
             color: var(--bg-deep);
             border: none;
-            padding: 14px;
+            padding: 18px;
             border-radius: 8px;
-            font-size: 16px;
-            font-weight: 700;
+            font-size: 18px;
+            font-weight: 800;
             cursor: pointer;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
             transition: transform 0.1s, filter 0.2s;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
         }
 
         .btn-scan:hover {
@@ -295,39 +275,14 @@
             transform: scale(0.98);
         }
 
-        .mt-executions {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .exec-card {
-            background-color: var(--bg-surface);
-            padding: 12px;
-            border-radius: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .exec-info .label {
-            font-size: 10px;
-            color: var(--text-dim);
-        }
-
-        .exec-info .value {
-            font-size: 18px;
-            font-weight: 700;
-            margin-top: 2px;
-        }
-
         .credit-guard {
             font-size: 12px;
             color: var(--text-dim);
             text-align: center;
             background-color: var(--bg-surface);
-            padding: 8px;
+            padding: 10px;
             border-radius: 6px;
+            margin-top: 5px;
         }
     </style>
 </head>
@@ -373,7 +328,7 @@
                         </optgroup>
                         <optgroup label="Crypto & Fiat Crosses">
                             <option value="USDT/AUD" data-pips="30">USDT/AUD</option>
-                            <option value="BTC/USD" data-pips="500">Bitcoin (BTC/USD)</option>
+                            <option value="BTC/USD" data-pips="500" selected>Bitcoin (BTC/USD)</option>
                             <option value="ETH/USD" data-pips="50">Ethereum (ETH/USD)</option>
                         </optgroup>
                         <optgroup label="Global Indices">
@@ -383,9 +338,11 @@
                         </optgroup>
                     </select>
                 </div>
+                
                 <div class="gauge-container">
                     <div class="gauge-circle" id="signal-gauge">---</div>
                     <div id="action-badge" class="action-display">---</div>
+                    <button class="btn-scan" onclick="scanMarket()">Scan Market</button>
                 </div>
 
                 <div class="input-group">
@@ -411,12 +368,11 @@
                     <label>Broker Spread Offset (Pips)</label>
                     <input type="number" id="spread-offset" value="0" step="1">
                 </div>
-                <button class="btn-scan" onclick="scanMarket()">Scan Market</button>
                 <div class="credit-guard" id="api-status-text">API Status: Twelve Data Key Active</div>
             </section>
 
             <section class="card">
-                <div class="card-header">0.5% Risk & 1:2 R:R Core</div>
+                <div class="card-header">Risk Parameters & Execution</div>
                 <div class="input-group">
                     <label>Account Balance ($)</label>
                     <input type="number" id="account-balance" value="1000" oninput="calculateRisk()">
@@ -430,6 +386,10 @@
                     <div class="readonly-value" id="dollar-risk">$5.00</div>
                 </div>
                 <div class="input-group">
+                    <label>Lot Size</label>
+                    <input type="text" id="lot-size-display" value="0.01" readonly style="color: var(--gold-accent);">
+                </div>
+                <div class="input-group">
                     <label>Entry Price</label>
                     <input type="number" id="entry-price" value="0.00" step="0.0001" oninput="calculateRisk()">
                 </div>
@@ -438,48 +398,10 @@
                     <input type="number" id="sl-pips" value="50" oninput="calculateRisk()">
                 </div>
             </section>
-
-            <section class="card">
-                <div class="card-header">One-Click MT4/MT5 Copy</div>
-                <div class="mt-executions">
-                    <div class="exec-card">
-                        <div class="exec-info">
-                            <div class="label">LOT SIZE</div>
-                            <div class="value" id="lot-size-display">0.01</div>
-                        </div>
-                        <button class="copy-btn" onclick="copyValue('lot-size-display', this)">Copy Lot</button>
-                    </div>
-
-                    <div class="exec-card">
-                        <div class="exec-info">
-                            <div class="label">ENTRY PRICE</div>
-                            <div class="value" id="entry-price-display">0.00</div>
-                        </div>
-                        <button class="copy-btn" onclick="copyValue('entry-price-display', this)">Copy Entry</button>
-                    </div>
-
-                    <div class="exec-card">
-                        <div class="exec-info">
-                            <div class="label">STOP LOSS (1R)</div>
-                            <div class="value" id="sl-price-display">0.00</div>
-                        </div>
-                        <button class="copy-btn" onclick="copyValue('sl-price-display', this)">Copy SL</button>
-                    </div>
-
-                    <div class="exec-card">
-                        <div class="exec-info">
-                            <div class="label">TAKE PROFIT (2R)</div>
-                            <div class="value" id="tp-price-display">0.00</div>
-                        </div>
-                        <button class="copy-btn" onclick="copyValue('tp-price-display', this)">Copy TP</button>
-                    </div>
-                </div>
-            </section>
         </main>
     </div>
 
     <script>
-        // TWELVE DATA API CONFIGURATION
         const API_KEY = "870e550229534cfa8327a020a20a397d";
         const BASE_URL = "https://api.twelvedata.com/price";
 
@@ -490,7 +412,6 @@
         };
 
         function forceFixedLot() {
-            document.getElementById('lot-size-display').innerText = "0.01";
             updateAssetLabels();
         }
 
@@ -504,16 +425,13 @@
 
         function calculateRisk() {
             const balance = parseFloat(document.getElementById('account-balance').value) || 0;
-            const riskPercent = 0.005; // Locked 0.5% risk
+            const riskPercent = 0.005;
             const dollarRisk = balance * riskPercent;
             
             document.getElementById('dollar-risk').innerText = `$${dollarRisk.toFixed(2)}`;
 
             const entryPrice = parseFloat(document.getElementById('entry-price').value) || 0.00;
             const slPips = parseFloat(document.getElementById('sl-pips').value) || 0;
-
-            const fixedLotSize = 0.01;
-            document.getElementById('lot-size-display').innerText = fixedLotSize.toFixed(2);
 
             const assetValue = document.getElementById('asset-selector').value;
             let pipSize = 0.0001;
@@ -530,43 +448,7 @@
                 decimalPlaces = 2;
             }
 
-            const totalSlMove = slPips * pipSize;
-            
-            let slPrice, tpPrice;
-            if (currentDirection === "SELL") {
-                slPrice = entryPrice + totalSlMove;
-                tpPrice = entryPrice - (totalSlMove * 2);
-            } else {
-                slPrice = entryPrice - totalSlMove;
-                tpPrice = entryPrice + (totalSlMove * 2);
-            }
-
-            document.getElementById('entry-price-display').innerText = entryPrice > 0 ? entryPrice.toFixed(decimalPlaces) : "0.00";
-            document.getElementById('sl-price-display').innerText = entryPrice > 0 ? slPrice.toFixed(decimalPlaces) : "0.00";
-            document.getElementById('tp-price-display').innerText = entryPrice > 0 ? tpPrice.toFixed(decimalPlaces) : "0.00";
-        }
-
-        function copyValue(elementId, buttonElement) {
-            const textToCopy = document.getElementById(elementId).innerText.replace('$', '');
-            
-            if (textToCopy === "0.00" || textToCopy === "---") {
-                alert("No valid value to copy.");
-                return;
-            }
-
-            navigator.clipboard.writeText(textToCopy).then(() => {
-                const originalText = buttonElement.innerText;
-                buttonElement.innerText = "Copied!";
-                buttonElement.classList.add('copied');
-                
-                setTimeout(() => {
-                    buttonElement.innerText = originalText;
-                    buttonElement.classList.remove('copied');
-                }, 2000);
-            }).catch(err => {
-                console.error('Failed to copy text: ', err);
-                alert("Failed to copy automatically. Please copy manually.");
-            });
+            document.getElementById('entry-price').value = entryPrice.toFixed(decimalPlaces);
         }
 
         async function scanMarket() {
@@ -586,14 +468,12 @@
                     fetchedPrice = parseFloat(data.price);
                     isLive = true;
                 } else if (data && data.message) {
-                    console.warn("Twelve Data API notice:", data.message);
                     apiStatusText.innerText = `API Notice: ${data.message}`;
                 }
             } catch (error) {
-                console.warn("Network error reaching Twelve Data:", error);
+                console.warn("Network error:", error);
             }
 
-            // Fallback simulator only if the symbol requires a higher plan tier or network drops
             if (!fetchedPrice) {
                 if (asset === "XAU/USD") fetchedPrice = 3795.50;
                 else if (asset === "XAG/USD") fetchedPrice = 46.20;
