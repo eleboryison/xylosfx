@@ -166,7 +166,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
 
  <div class="lower">
   <section class="p">
-   <div class="ph"><h2>Rule check</h2><small>Wick · EMA 9 · MACD · trend · levels</small></div>
+   <div class="ph"><h2>Rule check</h2><small>Colour · EMA 9 · MACD · trend · levels</small></div>
    <div class="pb">
     <div class="vd" id="vd"><b id="vdt">STANDBY</b><small id="vds">Waiting for live candles</small></div>
     <div id="chk"></div>
@@ -195,7 +195,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  </div>
 
  <details class="note"><summary>How this desk works, and its limits</summary>
-  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. <b>One decision per candle, taken 10 seconds before the close.</b> SELL needs: an upper wick on the current candle, the candle now red and below EMA 9, MACD histogram negative and falling, a trending (not choppy) market, and price not sitting on support. BUY is the mirror: lower wick, green, above EMA 9, MACD histogram positive and rising, trending, and price not sitting on resistance. If any rule fails, no trade is given and the AI analyst explains which rule failed. Only given signals are counted in Signal performance. Alignment is not a win probability. The Strategy Lab replays the rules on every loaded candle as a rules test, using each candle's final shape as a stand-in for its 10-second mark. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
+  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. <b>One decision per candle, taken 10 seconds before the close.</b> SELL needs: the current candle red and projected to close red (its body cushion must beat the move still possible in the seconds left), the candle never crossing EMA 9 and far enough from it not to cross before the close, MACD histogram negative and falling, a trending (not choppy) market, and price not sitting on support. A wick is optional. BUY is the mirror: green and projected to close green, never crossing EMA 9 from above, MACD histogram positive and rising, trending, and price not sitting on resistance. If any rule fails, no trade is given and the AI analyst explains which rule failed. Only given signals are counted in Signal performance. Alignment is not a win probability. The Strategy Lab replays the rules on every loaded candle as a rules test, using each candle's final shape as a stand-in for its 10-second mark. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
  </details>
 </div>
 
@@ -231,7 +231,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  </section>
 
  <section class="dp" data-p="lab" id="labsec">
-  <div class="ph"><h2>Strategy lab · does the wick + EMA 9 + MACD rule have an edge?</h2>
+  <div class="ph"><h2>Strategy lab · does the candle + EMA 9 + MACD rule have an edge?</h2>
    <span style="display:flex;gap:8px;align-items:center"><button class="btn" id="labrun">Run lab</button><button class="btn g" id="labtog" style="display:none">MINIMISE</button><button class="dclose" data-close aria-label="Close">&times;</button></span></div>
   <div class="pb" id="labbody">
    <div class="tg"><span>Use in alignment score:</span>
@@ -471,25 +471,26 @@ function sigAt(c,n,X,ft=FEAT,force=0){
   ax:A?A.adx:0,chop:!A||A.adx<20,rsi:r,tier:align>=70?'STRONG':align>=55?'GOOD':'WEAK',k,atr,lv:levelsAt(c,n,fr,cl)}}
 
 /* ---------- THE RULE SET (decides whether a trade is given) ----------
-   SELL: upper wick on the current candle + candle now red + price below EMA 9 + MACD histogram negative and falling
+   SELL: candle red and projected to close red, never crossing EMA 9 (wick optional) + MACD histogram negative and falling
          + market not choppy + price NOT sitting on support.
-   BUY : lower wick + candle now green + price above EMA 9 + MACD histogram positive and rising
+   BUY : candle green and projected to close green, never crossing EMA 9 (wick optional) + MACD histogram positive and rising
          + market not choppy + price NOT sitting on resistance.
    Each check carries a plain-English `bad` sentence that the AI analyst quotes when it skips a trade. */
-function ruleAt(c,n,X){
+function ruleAt(c,n,X,rem=0,per=60){
  const k=c[n],cl=k.c,e9=X.e9[n],e21=X.e21[n],e50=X.e50[n],H=X.m.h,A=X.A[n],rg=(k.h-k.l)||1e-12,atr=X.AT[n]||rg,
-  lv=levelsAt(c,n,X.fr,cl),dir=cl<k.o?'s':cl>k.o?'b':null,sell=dir==='s',fp=v=>v.toFixed(v>100?2:5),out={k,atr,lv,dir,checks:[],pass:false};
+  lv=levelsAt(c,n,X.fr,cl),dir=cl<k.o?'s':cl>k.o?'b':null,sell=dir==='s',fp=v=>v.toFixed(v>100?2:5),adv=.5*atr*Math.sqrt(Math.max(0,rem)/per),out={k,atr,lv,dir,checks:[],pass:false};
  if(!dir){out.checks.push({ok:false,t:'Candle colour',d:'flat (doji)',bad:'the candle is flat (open equals price), so it is neither red nor green and there is no direction to trade'});return out}
- /* 1. wick */
- const wk=sell?k.h-Math.max(k.o,cl):Math.min(k.o,cl)-k.l,wp=wk/rg,okW=wp>=.25&&wk>=.15*atr;
- out.checks.push({ok:okW,t:sell?'Wick on the head (upper wick)':'Wick at the bottom (lower wick)',d:Math.round(wp*100)+'% of range',
-  bad:sell?'the upper wick is only '+Math.round(wp*100)+'% of the candle range (needs at least 25% and 0.15 ATR), so there is no clear rejection at the high':'the lower wick is only '+Math.round(wp*100)+'% of the candle range (needs at least 25% and 0.15 ATR), so there is no clear rejection at the low'});
- /* 2. colour */
- out.checks.push({ok:true,t:sell?'Candle turned red':'Candle turned green',d:'price '+fp(cl)+' vs open '+fp(k.o),bad:''});
- /* 3. EMA 9 */
- const okE=sell?cl<e9:cl>e9;
- out.checks.push({ok:okE,t:sell?'Price below EMA 9':'Price above EMA 9',d:fp(cl)+' vs EMA 9 '+fp(e9),
-  bad:sell?'price ('+fp(cl)+') is still above EMA 9 ('+fp(e9)+'), so the drop has not been confirmed':'price ('+fp(cl)+') is still below EMA 9 ('+fp(e9)+'), so the rise has not been confirmed'});
+ /* 1. candle colour (a wick is optional, not required) */
+ const wk=sell?k.h-Math.max(k.o,cl):Math.min(k.o,cl)-k.l,wp=wk/rg;
+ out.checks.push({ok:true,t:sell?'Candle is red':'Candle is green',d:'price '+fp(cl)+' vs open '+fp(k.o)+' · '+(wp>=.25?(sell?'upper':'lower')+' wick '+Math.round(wp*100)+'%':'no wick needed'),bad:''});
+ /* 2. projected to close red / green: the body cushion must beat the move price could still make in the seconds left */
+ const cush=(sell?k.o-cl:cl-k.o)/atr,need=adv/atr;
+ out.checks.push({ok:cush>0&&cush>=need,t:sell?'Projected to close red':'Projected to close green',d:'cushion '+cush.toFixed(2)+' ATR vs '+need.toFixed(2)+' needed',
+  bad:'the candle is only '+cush.toFixed(2)+' ATR '+(sell?'below':'above')+' its open with about '+Math.round(rem)+'s left (it needs '+need.toFixed(2)+' ATR), so a small move could flip it '+(sell?'green':'red')+' before the close'});
+ /* 3. must not cross EMA 9, and must be far enough from it not to cross before the close */
+ const room=sell?e9-cl:cl-e9,crossed=sell?k.h>=e9:k.l<=e9,okE=!crossed&&room>=adv;
+ out.checks.push({ok:okE,t:sell?'Stays below EMA 9 (no cross)':'Stays above EMA 9 (no cross)',d:(sell?'high ':'low ')+fp(sell?k.h:k.l)+' vs EMA 9 '+fp(e9),
+  bad:crossed?'the candle has already crossed EMA 9: its '+(sell?'high ('+fp(k.h)+')':'low ('+fp(k.l)+')')+' reached EMA 9 ('+fp(e9)+')':'price is only '+(room/atr).toFixed(2)+' ATR from EMA 9, close enough to cross it before the close'});
  /* 4. MACD */
  const h=H[n],hp=H[n-1],okM=sell?(h<0&&h<=hp):(h>0&&h>=hp);
  out.checks.push({ok:okM,t:sell?'MACD negative and falling':'MACD positive and rising',d:'hist '+h.toPrecision(2)+(h<hp?' falling':h>hp?' rising':' flat'),
@@ -558,8 +559,8 @@ function buildUI(sg,rl){
 function symName(){return($('sym').value.split(':')[1]||'').replace('_','/')}
 function explainSig(t,ui,rl){
  const sell=!ui.call,why=sell
-  ?'Buyers pushed price up and were rejected (upper wick), sellers then turned the candle red and pushed it under EMA 9, MACD momentum is falling, the market is trending, and there is room before support.'
-  :'Sellers pushed price down and were rejected (lower wick), buyers then turned the candle green and lifted it over EMA 9, MACD momentum is rising, the market is trending, and there is room before resistance.';
+  ?'The candle is red with enough cushion below its open to be projected to close red, it has stayed under EMA 9 without crossing it, MACD momentum is falling, the market is trending, and there is room before support.'
+  :'The candle is green with enough cushion above its open to be projected to close green, it has stayed over EMA 9 without crossing it, MACD momentum is rising, the market is trending, and there is room before resistance.';
  autoMsg(B(ui.verb+' signal given')+' on '+B(symName())+' ('+exp+' min), taken '+REV+'s before the close. Every rule passed:'
   +LI(rl.checks.map(c=>'&#10003; '+c.t+': '+esc(c.d)))
   +why+'<br>Place the trade at '+B(hms(t+exp*60))+' when the next candle opens.<span class="t">Rules are a filter, not a prediction. This trade can still lose.</span>')}
@@ -577,7 +578,7 @@ function analyze(){
  const per=exp*60,nowS=Date.now()/1000,W=Math.min(10,per*0.2);
  const arr=forming?candles.concat([forming]):candles;
  const X=mkCtx(arr);X.arr=arr;ind=X;
- const n=arr.length-1,rl=ruleAt(arr,n,X),sg=sigAt(arr,n,X,FEAT,rl.dir?(rl.dir==='b'?1:-1):0);curRule=rl;
+ const n=arr.length-1,rl=ruleAt(arr,n,X,forming?Math.max(0,forming.t+per-nowS):0,per),sg=sigAt(arr,n,X,FEAT,rl.dir?(rl.dir==='b'?1:-1):0);curRule=rl;
  const left=forming?Math.max(0,Math.ceil(forming.t+per-nowS)):null,age=forming?nowS-forming.t:999,fmt=v=>v.toFixed(v>100?2:5);
  lvl=sg.lv;
  const dk=$('sym').value+exp+(forming?forming.t:'');
@@ -592,7 +593,7 @@ function analyze(){
  if(!ui){
   const skipped=forming&&decKey===dk,met=rl.checks.filter(x=>x.ok).length;
   setC('top','desk');setT('blab','NEXT TRADE');setT('bdir',skipped?'NO TRADE':'ANALYZING...');
-  setT('bsub',forming?(skipped?'Rules not met on this candle — see the AI analyst for why':'Watching for wick + EMA 9 + MACD in a trending market'):'Waiting for the next candle to open…');
+  setT('bsub',forming?(skipped?'Rules not met on this candle — see the AI analyst for why':'Watching for a red/green candle that holds EMA 9, with MACD, in a trending market'):'Waiting for the next candle to open…');
   setT('bst',forming?(left>REV?'Decision in '+(left-REV)+'s':skipped?'Next decision on the next candle':'Evaluating…'):'');
   setT('bch','--');$('abar').style.width='0%';setT('bchs','');
   setC('vd','vd'+(skipped?' skip':''));setT('vdt',skipped?'✖ NO TRADE':'ANALYZING...');
@@ -624,7 +625,7 @@ function analyze(){
 
 /* ---------- strategy lab ---------- */
 function wil(w,n){if(!n)return{p:null,lo:null,hi:null};const z=1.96,p=w/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,m=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return{p,lo:c-m,hi:c+m}}
-const LABS=[{n:'Base (alignment vote)',ft:{}},{n:'+ CHoCH',ft:{choch:1}},{n:'+ BOS + retest',ft:{bos:1}},{n:'+ FVG',ft:{fvg:1}},{n:'+ Order block',ft:{ob:1}},{n:'All four',ft:{choch:1,bos:1,fvg:1,ob:1}},{n:'Wick + EMA 9 + MACD (live rule)',ft:{},rule:1}];
+const LABS=[{n:'Base (alignment vote)',ft:{}},{n:'+ CHoCH',ft:{choch:1}},{n:'+ BOS + retest',ft:{bos:1}},{n:'+ FVG',ft:{fvg:1}},{n:'+ Order block',ft:{ob:1}},{n:'All four',ft:{choch:1,bos:1,fvg:1,ob:1}},{n:'Candle + EMA 9 + MACD (live rule)',ft:{},rule:1}];
 let labKey=null,labBusy=false;
 function runLab(){if(labBusy||candles.length<80)return;labBusy=true;
  setH('labt','<div class="lm">Running on '+candles.length+' loaded candles…</div>');
@@ -643,8 +644,8 @@ function runLab(){if(labBusy||candles.length<80)return;labBusy=true;
   setH('labt','<div class="lr h"><span>RULE SET</span><span>SIGNALS</span><span>HIT RATE (95% RANGE)</span><span>NEWEST 40%</span><span>ALIGNMENT ≥70%</span><span>VERDICT AT YOUR PAYOUT</span></div>'+body);
   const base=res[0],sing=res.slice(1,5).filter(r=>r.ci.p!=null),live=res[res.length-1];
   let msg='Break-even at your payout: '+Math.round(be*100)+'%.';
-  if(live.N)msg+=' The live wick + EMA 9 + MACD rule fired on '+live.N+' of the loaded candles'+(live.N<30?' (a small sample, so treat the hit rate with caution)':'')+'. It is replayed on each candle\'s final shape as a stand-in for its 10-second mark, so real results can differ.';
-  else msg+=' The live wick + EMA 9 + MACD rule produced no signals on the loaded candles.';
+  if(live.N)msg+=' The live candle + EMA 9 + MACD rule fired on '+live.N+' of the loaded candles'+(live.N<30?' (a small sample, so treat the hit rate with caution)':'')+'. It is replayed on each candle\'s final shape as a stand-in for its 10-second mark, and the close-colour projection cannot be replayed (a finished candle has no time left), so real results can differ.';
+  else msg+=' The live candle + EMA 9 + MACD rule produced no signals on the loaded candles.';
   if(base.ci.p!=null&&sing.length){const best=sing.reduce((a,b)=>b.ci.p>a.ci.p?b:a),d=(best.ci.p-base.ci.p)*100,nz=(base.ci.hi-base.ci.lo)/2*100;
    msg+=' Best single add-on to the alignment vote: '+best.n.replace('+ ','')+' ('+(d>=0?'+':'')+d.toFixed(1)+' pts vs base). Normal noise at this sample size is about ±'+nz.toFixed(0)+' pts, so '+(Math.abs(d)<nz?'no add-on is clearly better than another.':'this gap is larger than noise, but repeat on other symbols and timeframes before trusting it.');
    if(!res.some(r=>r.ci.lo>be))msg+=' None of the rule sets clears break-even with confidence.'}
@@ -780,7 +781,7 @@ const INTENTS=[
   const lean=r.dir?(r.dir==='s'?'SELL':'BUY'):null;
   let h=(S.ui?'The locked call is '+B(S.ui.verb)+'. ':'No signal is locked. ')+(lean?'The live candle is leaning '+B(lean)+'. Rule status right now:':'The live candle is flat, so there is no direction yet. ');
   h+=LI(r.checks.map(c=>(c.ok?'&#10003; ':'&#10007; ')+c.t+' <i>'+esc(c.d)+'</i>'));
-  h+='The strategy takes one decision, '+REV+' seconds before the close. SELL needs an upper wick, a red candle under EMA 9 and falling MACD. BUY needs a lower wick, a green candle over EMA 9 and rising MACD. Choppy markets, and sells at support or buys at resistance, are always skipped.';
+  h+='The strategy takes one decision, '+REV+' seconds before the close. SELL needs a red candle projected to close red that has not crossed EMA 9 (a wick is optional), plus falling MACD. BUY is the mirror: green, projected to close green, not crossing EMA 9, rising MACD. Choppy markets, and sells at support or buys at resistance, are always skipped.';
   return h}},
  {k:'take',re:/should i|take (it|this)|enter|worth|good (trade|setup)|green light|trade it/,a:S=>{
   if(!S.ui)return'There is no locked signal. The desk only gives a trade when every rule passes at the '+REV+'-second mark, so the answer for now is '+B('no trade')+'. Waiting is a valid position.';
@@ -794,7 +795,7 @@ const INTENTS=[
   if(S.sg&&S.sg.chop)h+='ADX is low, so the market is ranging and the desk will not trade it.<br>';
   return h+'Remember the loss path: each recovery step stakes more, and Step 3 losing triggers the hard stop.'}},
  {k:'checks',re:/confidence|checklist|check list|filter|gate|score|criteria/,a:S=>{
-  if(!S.chk.length)return'The rule check runs on the live candle and the decision is taken '+B(REV+' seconds')+' before the close. The six rules: wick, colour flip, EMA 9 side, MACD direction, trend not choppy, and price not sitting on support (sells) or resistance (buys).';
+  if(!S.chk.length)return'The rule check runs on the live candle and the decision is taken '+B(REV+' seconds')+' before the close. The six rules: red/green colour, projected to close that colour, stays on its side of EMA 9 without crossing, MACD direction, trend not choppy, and price not sitting on support (sells) or resistance (buys).';
   return'Current checklist:'+LI(S.chk.map(c=>(c.s==='pass'?'&#10003; ':'&#10007; ')+c.t+' <i>'+esc(c.d)+'</i>'))}},
  {k:'perf',re:/perform|hit rate|win rate|record|last 15|recent|streak|how.*(doing|going)/,a:S=>{
   if(!S.n)return'The desk has not given any signal for this market and timeframe yet, so there is nothing to judge. Candles with no signal are never counted as wins or losses.';
