@@ -1,669 +1,234 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XYLOS FX - Institutional Terminal</title>
-    <style>
-        :root {
-            --bg-deep: #0B0E14;
-            --bg-card: #141923;
-            --bg-surface: #1E2533;
-            --gold-accent: #D4AF37;
-            --text-main: #FFFFFF;
-            --text-dim: #94A3B8;
-            --border-color: #2D3748;
-            --success-color: #10B981;
-            --danger-color: #EF4444;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        body {
-            background-color: var(--bg-deep);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            width: 100%;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding-bottom: 20px;
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-
-        .logo h1 {
-            font-size: 28px;
-            font-weight: 800;
-            letter-spacing: 2px;
-            background: linear-gradient(45deg, #FFF, var(--gold-accent));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .logo p {
-            font-size: 12px;
-            color: var(--text-dim);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .status-badge {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            padding: 8px 16px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            background-color: var(--gold-accent);
-            border-radius: 50%;
-            box-shadow: 0 0 8px var(--gold-accent);
-        }
-
-        .status-text {
-            font-weight: 600;
-            font-size: 14px;
-        }
-
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 20px;
-        }
-
-        @media (max-width: 1024px) {
-            .dashboard-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-
-        .card-header {
-            font-size: 18px;
-            font-weight: 700;
-            color: var(--gold-accent);
-            padding-bottom: 10px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        label {
-            font-size: 12px;
-            color: var(--text-dim);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        input, select {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 10px;
-            color: var(--text-main);
-            font-size: 16px;
-            font-weight: 600;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        input:focus, select:focus {
-            border-color: var(--gold-accent);
-        }
-
-        .readonly-value {
-            background-color: rgba(20, 25, 35, 0.6);
-            border: 1px dashed var(--border-color);
-            padding: 12px;
-            border-radius: 6px;
-            font-size: 20px;
-            font-weight: 700;
-            color: var(--gold-accent);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .copy-btn {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--gold-accent);
-            color: var(--gold-accent);
-            padding: 6px 12px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .copy-btn:hover {
-            background-color: var(--gold-accent);
-            color: var(--bg-deep);
-        }
-
-        .copy-btn.copied {
-            background-color: var(--success-color);
-            border-color: var(--success-color);
-            color: white;
-        }
-
-        .gauge-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 10px 0 5px 0;
-            gap: 12px;
-        }
-
-        .gauge-circle {
-            width: 115px;
-            height: 115px;
-            border-radius: 50%;
-            border: 8px solid var(--bg-surface);
-            border-top-color: var(--gold-accent);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            font-weight: 800;
-            position: relative;
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
-        }
-
-        .action-display {
-            font-size: 22px;
-            font-weight: 800;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            padding: 8px 20px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .arrow-icon {
-            font-size: 26px;
-            line-height: 1;
-        }
-
-        .action-buy {
-            background-color: rgba(16, 185, 129, 0.2);
-            color: var(--success-color);
-            border: 1px solid var(--success-color);
-        }
-
-        .action-sell {
-            background-color: rgba(239, 68, 68, 0.2);
-            color: var(--danger-color);
-            border: 1px solid var(--danger-color);
-        }
-
-        .action-neutral {
-            background-color: var(--bg-surface);
-            color: var(--text-dim);
-            border: 1px solid var(--border-color);
-        }
-
-        .filter-status {
-            font-size: 11px;
-            text-align: center;
-            padding: 6px;
-            border-radius: 6px;
-            font-weight: 600;
-        }
-
-        .filter-pass { background-color: rgba(16, 185, 129, 0.1); color: var(--success-color); border: 1px solid var(--success-color); }
-        .filter-fail { background-color: rgba(239, 68, 68, 0.1); color: var(--danger-color); border: 1px solid var(--danger-color); }
-
-        .sequence-container {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-            padding: 6px 0;
-        }
-
-        .sequence-bar {
-            width: 35px;
-            height: 10px;
-            border-radius: 4px;
-            background-color: var(--bg-surface);
-            transition: background-color 0.3s;
-        }
-
-        .bar-green { background-color: var(--success-color); box-shadow: 0 0 8px var(--success-color); }
-        .bar-red { background-color: var(--danger-color); box-shadow: 0 0 8px var(--danger-color); }
-
-        .btn-scan {
-            width: 100%;
-            background: linear-gradient(135deg, var(--gold-accent), #B38F2E);
-            color: var(--bg-deep);
-            border: none;
-            padding: 14px;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 800;
-            cursor: pointer;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: transform 0.1s, filter 0.2s;
-            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.25);
-        }
-
-        .btn-scan:hover {
-            filter: brightness(1.1);
-        }
-
-        .btn-scan:active {
-            transform: scale(0.98);
-        }
-
-        .mt-executions {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .exec-card {
-            background-color: var(--bg-surface);
-            padding: 12px;
-            border-radius: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .exec-info .label {
-            font-size: 10px;
-            color: var(--text-dim);
-        }
-
-        .exec-info .value {
-            font-size: 18px;
-            font-weight: 700;
-            margin-top: 2px;
-        }
-
-        .credit-guard {
-            font-size: 12px;
-            color: var(--text-dim);
-            text-align: center;
-            background-color: var(--bg-surface);
-            padding: 8px;
-            border-radius: 6px;
-        }
-    </style>
-</head>
-<body>
-
-    <div class="container">
-        <header>
-            <div class="logo">
-                <h1>XYLOS FX</h1>
-                <p>Master Institutional Execution Desk</p>
-            </div>
-            <div class="status-badge">
-                <div class="status-dot" id="status-dot"></div>
-                <div class="status-text" id="connection-status">STANDBY — FINNHUB READY</div>
-            </div>
-        </header>
-
-        <main class="dashboard-grid">
-            <section class="card">
-                <div class="card-header">Institutional Signal Desk</div>
-                <div class="input-group">
-                    <label>Select Asset Registry</label>
-                    <select id="asset-selector" onchange="updateAssetLabels()">
-                        <optgroup label="24/7 Live Crypto (Binance Feed)">
-                            <option value="BINANCE:BTCUSDT" data-pips="500" selected>Bitcoin (BTC/USD)</option>
-                            <option value="BINANCE:ETHUSDT" data-pips="50">Ethereum (ETH/USD)</option>
-                            <option value="BINANCE:SOLUSDT" data-pips="20">Solana (SOL/USD)</option>
-                        </optgroup>
-                        <optgroup label="Major Forex Pairs (OANDA)">
-                            <option value="OANDA:EUR_USD" data-pips="20">EUR/USD</option>
-                            <option value="OANDA:GBP_USD" data-pips="25">GBP/USD</option>
-                            <option value="OANDA:USD_JPY" data-pips="25">USD/JPY</option>
-                            <option value="OANDA:USD_CHF" data-pips="20">USD/CHF</option>
-                            <option value="OANDA:AUD_USD" data-pips="20">AUD/USD</option>
-                            <option value="OANDA:NZD_USD" data-pips="20">NZD/USD</option>
-                            <option value="OANDA:USD_CAD" data-pips="20">USD/CAD</option>
-                        </optgroup>
-                        <optgroup label="Minor & Cross Pairs (OANDA)">
-                            <option value="OANDA:EUR_GBP" data-pips="15">EUR/GBP</option>
-                            <option value="OANDA:EUR_JPY" data-pips="25">EUR/JPY</option>
-                            <option value="OANDA:GBP_JPY" data-pips="30">GBP/JPY</option>
-                            <option value="OANDA:AUD_JPY" data-pips="20">AUD/JPY</option>
-                        </optgroup>
-                        <optgroup label="Metals & Commodities (OANDA)">
-                            <option value="OANDA:XAU_USD" data-pips="50">Gold (XAU/USD)</option>
-                            <option value="OANDA:XAG_USD" data-pips="30">Silver (XAG/USD)</option>
-                            <option value="OANDA:BCO_USD" data-pips="40">Brent Crude Oil</option>
-                        </optgroup>
-                    </select>
-                </div>
-
-                <div class="gauge-container">
-                    <div class="gauge-circle" id="signal-gauge">---</div>
-                    <div id="action-badge" class="action-display action-neutral">READY</div>
-                    <button class="btn-scan" onclick="scanMarket()">Scan Market</button>
-                </div>
-
-                <div class="input-group">
-                    <label>5-Bar Intraday Momentum Path</label>
-                    <div class="sequence-container" id="sequence-bars">
-                        <div class="sequence-bar"></div>
-                        <div class="sequence-bar"></div>
-                        <div class="sequence-bar"></div>
-                        <div class="sequence-bar"></div>
-                        <div class="sequence-bar"></div>
-                    </div>
-                </div>
-
-                <div class="input-group">
-                    <label>Trend Confluence Score</label>
-                    <input type="text" id="signal-bias" value="---" readonly>
-                </div>
-                <div class="input-group">
-                    <label>Volatility Validation</label>
-                    <div id="volatility-status" class="filter-status">Standby</div>
-                </div>
-                <div class="input-group">
-                    <label>Broker Spread Offset (Pips)</label>
-                    <input type="number" id="spread-offset" value="0" step="1" oninput="calculateRisk()">
-                </div>
-                <div class="credit-guard" id="api-status-text">API: Finnhub Key Active (60 calls/min)</div>
-            </section>
-
-            <section class="card">
-                <div class="card-header">0.5% Risk & 1:2 R:R Core</div>
-                <div class="input-group">
-                    <label>Account Balance ($)</label>
-                    <input type="number" id="account-balance" value="1000" oninput="calculateRisk()">
-                </div>
-                <div class="input-group">
-                    <label>Fixed Risk Percentage</label>
-                    <input type="text" value="0.5% (Hardcoded)" readonly style="color: var(--gold-accent);">
-                </div>
-                <div class="input-group">
-                    <label>Calculated Dollar Risk ($)</label>
-                    <div class="readonly-value" id="dollar-risk">$5.00</div>
-                </div>
-                <div class="input-group">
-                    <label>Entry Price (Live Market Feed)</label>
-                    <input type="number" id="entry-price" value="0.00" step="0.0001" oninput="calculateRisk()">
-                </div>
-                <div class="input-group">
-                    <label>Stop Loss Distance (Pips)</label>
-                    <input type="number" id="sl-pips" value="500" oninput="calculateRisk()">
-                </div>
-            </section>
-
-            <section class="card">
-                <div class="card-header">One-Click MT4/MT5 Copy</div>
-                <div class="mt-executions">
-                    <div class="exec-card">
-                        <div class="exec-info">
-                            <div class="label">LOT SIZE</div>
-                            <div class="value" id="lot-size-display">0.01</div>
-                        </div>
-                        <button class="copy-btn" onclick="copyValue('lot-size-display', this)">Copy Lot</button>
-                    </div>
-
-                    <div class="exec-card">
-                        <div class="exec-info">
-                            <div class="label">ENTRY PRICE</div>
-                            <div class="value" id="entry-price-display">0.00</div>
-                        </div>
-                        <button class="copy-btn" onclick="copyValue('entry-price-display', this)">Copy Entry</button>
-                    </div>
-
-                    <div class="exec-card">
-                        <div class="exec-info">
-                            <div class="label">STOP LOSS (1R)</div>
-                            <div class="value" id="sl-price-display">0.00</div>
-                        </div>
-                        <button class="copy-btn" onclick="copyValue('sl-price-display', this)">Copy SL</button>
-                    </div>
-
-                    <div class="exec-card">
-                        <div class="exec-info">
-                            <div class="label">TAKE PROFIT (2R)</div>
-                            <div class="value" id="tp-price-display">0.00</div>
-                        </div>
-                        <button class="copy-btn" onclick="copyValue('tp-price-display', this)">Copy TP</button>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <script>
-        // FINNHUB API CONFIGURATION
-        const FINNHUB_KEY = "dcafjm1r01qjh5orrgj0dcafjm1r01qjh5orrgjg";
-        const FINNHUB_QUOTE_URL = "https://finnhub.io/api/v1/quote";
-
-        let currentDirection = "BUY";
-
-        window.onload = function() {
-            document.getElementById('lot-size-display').innerText = "0.01";
-            updateAssetLabels();
-        };
-
-        function updateAssetLabels() {
-            const selector = document.getElementById('asset-selector');
-            const selectedOption = selector.options[selector.selectedIndex];
-            const defaultPips = selectedOption.getAttribute('data-pips');
-            document.getElementById('sl-pips').value = defaultPips;
-            calculateRisk();
-        }
-
-        function getAssetSpecs(assetValue) {
-            if (assetValue.includes('JPY')) {
-                return { pipSize: 0.01, decimals: 3 };
-            } else if (assetValue.includes('XAU') || assetValue.includes('XAG') || assetValue.includes('BCO')) {
-                return { pipSize: 0.10, decimals: 2 };
-            } else if (assetValue.includes('BTC') || assetValue.includes('ETH') || assetValue.includes('SOL')) {
-                return { pipSize: 1.00, decimals: 2 };
-            }
-            return { pipSize: 0.0001, decimals: 5 };
-        }
-
-        function calculateRisk() {
-            const balance = parseFloat(document.getElementById('account-balance').value) || 0;
-            const dollarRisk = balance * 0.005;
-            document.getElementById('dollar-risk').innerText = `$${dollarRisk.toFixed(2)}`;
-
-            const entryPrice = parseFloat(document.getElementById('entry-price').value) || 0;
-            const slPips = parseFloat(document.getElementById('sl-pips').value) || 0;
-            const assetValue = document.getElementById('asset-selector').value;
-            const specs = getAssetSpecs(assetValue);
-
-            document.getElementById('lot-size-display').innerText = "0.01";
-
-            if (entryPrice <= 0) {
-                document.getElementById('entry-price-display').innerText = "0.00";
-                document.getElementById('sl-price-display').innerText = "0.00";
-                document.getElementById('tp-price-display').innerText = "0.00";
-                return;
-            }
-
-            const totalSlMove = slPips * specs.pipSize;
-            let slPrice, tpPrice;
-
-            if (currentDirection === "SELL") {
-                slPrice = entryPrice + totalSlMove;
-                tpPrice = entryPrice - (totalSlMove * 2);
-            } else {
-                slPrice = entryPrice - totalSlMove;
-                tpPrice = entryPrice + (totalSlMove * 2);
-            }
-
-            document.getElementById('entry-price-display').innerText = entryPrice.toFixed(specs.decimals);
-            document.getElementById('sl-price-display').innerText = slPrice.toFixed(specs.decimals);
-            document.getElementById('tp-price-display').innerText = tpPrice.toFixed(specs.decimals);
-        }
-
-        function copyValue(elementId, buttonElement) {
-            const textToCopy = document.getElementById(elementId).innerText.replace('$', '');
-            if (textToCopy === "0.00" || textToCopy === "---") {
-                alert("Scan a live market first to generate valid levels.");
-                return;
-            }
-            navigator.clipboard.writeText(textToCopy).then(() => {
-                const originalText = buttonElement.innerText;
-                buttonElement.innerText = "Copied!";
-                buttonElement.classList.add('copied');
-                setTimeout(() => {
-                    buttonElement.innerText = originalText;
-                    buttonElement.classList.remove('copied');
-                }, 2000);
-            });
-        }
-
-        async function scanMarket() {
-            const asset = document.getElementById('asset-selector').value;
-            const statusBadge = document.getElementById('connection-status');
-            const statusDot = document.getElementById('status-dot');
-            const apiStatusText = document.getElementById('api-status-text');
-            const specs = getAssetSpecs(asset);
-
-            statusBadge.innerText = `QUERYING FINNHUB (${asset})...`;
-
-            try {
-                const response = await fetch(`${FINNHUB_QUOTE_URL}?symbol=${encodeURIComponent(asset)}&token=${FINNHUB_KEY}`);
-                const data = await response.json();
-
-                // Finnhub returns c: current price, h: high, l: low, o: open, pc: previous close
-                if (!data || typeof data.c !== 'number' || data.c === 0) {
-                    statusBadge.innerText = `NO LIVE QUOTE (${asset})`;
-                    statusDot.style.backgroundColor = "var(--danger-color)";
-                    apiStatusText.innerText = data.error ? `Finnhub Notice: ${data.error}` : `Market closed or symbol restricted on free tier.`;
-                    document.getElementById('signal-gauge').innerText = "N/A";
-                    document.getElementById('action-badge').innerText = "NO DATA";
-                    document.getElementById('action-badge').className = "action-display action-neutral";
-                    document.getElementById('signal-bias').value = "AWAITING LIVE FEED";
-                    document.getElementById('volatility-status').innerText = "No Live Price Feed Available";
-                    document.getElementById('volatility-status').className = "filter-status filter-fail";
-                    return;
-                }
-
-                const livePrice = data.c;
-                const openPrice = data.o || data.pc || livePrice;
-                const highPrice = data.h || livePrice;
-                const lowPrice = data.l || livePrice;
-                const prevClose = data.pc || openPrice;
-
-                // Apply spread offset cleanly
-                const offsetPips = parseFloat(document.getElementById('spread-offset').value) || 0;
-                const adjustedEntry = livePrice + (offsetPips * specs.pipSize);
-                document.getElementById('entry-price').value = adjustedEntry.toFixed(specs.decimals);
-
-                // Deterministic Intraday Confluence Calculation (No Randomness)
-                const dayRange = Math.max(highPrice - lowPrice, specs.pipSize);
-                const positionInRange = (livePrice - lowPrice) / dayRange; // 0.0 (at low) to 1.0 (at high)
-                const netChange = livePrice - prevClose;
-                const isBullish = netChange >= 0;
-
-                currentDirection = isBullish ? "BUY" : "SELL";
-
-                // Calculate directional alignment strength (50% to 98%)
-                const directionalAlignment = isBullish ? positionInRange : (1 - positionInRange);
-                const confluenceScore = Math.round(55 + (directionalAlignment * 43));
-
-                document.getElementById('signal-gauge').innerText = `${confluenceScore}%`;
-
-                const actionBadge = document.getElementById('action-badge');
-                if (isBullish) {
-                    actionBadge.innerHTML = `BUY <span class="arrow-icon">▲</span>`;
-                    actionBadge.className = "action-display action-buy";
-                } else {
-                    actionBadge.innerHTML = `SELL <span class="arrow-icon">▼</span>`;
-                    actionBadge.className = "action-display action-sell";
-                }
-
-                // Realistic 5-bar momentum breakdown based on actual intraday price position
-                const bars = document.querySelectorAll('.sequence-bar');
-                const greenCount = Math.round(positionInRange * 5);
-                bars.forEach((bar, index) => {
-                    bar.className = 'sequence-bar';
-                    if (index < greenCount) {
-                        bar.classList.add('bar-green');
-                    } else {
-                        bar.classList.add('bar-red');
-                    }
-                });
-
-                // Volatility & Range Expansion Check
-                const rangePercent = ((highPrice - lowPrice) / livePrice) * 100;
-                const volStatus = document.getElementById('volatility-status');
-                if (rangePercent >= 0.15 && confluenceScore >= 72) {
-                    volStatus.innerText = `ACTIVE RANGE (${rangePercent.toFixed(2)}% DAILY EXPANSION)`;
-                    volStatus.className = "filter-status filter-pass";
-                } else {
-                    volStatus.innerText = `LOW VOLATILITY / CONSOLIDATION (${rangePercent.toFixed(2)}%)`;
-                    volStatus.className = "filter-status filter-fail";
-                }
-
-                const biasLabel = confluenceScore >= 85 ? "A++ STRONG TREND ALIGNMENT" :
-                                  confluenceScore >= 72 ? "A+ MODERATE TREND BIAS" : "NEUTRAL / RANGING STRUCTURE";
-                document.getElementById('signal-bias').value = biasLabel;
-
-                statusBadge.innerText = `LIVE FINNHUB FEED (${asset})`;
-                statusDot.style.backgroundColor = "var(--success-color)";
-                apiStatusText.innerText = `Live Quote Verified • H: ${highPrice.toFixed(specs.decimals)} | L: ${lowPrice.toFixed(specs.decimals)}`;
-
-                calculateRisk();
-
-            } catch (error) {
-                statusBadge.innerText = "CONNECTION ERROR";
-                statusDot.style.backgroundColor = "var(--danger-color)";
-                apiStatusText.innerText = "Network error reaching Finnhub API.";
-            }
-        }
-    </script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XYLOS BINARY // QUANTUM FLOW DESK</title>
+<style>
+:root{--bg:#0B0E14;--card:#141923;--line:#232b3a;--tx:#E6E9F0;--mu:#8A93A6;--gold:#D4AF37;--up:#10B981;--dn:#EF4444}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 20% -10%,#1a2030,var(--bg));color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(20,25,35,.7);backdrop-filter:blur(10px)}
+h1{margin:0;font-size:17px;letter-spacing:.14em;color:var(--gold);font-weight:700}
+.hr{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--mu);font-variant-numeric:tabular-nums}
+.pill{padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:600;max-width:520px}
+.pill.ok{color:var(--up);border-color:#0d6b4c;background:#10b98115}.pill.err{color:var(--dn);border-color:#7f2a2a;background:#ef444415}.pill.wait{color:var(--gold);border-color:#6b5a1c}
+main{display:grid;gap:14px;padding:14px;grid-template-columns:1.7fr 1fr 1fr;align-items:start}
+@media(max-width:1180px){main{grid-template-columns:1fr 1fr}.chartp{grid-column:1/-1}}
+@media(max-width:720px){main{grid-template-columns:1fr}}
+.p{background:linear-gradient(180deg,#171d29,var(--card));border:1px solid var(--line);border-radius:14px;padding:14px}
+h2{margin:0 0 10px;font-size:12px;color:var(--mu);font-weight:600;letter-spacing:.06em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+select,input[type=number]{background:#0e131c;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;min-width:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:#0e131c;color:var(--mu);border:0;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600}
+.seg button.on{background:var(--gold);color:#111}
+.btn{background:var(--gold);color:#111;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.g{background:#0e131c;color:var(--tx);border:1px solid var(--line);font-weight:600;padding:6px 10px}
+label.t{display:flex;gap:6px;align-items:center;color:var(--mu);cursor:pointer}
+canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e131c}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mu)}.leg i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+.gauge{width:170px;height:170px;border-radius:50%;margin:6px auto 12px;display:grid;place-items:center;background:conic-gradient(var(--gc,#444) calc(var(--v,0)*1%),#202838 0)}
+.gauge div{width:136px;height:136px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center}
+.gauge b{font-size:36px;font-variant-numeric:tabular-nums;line-height:1}.gauge small{color:var(--mu);display:block}
+.badge{text-align:center;font-size:21px;font-weight:800;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0e131c;color:var(--mu)}
+.badge.call{background:#10b98122;color:var(--up);border-color:var(--up)}.badge.put{background:#ef444422;color:var(--dn);border-color:var(--dn)}
+.cd{text-align:center;margin:12px 0;font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold)}
+.cd small{display:block;font-size:12px;color:var(--mu);font-weight:500}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pills span{font-size:12px;padding:4px 9px;border-radius:7px;background:#0e131c;border:1px solid var(--line);color:var(--mu)}
+.pills .g{color:var(--up);border-color:#0d6b4c}.pills .r{color:var(--dn);border-color:#7f2a2a}.pills .y{color:var(--gold);border-color:#6b5a1c}
+.flow{display:flex;gap:6px;margin-top:6px}.flow div{flex:1;height:34px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#06120d}
+.flow .u{background:var(--up)}.flow .d{background:var(--dn);color:#1a0505}.flow .n{background:transparent;border:2px dashed var(--mu);color:var(--mu)}
+.rows{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin-bottom:10px}
+.rows span{color:var(--mu)}
+.step{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#0e131c}
+.step.act{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.step small{color:var(--mu);display:block}.step b{font-size:17px;font-variant-numeric:tabular-nums}
+.warn{font-size:12px;color:#f3b4b4;background:#ef444414;border:1px solid #7f2a2a;border-radius:8px;padding:8px;margin:8px 0}
+.wl{display:flex;gap:8px}.wl button{flex:1;padding:11px;border:0;border-radius:8px;font-weight:800;cursor:pointer;font:inherit;font-weight:800}
+.w{background:var(--up);color:#06120d}.l{background:var(--dn);color:#fff}
+.stat{display:flex;justify-content:space-between;margin-top:10px;color:var(--mu);font-variant-numeric:tabular-nums}
+.note{font-size:11px;color:var(--mu);padding:0 18px 18px;max-width:1100px}
+</style></head><body>
+<header>
+ <h1>XYLOS BINARY // QUANTUM FLOW DESK</h1>
+ <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">IDLE — PRESS SCAN &amp; SYNC</span></div>
+</header>
+<main>
+ <section class="p chartp">
+  <div class="bar">
+   <select id="sym">
+    <optgroup label="24/7 Live Crypto"><option value="BINANCE:BTCUSDT">BTC/USDT</option><option value="BINANCE:ETHUSDT">ETH/USDT</option><option value="BINANCE:SOLUSDT">SOL/USDT</option></optgroup>
+    <optgroup label="Forex &amp; Gold"><option value="OANDA:EUR_USD">EUR/USD</option><option value="OANDA:GBP_USD">GBP/USD</option><option value="OANDA:USD_JPY">USD/JPY</option><option value="OANDA:AUD_USD">AUD/USD</option><option value="OANDA:EUR_JPY">EUR/JPY</option><option value="OANDA:GBP_JPY">GBP/JPY</option><option value="OANDA:XAU_USD">XAU/USD (Gold)</option></optgroup>
+   </select>
+   <div class="seg" id="exp"><button data-m="1" class="on">1 MIN</button><button data-m="2">2 MIN</button><button data-m="5">5 MIN</button></div>
+   <button class="btn" id="scan">SCAN &amp; SYNC CANDLES</button>
+   <label class="t"><input type="checkbox" id="auto"> Auto-refresh 15s</label>
+  </div>
+  <canvas id="cv"></canvas>
+  <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
+ </section>
+
+ <section class="p">
+  <h2>QUANTUM FLOW SIGNAL</h2>
+  <div class="gauge" id="gauge"><div><span><b id="score">--</b><small>confluence</small></span></div></div>
+  <div class="badge" id="badge">STANDBY</div>
+  <div class="cd"><span id="cd">--:--</span><small id="cdn">time to candle close</small></div>
+  <div class="pills" id="pills"></div>
+  <h2 style="margin-top:12px">LAST 5 CLOSED CANDLES + NEXT BIAS</h2>
+  <div class="flow" id="flow"></div>
+  <div class="pills" id="gates" style="margin-top:12px"></div>
+ </section>
+
+ <section class="p">
+  <h2>CAPITAL &amp; 3-STEP RECOVERY DESK</h2>
+  <div class="rows">
+   <span>Balance ($)</span><input type="number" id="bal" value="1000" min="1" step="any">
+   <span>Base stake %</span><input type="number" id="pct" value="2" min="0.1" step="0.1">
+   <span>Payout %</span><input type="number" id="pay" value="85" min="1" max="100" step="1">
+  </div>
+  <div id="ladder"></div>
+  <div class="warn" id="risk"></div>
+  <div class="wl"><button class="w" id="win">WIN</button><button class="l" id="loss">LOSS</button></div>
+  <div class="stat"><span>Session P&amp;L: <b id="pnl">$0.00</b></span><span>W <b id="wc">0</b> / L <b id="lc">0</b></span></div>
+  <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
+ </section>
+</main>
+<p class="note">Indicator-based decision support only. It reads real candles from Finnhub and never invents prices; when data is missing the signal stays on STANDBY. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
+
+<script>
+const KEY='dcafjm1r01qjh5orrgj0dcafjm1r01qjh5orrgjg',API='https://finnhub.io/api/v1';
+const $=id=>document.getElementById(id);
+let exp=1,candles=[],last=null,price=null,busy=false,tm=null,step=0,pnl=0,wc=0,lc=0,view=[],ind=null;
+
+/* ---------- indicators ---------- */
+function ema(a,p){const k=2/(p+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[0];o.push(e)}return o}
+function macd(c){const f=ema(c,12),s=ema(c,26),l=f.map((v,i)=>v-s[i]),sg=ema(l,9);return{l,sg,h:l.map((v,i)=>v-sg[i])}}
+function adx(c,p=14){const tr=[],pd=[],md=[];
+ for(let i=1;i<c.length;i++){const u=c[i].h-c[i-1].h,d=c[i-1].l-c[i].l;pd.push(u>d&&u>0?u:0);md.push(d>u&&d>0?d:0);
+  tr.push(Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)))}
+ if(tr.length<p*2+2)return null;
+ const sm=(a)=>a.slice(0,p).reduce((x,y)=>x+y,0);
+ let A=sm(tr),P=sm(pd),M=sm(md),dx=[],pi=0,mi=0;
+ for(let i=p;i<=tr.length;i++){if(i>p){A=A-A/p+tr[i-1];P=P-P/p+pd[i-1];M=M-M/p+md[i-1]}
+  pi=100*P/A;mi=100*M/A;dx.push(100*Math.abs(pi-mi)/((pi+mi)||1))}
+ let a=dx.slice(0,p).reduce((x,y)=>x+y,0)/Math.min(p,dx.length);
+ for(let i=p;i<dx.length;i++)a=(a*(p-1)+dx[i])/p;
+ return{adx:a,pdi:pi,mdi:mi}}
+function fractals(c){const f=[];for(let i=2;i<c.length-2;i++){
+ const lo=c[i].l<c[i-1].l&&c[i].l<c[i-2].l&&c[i].l<c[i+1].l&&c[i].l<c[i+2].l;
+ const hi=c[i].h>c[i-1].h&&c[i].h>c[i-2].h&&c[i].h>c[i+1].h&&c[i].h>c[i+2].h;
+ if(lo)f.push({i,t:'b'});if(hi)f.push({i,t:'s'})}return f}
+
+/* ---------- data ---------- */
+function status(t,c){const s=$('st');s.textContent=t;s.className='pill '+c}
+async function getJSON(u){const r=await fetch(u);const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(e){}
+ if(!r.ok)throw new Error('HTTP '+r.status+(j&&j.error?' — '+j.error:tx?' — '+tx.slice(0,90):''));return j}
+async function load(){
+ if(busy)return;busy=true;$('scan').disabled=true;status('SYNCING FINNHUB…','wait');
+ const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),base=exp===5?5:1,n=exp===2?600:300,to=Math.floor(Date.now()/1000),from=to-n*base*60;
+ try{
+  const j=await getJSON(`${API}/${crypto?'crypto':'forex'}/candle?symbol=${encodeURIComponent(sym)}&resolution=${base}&from=${from}&to=${to}&token=${KEY}`);
+  if(!j||j.s!=='ok'||!j.t||!j.t.length){candles=[];ind=null;
+   status(j&&j.s==='no_data'&&!crypto?'MARKET CLOSED / NO CANDLE FEED — SWITCH TO 24/7 CRYPTO':'NO CANDLE DATA RETURNED'+(j&&j.error?' — '+j.error:''),'err');
+   price=null;analyze();return}
+  let c=j.t.map((t,i)=>({t,o:j.o[i],h:j.h[i],l:j.l[i],c:j.c[i],v:j.v?j.v[i]:0}));
+  if(exp===2){const g={};c.forEach(x=>{const k=Math.floor(x.t/120)*120;if(!g[k])g[k]={t:k,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v};else{const q=g[k];q.h=Math.max(q.h,x.h);q.l=Math.min(q.l,x.l);q.c=x.c;q.v+=x.v}});c=Object.values(g).sort((a,b)=>a.t-b.t)}
+  const now=Date.now()/1000;candles=c.filter(x=>x.t+exp*60<=now); // closed candles only
+  if(candles.length<80){status('NOT ENOUGH CLOSED CANDLES ('+candles.length+') — SIGNAL LOCKED','err');ind=null;analyze();return}
+  price=null;
+  try{const q=await getJSON(`${API}/quote?symbol=${encodeURIComponent(sym)}&token=${KEY}`);if(q&&q.c>0)price=q.c}catch(e){}
+  last=new Date();status('LIVE · '+sym.split(':')[1]+' · '+candles.length+' candles · synced '+last.toLocaleTimeString(),'ok');analyze();
+ }catch(e){candles=[];ind=null;status('API ERROR: '+e.message+' — SIGNAL LOCKED','err');price=null;analyze()}
+ finally{busy=false;$('scan').disabled=false}}
+
+/* ---------- engine ---------- */
+function score(dir,c,e9,e21,e50,m,A,fr){const n=c.length-1,k=c[n],p=c[n-1],s=dir==='b'?1:-1,g={};
+ const cl=k.c;
+ let g1=0;const stack=s>0?(cl>e9[n]&&e9[n]>e21[n]&&e21[n]>e50[n]):(cl<e9[n]&&e9[n]<e21[n]&&e21[n]<e50[n]);
+ const bounce=s>0?(e21[n]>e50[n]&&k.l<=e21[n]*1.0004&&cl>e21[n]):(e21[n]<e50[n]&&k.h>=e21[n]*0.9996&&cl<e21[n]);
+ g1=stack?25:bounce?20:(s>0?(cl>e50[n]&&e9[n]>e21[n]):(cl<e50[n]&&e9[n]<e21[n]))?10:0;g.ema=g1;
+ const rg=x=>(x.h-x.l)||1e-12,pos=x=>(x.c-x.l)/rg(x),lw=x=>(Math.min(x.o,x.c)-x.l)/rg(x),uw=x=>(x.h-Math.max(x.o,x.c))/rg(x);
+ let g2=0;
+ if(s>0){const sw=[k,p].some(x=>lw(x)>=0.5&&pos(x)>=0.6);g2=sw?25:(k.c>k.o&&pos(k)>=0.7)?14:pos(k)>=0.6?7:0}
+ else{const sw=[k,p].some(x=>uw(x)>=0.5&&pos(x)<=0.4);g2=sw?25:(k.c<k.o&&pos(k)<=0.3)?14:pos(k)<=0.4?7:0}g.crt=g2;
+ const fz=fr.filter(f=>f.t===dir&&f.i>=n-6&&f.i<=n-2).length>0;
+ const body=x=>Math.abs(x.c-x.o);
+ const eng=s>0?(k.c>k.o&&p.c<p.o&&k.c>=p.o&&k.o<=p.c)||(k.c>k.o&&body(k)>body(p)*1.2&&k.c>p.h):(k.c<k.o&&p.c>p.o&&k.c<=p.o&&k.o>=p.c)||(k.c<k.o&&body(k)>body(p)*1.2&&k.c<p.l);
+ g.frac=fz&&eng?25:(fz||eng)?12:0;
+ const h=m.h,acc=s>0?(h[n]>h[n-1]&&h[n-1]>h[n-2]&&h[n]>0):(h[n]<h[n-1]&&h[n-1]<h[n-2]&&h[n]<0);
+ const slope=s>0?h[n]>h[n-1]:h[n]<h[n-1];
+ g.mom=(acc?15:slope?7:0)+(A&&A.adx>=22?10:0);
+ g.tot=g.ema+g.crt+g.frac+g.mom;g.fz=fz;g.eng=eng;return g}
+function analyze(){
+ const b=$('badge'),pills=$('pills');
+ if(!candles.length||candles.length<80){ind=null;view=[];b.className='badge';b.textContent='STANDBY';$('score').textContent='--';setG(0,'#444');pills.innerHTML='';$('flow').innerHTML='';$('gates').innerHTML='';draw();return}
+ const c=candles,cl=c.map(x=>x.c),e9=ema(cl,9),e21=ema(cl,21),e50=ema(cl,50),m=macd(cl),A=adx(c),fr=fractals(c);
+ ind={e9,e21,e50,m,A,fr};
+ const B=score('b',c,e9,e21,e50,m,A,fr),S=score('s',c,e9,e21,e50,m,A,fr);
+ const dir=B.tot>=S.tot?'b':'s',G=dir==='b'?B:S,tot=G.tot,ax=A?A.adx:0;
+ const chop=!A||ax<20,go=tot>=75&&!chop;
+ $('score').textContent=tot+'%';setG(tot,go?(dir==='b'?'#10B981':'#EF4444'):'#D4AF37');
+ b.className='badge'+(go?(dir==='b'?' call':' put'):'');
+ b.textContent=go?(dir==='b'?'CALL (BUY) ▲':'PUT (SELL) ▼'):(chop?'WAIT / NO SETUP — CHOPPY':'WAIT / NO SETUP');
+ const h=m.h,n=h.length-1;
+ pills.innerHTML=`<span class="${chop?'r':ax>=22?'g':'y'}">ADX ${ax.toFixed(1)}${chop?' · CHOPPY / LOW TREND STRENGTH — DO NOT TRADE':''}</span>`+
+  `<span class="${h[n]>h[n-1]?'g':'r'}">MACD hist ${h[n].toFixed(4)} ${h[n]>h[n-1]?'rising':'falling'}</span>`+
+  `<span class="${G.crt>=14?'g':'y'}">CRT ${G.crt}/25</span>`;
+ $('gates').innerHTML=`<span>EMA ${G.ema}/25</span><span>CRT ${G.crt}/25</span><span>Fractal+Engulf ${G.frac}/25</span><span>MACD+ADX ${G.mom}/25</span><span>Bias ${dir==='b'?'CALL':'PUT'} (CALL ${B.tot} / PUT ${S.tot})</span>`;
+ $('flow').innerHTML=c.slice(-5).map(x=>`<div class="${x.c>=x.o?'u':'d'}">${x.c>=x.o?'▲':'▼'}</div>`).join('')+`<div class="n">${go?(dir==='b'?'▲':'▼'):'?'}</div>`;
+ draw()}
+function setG(v,c){const g=$('gauge');g.style.setProperty('--v',v);g.style.setProperty('--gc',c)}
+
+/* ---------- chart ---------- */
+function draw(){
+ const cv=$('cv'),d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*d;cv.height=H*d;
+ const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
+ if(!ind){x.fillStyle='#8A93A6';x.font='14px Segoe UI';x.textAlign='center';x.fillText('No live candles loaded — press SCAN & SYNC CANDLES',W/2,H/2);return}
+ const N=50,s=candles.length-N,cs=candles.slice(-N);
+ const ser=[ind.e50,ind.e21,ind.e9].map(a=>a.slice(-N));
+ let hi=Math.max(...cs.map(q=>q.h),...ser.flat()),lo=Math.min(...cs.map(q=>q.l),...ser.flat());
+ if(price){hi=Math.max(hi,price);lo=Math.min(lo,price)}
+ const pad=(hi-lo)*0.06||1;hi+=pad;lo-=pad;
+ const L=8,R=70,T=10,Bt=22,pw=W-L-R,ph=H-T-Bt,step=pw/(N+1),Y=v=>T+(hi-v)/(hi-lo)*ph,X=i=>L+step*(i+1);
+ x.strokeStyle='#1c2433';x.fillStyle='#8A93A6';x.font='11px Segoe UI';x.textAlign='left';x.lineWidth=1;
+ for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.fillText(v.toFixed(v>100?2:5),W-R+6,y+4)}
+ cs.forEach((q,i)=>{const up=q.c>=q.o,col=up?'#10B981':'#EF4444',cx=X(i),bw=Math.max(2,step*0.62);
+  x.strokeStyle=col;x.fillStyle=col;x.beginPath();x.moveTo(cx,Y(q.h));x.lineTo(cx,Y(q.l));x.stroke();
+  const y1=Y(Math.max(q.o,q.c)),y2=Y(Math.min(q.o,q.c));x.fillRect(cx-bw/2,y1,bw,Math.max(1,y2-y1))});
+ [['#FFFFFF',0],['#3B82F6',1],['#F59E0B',2]].forEach(([col,k])=>{x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();ser[k].forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke()});
+ ind.fr.forEach(f=>{const i=f.i-s;if(i<0)return;const q=candles[f.i],cx=X(i);x.beginPath();
+  if(f.t==='b'){const y=Y(q.l)+7;x.fillStyle='#10B981';x.moveTo(cx,y);x.lineTo(cx-5,y+9);x.lineTo(cx+5,y+9)}
+  else{const y=Y(q.h)-7;x.fillStyle='#EF4444';x.moveTo(cx,y);x.lineTo(cx-5,y-9);x.lineTo(cx+5,y-9)}
+  x.closePath();x.fill()});
+ const p=price||cs[cs.length-1].c,y=Y(p);x.setLineDash([4,4]);x.strokeStyle='#D4AF37';x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.setLineDash([]);
+ x.fillStyle='#D4AF37';x.fillRect(W-R,y-9,R-2,18);x.fillStyle='#111';x.fillText(p.toFixed(p>100?2:5),W-R+4,y+4);
+ x.fillStyle='#8A93A6';x.textAlign='center';[0,24,49].forEach(i=>{const t=new Date(cs[i].t*1000);x.fillText(t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),Math.min(Math.max(X(i),30),W-R-20),H-6)});
+ $('px').textContent=(price?'Live ':'Last close ')+p}
+
+/* ---------- clock & countdown ---------- */
+function tick(){const n=new Date();
+ $('clk').textContent='UTC '+n.toISOString().slice(11,19)+' · Local '+n.toLocaleTimeString();
+ const per=exp*60,rem=per-(Math.floor(n/1000)%per),mm=String(Math.floor(rem/60)).padStart(2,'0'),ss=String(rem%60).padStart(2,'0');
+ $('cd').textContent=mm+':'+ss;$('cdn').textContent=rem<=5?'NEW CANDLE OPENS — ENTER NOW':'until current '+exp+'m candle closes'}
+
+/* ---------- risk desk ---------- */
+function stakes(){const bal=+$('bal').value||0,r=(+$('pay').value||0)/100,s1=bal*(+$('pct').value||0)/100;
+ if(r<=0)return[0,0,0];const tp=s1*r,s2=(s1+tp)/r,s3=(s1+s2+tp)/r;return[s1,s2,s3]}
+function renderRisk(){const s=stakes(),names=['Step 1 · Initial entry','Step 2 · Recovery 1','Step 3 · Final recovery'],tot=s[0]+s[1]+s[2],bal=+$('bal').value||0;
+ $('ladder').innerHTML=s.map((v,i)=>`<div class="step ${i===step?'act':''}"><div><small>${names[i]}</small><b>$${v.toFixed(2)}</b></div><span>${i===step?'ACTIVE':''}</span><button class="btn g" data-c="${v.toFixed(2)}">Copy</button></div>`).join('');
+ $('ladder').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.dataset.c);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',900)});
+ $('risk').innerHTML=`Total capital at risk across 3 steps: <b>$${tot.toFixed(2)}</b> (${bal?(tot/bal*100).toFixed(1):0}% of balance). HARD STOP: never go beyond Step 3. If Step 3 loses, stop and walk away.`;
+ $('pnl').textContent=(pnl<0?'-':'')+'$'+Math.abs(pnl).toFixed(2);$('pnl').style.color=pnl>=0?'#10B981':'#EF4444';$('wc').textContent=wc;$('lc').textContent=lc}
+function result(w){const s=stakes(),r=(+$('pay').value||0)/100;
+ if(w){pnl+=s[step]*r;wc++;step=0}else{pnl-=s[step];lc++;step++;if(step>2){step=0;alert('Step 3 lost — hard stop. Pause trading and review before the next session.')}}renderRisk()}
+
+/* ---------- wiring ---------- */
+$('exp').onclick=e=>{const b=e.target.closest('button');if(!b)return;exp=+b.dataset.m;[...$('exp').children].forEach(x=>x.classList.toggle('on',x===b));load()};
+$('scan').onclick=load;$('sym').onchange=load;
+$('auto').onchange=e=>{clearInterval(tm);if(e.target.checked){tm=setInterval(load,15000);load()}};
+['bal','pct','pay'].forEach(i=>$(i).oninput=renderRisk);
+$('win').onclick=()=>result(true);$('loss').onclick=()=>result(false);
+$('reset').onclick=()=>{pnl=0;wc=0;lc=0;step=0;renderRisk()};
+window.addEventListener('resize',draw);
+setInterval(tick,250);tick();renderRisk();draw();
+</script></body></html>
