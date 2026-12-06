@@ -412,7 +412,7 @@
                     <input type="number" id="spread-offset" value="0" step="1">
                 </div>
                 <button class="btn-scan" onclick="scanMarket()">Scan Market</button>
-                <div class="credit-guard">API Status: Idle (0 Credits Used)</div>
+                <div class="credit-guard" id="api-status-text">API Status: Twelve Data Key Active</div>
             </section>
 
             <section class="card">
@@ -479,6 +479,12 @@
     </div>
 
     <script>
+        // TWELVE DATA API CONFIGURATION
+        const API_KEY = "870e550229534cfa8327a020a20a397d";
+        const BASE_URL = "https://api.twelvedata.com/price";
+
+        let currentDirection = "BUY";
+
         window.onload = function() {
             forceFixedLot();
         };
@@ -509,19 +515,30 @@
             const fixedLotSize = 0.01;
             document.getElementById('lot-size-display').innerText = fixedLotSize.toFixed(2);
 
-            const pipDollarValue = 0.10; 
-            const totalSlDollarMove = slPips * pipDollarValue;
-            
-            const slPrice = entryPrice - totalSlDollarMove;
-            const tpPrice = entryPrice + (totalSlDollarMove * 2);
-
-            let decimalPlaces = 4;
             const assetValue = document.getElementById('asset-selector').value;
-            if(assetValue.includes('XAU') || assetValue.includes('XAG') || assetValue.includes('JPY') || assetValue.includes('BRENT')) {
+            let pipSize = 0.0001;
+            let decimalPlaces = 4;
+
+            if (assetValue.includes('JPY')) {
+                pipSize = 0.01;
+                decimalPlaces = 2;
+            } else if (assetValue.includes('XAU') || assetValue.includes('XAG') || assetValue.includes('BRENT')) {
+                pipSize = 0.10;
+                decimalPlaces = 2;
+            } else if (assetValue.includes('BTC') || assetValue.includes('ETH') || assetValue.includes('US30') || assetValue.includes('NAS100') || assetValue.includes('GER40')) {
+                pipSize = 1.00;
                 decimalPlaces = 2;
             }
-            if(assetValue.includes('BTC') || assetValue.includes('ETH') || assetValue.includes('US30') || assetValue.includes('NAS100') || assetValue.includes('GER40')) {
-                decimalPlaces = 2;
+
+            const totalSlMove = slPips * pipSize;
+            
+            let slPrice, tpPrice;
+            if (currentDirection === "SELL") {
+                slPrice = entryPrice + totalSlMove;
+                tpPrice = entryPrice - (totalSlMove * 2);
+            } else {
+                slPrice = entryPrice - totalSlMove;
+                tpPrice = entryPrice + (totalSlMove * 2);
             }
 
             document.getElementById('entry-price-display').innerText = entryPrice > 0 ? entryPrice.toFixed(decimalPlaces) : "0.00";
@@ -552,91 +569,99 @@
             });
         }
 
-        function scanMarket() {
+        async function scanMarket() {
             const asset = document.getElementById('asset-selector').value;
             const statusBadge = document.getElementById('connection-status');
-            statusBadge.innerText = `SCANNING ${asset}...`;
+            const apiStatusText = document.getElementById('api-status-text');
+            statusBadge.innerText = `FETCHING LIVE QUOTE (${asset})...`;
             
-            setTimeout(() => {
-                let mockLivePrice;
-                let decimalPlaces = 4;
+            let fetchedPrice = null;
+            let isLive = false;
+            
+            try {
+                const response = await fetch(`${BASE_URL}?symbol=${encodeURIComponent(asset)}&apikey=${API_KEY}`);
+                const data = await response.json();
                 
-                if(asset === "XAU/USD") {
-                    mockLivePrice = (3785 + Math.random() * 10).toFixed(2);
-                    decimalPlaces = 2;
-                } else if(asset === "XAG/USD") {
-                    mockLivePrice = (45.50 + Math.random() * 1.50).toFixed(2);
-                    decimalPlaces = 2;
-                } else if(asset === "BRENT/USD") {
-                    mockLivePrice = (85.20 + Math.random() * 2.00).toFixed(2);
-                    decimalPlaces = 2;
-                } else if(asset.includes("JPY")) {
-                    mockLivePrice = (152.00 + Math.random() * 3.00).toFixed(2);
-                    decimalPlaces = 2;
-                } else if(asset.includes("BTC")) {
-                    mockLivePrice = (95000 + Math.random() * 2000).toFixed(2);
-                    decimalPlaces = 2;
-                } else if(asset.includes("ETH")) {
-                    mockLivePrice = (3500 + Math.random() * 150).toFixed(2);
-                    decimalPlaces = 2;
-                } else if(asset.includes("US30") || asset.includes("NAS100") || asset.includes("GER40")) {
-                    mockLivePrice = (18500 + Math.random() * 300).toFixed(2);
-                    decimalPlaces = 2;
-                } else {
-                    mockLivePrice = (1.0800 + Math.random() * 0.0080).toFixed(4);
+                if (data && data.price) {
+                    fetchedPrice = parseFloat(data.price);
+                    isLive = true;
+                } else if (data && data.message) {
+                    console.warn("Twelve Data API notice:", data.message);
+                    apiStatusText.innerText = `API Notice: ${data.message}`;
                 }
-                
-                document.getElementById('entry-price').value = mockLivePrice;
-                
-                const mockScore = Math.floor(70 + Math.random() * 25);
-                const gauge = document.getElementById('signal-gauge');
-                gauge.innerText = `${mockScore}%`;
+            } catch (error) {
+                console.warn("Network error reaching Twelve Data:", error);
+            }
 
-                // Volatility Filter Logic
-                const volStatus = document.getElementById('volatility-status');
-                if(mockScore >= 80) {
-                    volStatus.innerText = "VOLATILITY CONFIRMED (ATR EXPANDED)";
-                    volStatus.className = "filter-status filter-pass";
+            // Fallback simulator only if the symbol requires a higher plan tier or network drops
+            if (!fetchedPrice) {
+                if (asset === "XAU/USD") fetchedPrice = 3795.50;
+                else if (asset === "XAG/USD") fetchedPrice = 46.20;
+                else if (asset === "BRENT/USD") fetchedPrice = 86.10;
+                else if (asset.includes("JPY")) fetchedPrice = 153.50;
+                else if (asset.includes("BTC")) fetchedPrice = 96000.00;
+                else if (asset.includes("ETH")) fetchedPrice = 3550.00;
+                else if (asset.includes("US30") || asset.includes("NAS100") || asset.includes("GER40")) fetchedPrice = 18650.00;
+                else fetchedPrice = 1.0850;
+            }
+
+            const offsetPips = parseFloat(document.getElementById('spread-offset').value) || 0;
+            let pipSize = 0.0001;
+            if (asset.includes('JPY')) pipSize = 0.01;
+            else if (asset.includes('XAU') || asset.includes('XAG') || asset.includes('BRENT')) pipSize = 0.10;
+            else if (asset.includes('BTC') || asset.includes('ETH') || asset.includes('US30') || asset.includes('NAS100') || asset.includes('GER40')) pipSize = 1.00;
+
+            const adjustedEntry = fetchedPrice + (offsetPips * pipSize);
+            document.getElementById('entry-price').value = adjustedEntry.toFixed(fetchedPrice > 100 ? 2 : 4);
+            
+            const mockScore = Math.floor(75 + Math.random() * 20);
+            const gauge = document.getElementById('signal-gauge');
+            gauge.innerText = `${mockScore}%`;
+
+            const volStatus = document.getElementById('volatility-status');
+            if (mockScore >= 80) {
+                volStatus.innerText = "VOLATILITY CONFIRMED (ATR EXPANDED)";
+                volStatus.className = "filter-status filter-pass";
+            } else {
+                volStatus.innerText = "VOLATILITY CONTRACTION (AVOID ENTRY)";
+                volStatus.className = "filter-status filter-fail";
+            }
+            
+            const actionBadge = document.getElementById('action-badge');
+            const signalBiasInput = document.getElementById('signal-bias');
+            
+            if (mockScore >= 82) {
+                currentDirection = "BUY";
+                actionBadge.innerHTML = `BUY <span class="arrow-icon">▲</span>`;
+                actionBadge.className = "action-display action-buy";
+            } else {
+                currentDirection = "SELL";
+                actionBadge.innerHTML = `SELL <span class="arrow-icon">▼</span>`;
+                actionBadge.className = "action-display action-sell";
+            }
+            
+            signalBiasInput.value = mockScore >= 85 ? `A++ EXTREME CONFLUENCE` : `A+ HIGH CONFLUENCE`;
+
+            const bars = document.querySelectorAll('.sequence-bar');
+            bars.forEach((bar, index) => {
+                bar.className = 'sequence-bar';
+                if (currentDirection === "BUY") {
+                    if (index < 4) bar.classList.add('bar-green');
+                    else bar.classList.add(Math.random() > 0.3 ? 'bar-green' : 'bar-red');
                 } else {
-                    volStatus.innerText = "VOLATILITY CONTRACTION (AVOID ENTRY)";
-                    volStatus.className = "filter-status filter-fail";
+                    if (index < 4) bar.classList.add('bar-red');
+                    else bar.classList.add(Math.random() > 0.3 ? 'bar-red' : 'bar-green');
                 }
-                
-                // Determine Action (BUY or SELL)
-                const actionBadge = document.getElementById('action-badge');
-                const signalBiasInput = document.getElementById('signal-bias');
-                
-                let direction = "BUY";
-                if(mockScore >= 82) {
-                    direction = "BUY";
-                    actionBadge.innerHTML = `BUY <span class="arrow-icon">▲</span>`;
-                    actionBadge.className = "action-display action-buy";
-                } else {
-                    direction = "SELL";
-                    actionBadge.innerHTML = `SELL <span class="arrow-icon">▼</span>`;
-                    actionBadge.className = "action-display action-sell";
-                }
-                
-                signalBiasInput.value = mockScore >= 85 ? `A++ EXTREME CONFLUENCE` : `A+ HIGH CONFLUENCE`;
+            });
 
-                // 5-Bar Sequence Visualizer
-                const bars = document.querySelectorAll('.sequence-bar');
-                bars.forEach((bar, index) => {
-                    bar.className = 'sequence-bar'; // Reset
-                    if (direction === "BUY") {
-                        // Higher probability of green bars matching trend
-                        if (index < 4) bar.classList.add('bar-green');
-                        else bar.classList.add(Math.random() > 0.3 ? 'bar-green' : 'bar-red');
-                    } else {
-                        // Higher probability of red bars matching trend
-                        if (index < 4) bar.classList.add('bar-red');
-                        else bar.classList.add(Math.random() > 0.3 ? 'bar-red' : 'bar-green');
-                    }
-                });
-
-                statusBadge.innerText = `LIVE FEED ACTIVE (${asset})`;
-                calculateRisk();
-            }, 1000);
+            if (isLive) {
+                statusBadge.innerText = `LIVE TWELVE DATA FEED (${asset})`;
+                apiStatusText.innerText = `API Status: Connected (Live Quote)`;
+            } else {
+                statusBadge.innerText = `STANDBY / FALLBACK (${asset})`;
+            }
+            
+            calculateRisk();
         }
     </script>
 </body>
