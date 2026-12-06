@@ -10,31 +10,43 @@ h1{margin:0;font-size:17px;letter-spacing:.14em;color:var(--gold);font-weight:70
 .hr{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--mu);font-variant-numeric:tabular-nums}
 .pill{padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:600;max-width:520px}
 .pill.ok{color:var(--up);border-color:#0d6b4c;background:#10b98115}.pill.err{color:var(--dn);border-color:#7f2a2a;background:#ef444415}.pill.wait{color:var(--gold);border-color:#6b5a1c}
-main{display:grid;gap:14px;padding:14px;grid-template-columns:1.7fr 1fr 1fr;align-items:start}
+
+/* ---- trade desk banner: countdown | signal | alignment ---- */
+.desk{display:grid;grid-template-columns:1fr 1.6fr 1fr;margin:14px;border-radius:14px;border:2px solid var(--line);background:#0e131c;overflow:hidden}
+.desk>div{padding:16px 22px}
+.desk>div+div{border-left:1px solid var(--line)}
+.desk small{display:block;color:var(--mu);font-size:11px;letter-spacing:.08em;font-weight:600}
+.desk.call{border-color:var(--up)}.desk.put{border-color:var(--dn)}
+.desk.call .sig{background:#10b9811a}.desk.put .sig{background:#ef44441a}
+.desk.now{animation:pl 1s ease-in-out infinite}@keyframes pl{50%{box-shadow:0 0 0 6px #d4af3733}}
+@media(prefers-reduced-motion:reduce){.desk.now{animation:none}}
+#cd{display:block;font-size:46px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.1;margin:2px 0}
+#cdn{letter-spacing:0;font-weight:500}
+#bdir{font-size:44px;font-weight:900;line-height:1.1;margin:2px 0;color:var(--mu)}.desk.call #bdir{color:var(--up)}.desk.put #bdir{color:var(--dn)}
+#bsub{color:var(--tx);font-size:13px;letter-spacing:0;font-weight:500;margin-top:2px}
+#bst{color:var(--gold);margin-top:6px}
+#bch{display:block;font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;margin:2px 0}
+.abar{height:8px;border-radius:99px;background:#202838;margin:8px 0;overflow:hidden}.abar i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+#bchs{letter-spacing:0;font-weight:500}
+@media(max-width:900px){.desk{grid-template-columns:1fr}.desk>div+div{border-left:0;border-top:1px solid var(--line)}}
+
+main{display:grid;gap:14px;padding:0 14px 14px;grid-template-columns:1.7fr 1fr 1fr;align-items:start}
 @media(max-width:1180px){main{grid-template-columns:1fr 1fr}.chartp{grid-column:1/-1}}
 @media(max-width:720px){main{grid-template-columns:1fr}}
 .p{background:linear-gradient(180deg,#171d29,var(--card));border:1px solid var(--line);border-radius:14px;padding:14px}
 h2{margin:0 0 10px;font-size:12px;color:var(--mu);font-weight:600;letter-spacing:.06em}
+h2.sub{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 select,input[type=number]{background:#0e131c;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;min-width:0}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:#0e131c;color:var(--mu);border:0;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600}
 .seg button.on{background:var(--gold);color:#111}
 .btn{background:var(--gold);color:#111;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
-.btn:disabled{opacity:.5;cursor:wait}
 .btn.g{background:#0e131c;color:var(--tx);border:1px solid var(--line);font-weight:600;padding:6px 10px}
-label.t{display:flex;gap:6px;align-items:center;color:var(--mu);cursor:pointer}
 canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e131c;cursor:grab;touch-action:pan-y;user-select:none}
-.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mu);align-items:center}.leg i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
 .nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;font-size:12px;color:var(--mu)}
 .nav .btn{padding:6px 12px}
-.gauge{width:170px;height:170px;border-radius:50%;margin:6px auto 12px;display:grid;place-items:center;background:conic-gradient(var(--gc,#444) calc(var(--v,0)*1%),#202838 0)}
-.gauge div{width:136px;height:136px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center}
-.gauge b{font-size:36px;font-variant-numeric:tabular-nums;line-height:1}.gauge small{color:var(--mu);display:block}
-.badge{text-align:center;font-size:21px;font-weight:800;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0e131c;color:var(--mu)}
-.badge.call{background:#10b98122;color:var(--up);border-color:var(--up)}.badge.put{background:#ef444422;color:var(--dn);border-color:var(--dn)}
-.cd{text-align:center;margin:12px 0;font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold)}
-.cd small{display:block;font-size:12px;color:var(--mu);font-weight:500}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mu);align-items:center}.leg i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .pills span{font-size:12px;padding:4px 9px;border-radius:7px;background:#0e131c;border:1px solid var(--line);color:var(--mu)}
 .pills .g{color:var(--up);border-color:#0d6b4c}.pills .r{color:var(--dn);border-color:#7f2a2a}.pills .y{color:var(--gold);border-color:#6b5a1c}
@@ -50,49 +62,47 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
 .w{background:var(--up);color:#06120d}.l{background:var(--dn);color:#fff}
 .stat{display:flex;justify-content:space-between;margin-top:10px;color:var(--mu);font-variant-numeric:tabular-nums}
 .note{font-size:11px;color:var(--mu);padding:0 18px 18px;max-width:1100px}
-.top{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;align-items:center;margin:14px 14px 0;padding:16px 22px;border-radius:14px;border:2px solid var(--line);background:#0e131c}
-.top.call{border-color:var(--up);background:#10b9811f}.top.put{border-color:var(--dn);background:#ef44441f}
-.top.now{animation:pl 1s ease-in-out infinite}@keyframes pl{50%{box-shadow:0 0 0 6px #d4af3733}}
-@media(prefers-reduced-motion:reduce){.top.now{animation:none}}
-#bdir{font-size:40px;font-weight:900;line-height:1.1}.top.call #bdir{color:var(--up)}.top.put #bdir{color:var(--dn)}
-#blab{letter-spacing:.08em;font-weight:700;margin:0 0 2px}
-.top b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.top small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
-#bwhen{font-size:28px;color:var(--gold)}
-@media(max-width:720px){.top{grid-template-columns:1fr}#bdir{font-size:34px}}
 </style></head><body>
 <header>
  <h1>XYLOS BINARY // QUANTUM FLOW DESK</h1>
- <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">IDLE — PRESS SCAN &amp; SYNC</span></div>
+ <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">STARTING…</span></div>
 </header>
 <div id="dbg" style="font-size:12px;color:var(--gold);padding:6px 20px;word-break:break-word"></div>
-<section class="top" id="top"><div><small id="blab">NEXT CANDLE</small><div id="bdir">STANDBY</div></div><div><b id="bwhen">--</b><small id="bsub">Waiting for live candles</small></div><div><b id="bch">--</b><small id="bchs"></small></div></section>
+
+<!-- 1. TRADE DESK: when the candle closes, what to execute, how aligned the indicators are -->
+<section class="desk" id="top">
+ <div><small>CURRENT CANDLE CLOSES IN</small><span id="cd">--:--</span><small id="cdn">Waiting for live candles</small></div>
+ <div class="sig"><small id="blab">NEXT TRADE</small><div id="bdir">STANDBY</div><small id="bsub">Waiting for live candles</small><small id="bst"></small></div>
+ <div><small>INDICATOR ALIGNMENT</small><b id="bch">--</b><div class="abar"><i id="abar"></i></div><small id="bchs"></small></div>
+</section>
+
 <main>
+ <!-- 2. CHART -->
  <section class="p chartp">
+  <h2>CHART</h2>
   <div class="bar">
    <select id="sym">
     <optgroup label="24/7 Live Crypto"><option value="BINANCE:BTCUSDT">BTC/USDT</option><option value="BINANCE:ETHUSDT">ETH/USDT</option><option value="BINANCE:SOLUSDT">SOL/USDT</option></optgroup>
     <optgroup label="Forex &amp; Gold"><option value="OANDA:EUR_USD">EUR/USD</option><option value="OANDA:GBP_USD">GBP/USD</option><option value="OANDA:USD_JPY">USD/JPY</option><option value="OANDA:AUD_USD">AUD/USD</option><option value="OANDA:EUR_JPY">EUR/JPY</option><option value="OANDA:GBP_JPY">GBP/JPY</option><option value="OANDA:XAU_USD">XAU/USD (Gold)</option></optgroup>
    </select>
    <div class="seg" id="exp"><button data-m="1" class="on">1 MIN</button><button data-m="2">2 MIN</button><button data-m="5">5 MIN</button></div>
-   <button class="btn" id="scan">SCAN &amp; SYNC CANDLES</button>
-   <label class="t"><input type="checkbox" id="auto" checked> Auto-scan every second (background)</label>
   </div>
   <canvas id="cv"></canvas>
-  <div class="nav"><button class="btn g" id="bk" title="Back in time">◀</button><button class="btn g" id="fw" title="Forward">▶</button><button class="btn g" id="zo" title="Zoom out">−</button><button class="btn g" id="zi" title="Zoom in">+</button><button class="btn" id="live">⟲ LIVE</button><span>Drag the chart or scroll to move through history · Ctrl+scroll to zoom</span></div>
-  <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span style="color:var(--gold)">┆ Dashed candles = predicted</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
+  <div class="nav"><button class="btn g" id="bk" title="Back in time">◀</button><button class="btn g" id="fw" title="Forward">▶</button><button class="btn g" id="zo" title="Zoom out">−</button><button class="btn g" id="zi" title="Zoom in">+</button><button class="btn" id="live">⟲ LIVE</button><span>Drag or scroll to move through history · Ctrl+scroll to zoom</span></div>
+  <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
  </section>
 
+ <!-- 3. SIGNAL DETAILS -->
  <section class="p">
-  <h2>QUANTUM FLOW SIGNAL</h2>
-  <div class="gauge" id="gauge"><div><span><b id="score">--</b><small id="gsm">alignment</small></span></div></div>
-  <div class="cd"><span id="cd">--:--</span><small id="cdn">time to candle close</small></div>
-  <div class="pills" id="pills"></div>
-  <h2 style="margin-top:12px">PREDICTED NEXT CANDLES (first = entry)</h2>
+  <h2>PREDICTED NEXT CANDLES</h2>
   <div class="flow" id="flow"></div>
-  <h2 style="margin-top:12px">INDICATOR BOARD</h2>
+  <h2 class="sub">INDICATOR BOARD</h2>
   <div class="pills" id="gates"></div>
+  <h2 class="sub">MARKET READ</h2>
+  <div class="pills" id="pills"></div>
  </section>
 
+ <!-- 4. CAPITAL -->
  <section class="p">
   <h2>CAPITAL &amp; 3-STEP RECOVERY DESK</h2>
   <div class="rows">
@@ -107,13 +117,19 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
   <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
  </section>
 </main>
-<p class="note">Indicator-based decision support only. It reads real candles from Deriv's public WebSocket (primary), public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, CryptoCompare, Gate, MEXC, Binance, whichever responds) and Polygon.io (forex and gold) and never invents prices; when data is missing the signal stays on STANDBY. Every candle gets a BUY or SELL from a weighted vote of ten indicator and price-action readings (EMA trend and slope, MACD, ADX/DI, RSI, candle momentum, candle patterns, market structure, liquidity sweeps, EMA21 pullbacks). The big percentage is indicator alignment: the weighted share of those readings that agree with the call. It is not a win probability. The "past hit rate" pill shows how often that call actually followed through on the candles loaded here, so check it, and treat WEAK alignment as low conviction. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
+<p class="note">Indicator-based decision support only. Candles refresh silently in the background every second from Deriv's public WebSocket (primary), public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, CryptoCompare, Gate, MEXC, Binance, whichever responds) and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. How to trade it: the countdown shows when the current candle closes. The BUY or SELL shown is the trade to place the moment that candle closes and the next one opens. It is provisional while the candle forms and final at the close. Every candle gets a direction from a weighted vote of ten indicator and price-action readings (EMA trend and slope, MACD, ADX/DI, RSI, candle momentum, candle patterns, market structure, liquidity sweeps, EMA21 pullbacks). The percentage is indicator alignment, the weighted share of those readings that agree with the call. It is not a win probability. The "past hit rate" pill shows how often that call actually followed through on the candles loaded here. WEAK alignment means low conviction. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
 
 <script>
 const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
 const $=id=>document.getElementById(id);
-let liveSrc=null,pend=null,rid=0,ws=null,stop=false,exp=1,forming=null,candles=[],last=null,price=null,busy=false,tm=null,step=0,pnl=0,wc=0,lc=0,view=[],ind=null,pred=null,lastTick=0,lastLoad=0;
+let liveSrc=null,pend=null,rid=0,ws=null,stop=false,exp=1,forming=null,candles=[],price=null,busy=false,step=0,pnl=0,wc=0,lc=0,ind=null,pred=null,lastTick=0,lastLoad=0,lastData=0,loadId=0;
 let off=0,NV=60,anchorT=null,hoverI=null;const geo={L:8,step:0,N:0};
+
+/* ---------- tiny DOM helpers: only touch the page when a value really changed (no flicker) ---------- */
+const cache={};
+function setT(id,v){if(cache['t'+id]!==v){cache['t'+id]=v;$(id).textContent=v}}
+function setH(id,v){if(cache['h'+id]!==v){cache['h'+id]=v;$(id).innerHTML=v}}
+function setC(id,v){if(cache['c'+id]!==v){cache['c'+id]=v;$(id).className=v}}
 
 /* ---------- indicators ---------- */
 function ema(a,p){const k=2/(p+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[0];o.push(e)}return o}
@@ -140,12 +156,13 @@ function fractals(c){const f=[];for(let i=2;i<c.length-2;i++){
  const hi=c[i].h>c[i-1].h&&c[i].h>c[i-2].h&&c[i].h>c[i+1].h&&c[i].h>c[i+2].h;
  if(lo)f.push({i,t:'b'});if(hi)f.push({i,t:'s'})}return f}
 
-/* ---------- data (Polygon.io aggregates) ---------- */
-function status(t,c){const s=$('st');s.textContent=t;s.className='pill '+c}
+/* ---------- data feeds ---------- */
+function status(t,c){setT('st',t);setC('st','pill '+c)}
 async function getJSON(u){const r=await fetch(u);const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(e){}
  if(!r.ok)throw new Error('HTTP '+r.status+(j&&(j.message||j.error)?' — '+(j.message||j.error):tx?' — '+tx.slice(0,90):''));return j}
 function tkr(s){return s.startsWith('BINANCE:')?'X:'+s.slice(8).replace('USDT','USD'):'C:'+s.slice(6).replace('_','')}
 function lock(msg){candles=[];forming=null;ind=null;price=null;pred=null;status(msg,'err');analyze()}
+function resetData(){loadId++;busy=false;candles=[];forming=null;ind=null;price=null;pred=null;off=0;anchorT=null;lastData=0;lastTick=0;liveSrc=null;analyze()}
 const PV={
  bybit:{n:'Bybit',u:(b,m)=>`https://api.bybit.com/v5/market/kline?category=spot&symbol=${b}USDT&interval=${m}&limit=1000`,p:j=>{if(j.retCode!==0)throw new Error(j.retMsg||'bad reply');return j.result.list.map(k=>[+k[0]/1000,k[1],k[2],k[3],k[4],k[5]])}},
  okx:{n:'OKX',u:(b,m)=>`https://www.okx.com/api/v5/market/candles?instId=${b}-USDT&bar=${m}m&limit=300`,p:j=>j.data.map(k=>[+k[0]/1000,k[1],k[2],k[3],k[4],k[5]])},
@@ -168,7 +185,7 @@ async function getCrypto(sticky){
  if(src){try{return await pull(src)}catch(e){if(sticky)throw e;src=null}}
  errs=[];const r=await Promise.any(Object.keys(PV).map(k=>pull(k).catch(e=>{errs.push(PV[k].n+': '+(e.name==='AbortError'?'timeout':e.message));throw e})));
  src=r.k;return r}
-/* ---------- Deriv public WebSocket (primary live feed) ---------- */
+/* Deriv public WebSocket (primary live feed) */
 const DV={'BINANCE:BTCUSDT':'cryBTCUSD','BINANCE:ETHUSDT':'cryETHUSD','OANDA:EUR_USD':'frxEURUSD','OANDA:GBP_USD':'frxGBPUSD','OANDA:USD_JPY':'frxUSDJPY','OANDA:AUD_USD':'frxAUDUSD','OANDA:EUR_JPY':'frxEURJPY','OANDA:GBP_JPY':'frxGBPJPY','OANDA:XAU_USD':'frxXAUUSD'};
 function dws(){return new Promise((res,rej)=>{
  if(ws&&ws.readyState===1)return res(ws);
@@ -185,48 +202,56 @@ function dmsg(ev){let j;try{j=JSON.parse(ev.data)}catch(e){return}
   else if(j.candles&&j.candles.length)p.res(j.candles.map(c=>({t:+c.epoch,o:+c.open,h:+c.high,l:+c.low,c:+c.close,v:0})));
   else p.rej(new Error('no candles'));return}
  if(j.msg_type==='ohlc'&&liveSrc==='deriv'&&j.ohlc&&+j.ohlc.granularity===exp*60&&j.ohlc.symbol===DV[$('sym').value])dlive(j.ohlc)}
-function dlive(o){if(!candles.length)return;lastTick=Date.now();
+function dlive(o){if(!candles.length)return;lastTick=lastData=Date.now();
  const b={t:+o.open_time,o:+o.open,h:+o.high,l:+o.low,c:+o.close,v:0},ref=forming?forming.t:candles[candles.length-1].t;
  if(forming&&b.t===forming.t){forming=b;price=b.c;draw()}
  else if(b.t>ref){if(forming)candles.push(forming);if(candles.length>1500)candles.shift();forming=b;price=b.c;analyze()}}
 async function deriv(sym){const w=await dws(),id=++rid;
- return new Promise((res,rej)=>{const to=setTimeout(()=>{pend=null;rej(new Error('timeout'))},9000);pend={id,res,rej,to};
+ return new Promise((res,rej)=>{const to=setTimeout(()=>{if(pend&&pend.id===id)pend=null;rej(new Error('timeout'))},9000);pend={id,res,rej,to};
   w.send(JSON.stringify({forget_all:'candles'}));
   w.send(JSON.stringify({ticks_history:DV[sym],adjust_start_time:1,count:1000,end:'latest',style:'candles',granularity:exp*60,subscribe:1,req_id:id}))})}
-async function load(){
- if(busy)return;busy=true;lastLoad=Date.now();$('scan').disabled=true;$('dbg').textContent='';status('SYNCING LIVE CANDLES…','wait');
- const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),now=Date.now(),nowS=now/1000,per=exp*60;let delayed=false,srcN='Polygon',dwarn='';liveSrc=null;
+/* load(): full candle download. silent=true is used by the background loop: no "syncing" flicker, and it never wipes good data on a hiccup. */
+async function load(silent){
+ if(busy)return;busy=true;lastLoad=Date.now();const my=loadId;
+ if(!silent){status('LOADING LIVE CANDLES…','wait');setT('dbg','')}
+ const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),now=Date.now(),nowS=now/1000,per=exp*60;let delayed=false,srcN='Polygon',dwarn='',ld=null;
+ const fail=m=>{if(my!==loadId)return;if(silent&&ind&&candles.length>=80)status('RECONNECTING — showing last data','wait');else lock(m)};
  try{
   let all=null;
-  if(DV[sym]){try{all=await deriv(sym);srcN='Deriv';liveSrc='deriv';lastTick=Date.now()}catch(e){dwarn='Deriv unavailable ('+e.message+') — using fallback feed. '}}
+  if(DV[sym]){try{all=await deriv(sym);srcN='Deriv';ld='deriv'}catch(e){dwarn='Deriv unavailable ('+e.message+') — using fallback feed. '}}
   if(all){}
   else if(crypto){const r=await getCrypto();all=r.all;srcN=PV[r.k].n}
   else{
    const j=await getJSON(`${API}/v2/aggs/ticker/${encodeURIComponent(tkr(sym))}/range/${exp}/minute/${now-6*864e5}/${now}?adjusted=true&sort=desc&limit=300&apiKey=${KEY}`);
    const rs=(j&&j.results)||[];delayed=j&&j.status==='DELAYED';
-   if(!rs.length){lock('MARKET CLOSED / NO CANDLE FEED — SWITCH TO 24/7 CRYPTO');return}
+   if(!rs.length){fail('MARKET CLOSED / NO CANDLE FEED — SWITCH TO 24/7 CRYPTO');return}
    all=rs.reverse().map(x=>({t:Math.floor(x.t/1000),o:x.o,h:x.h,l:x.l,c:x.c,v:x.v||0}))}
+  if(my!==loadId)return;
   const age=nowS-all[all.length-1].t;
-  if(age>per*3+60+(delayed?1200:0)){lock((crypto?'NO LIVE CANDLES':'MARKET CLOSED / NO LIVE CANDLE FEED — SWITCH TO 24/7 CRYPTO')+' (last bar '+Math.round(age/60)+' min old)');return}
-  candles=all.filter(x=>x.t+per<=nowS);
+  if(age>per*3+60+(delayed?1200:0)){fail((crypto?'NO LIVE CANDLES':'MARKET CLOSED / NO LIVE CANDLE FEED — SWITCH TO 24/7 CRYPTO')+' (last bar '+Math.round(age/60)+' min old)');return}
+  const closed=all.filter(x=>x.t+per<=nowS);
+  if(closed.length<80){fail('NOT ENOUGH CLOSED CANDLES ('+closed.length+') — SIGNAL LOCKED');return}
+  candles=closed;liveSrc=ld;if(ld)lastTick=Date.now();lastData=Date.now();
   const f=all[all.length-1];forming=f.t+per>nowS?f:null;
-  if(candles.length<80){lock('NOT ENOUGH CLOSED CANDLES ('+candles.length+') — SIGNAL LOCKED');return}
   price=forming?forming.c:candles[candles.length-1].c;
-  status((delayed?'DELAYED DATA (~15 min) · ':'LIVE · ')+sym.split(':')[1]+' · '+srcN+' · '+candles.length+' closed + forming · '+new Date().toLocaleTimeString(),delayed?'wait':'ok');$('dbg').textContent=dwarn;analyze();
+  status((delayed?'DELAYED DATA (~15 min) · ':'LIVE · ')+sym.split(':')[1]+' · '+srcN,delayed?'wait':'ok');setT('dbg',dwarn);analyze();
  }catch(e){
-  if(typeof AggregateError!=='undefined'&&e instanceof AggregateError){$('dbg').textContent=dwarn+'Feed errors → '+errs.join(' | ');lock('ALL LIVE CRYPTO FEEDS UNREACHABLE — turn off ad-blocker/VPN/private DNS or switch network, then press SCAN')}
-  else lock('API ERROR: '+e.message+' — SIGNAL LOCKED')}
- finally{busy=false;$('scan').disabled=false}}
-/* safety resync (every 60s): skipped while the Deriv stream is healthy */
-function autoLoad(){if(liveSrc==='deriv'&&candles.length&&!busy&&Date.now()-lastTick<20000)return;load()}
-/* per-second refresh of the forming candle for non-Deriv crypto feeds, and rollover safety net */
+  if(typeof AggregateError!=='undefined'&&e instanceof AggregateError){setT('dbg',dwarn+'Feed errors → '+errs.join(' | '));fail('ALL LIVE CRYPTO FEEDS UNREACHABLE — retrying in the background (check ad-blocker/VPN/private DNS)')}
+  else fail('API ERROR: '+e.message+' — retrying in the background')}
+ finally{if(my===loadId)busy=false}}
+/* per-second refresh of the forming candle for non-Deriv crypto feeds, and candle-rollover safety net */
 async function liveTick(){const sym=$('sym').value;if(busy||!forming)return;
- if(Date.now()/1000>=forming.t+exp*60+3){load();return}
+ if(Date.now()/1000>=forming.t+exp*60+3){load(true);return}
  if(liveSrc==='deriv'||!ind||!src||!sym.startsWith('BINANCE:'))return;
- try{const r=await getCrypto(true),f=r.all[r.all.length-1];if(f&&f.t===forming.t){forming=f;price=f.c;draw()}}catch(e){}}
-/* background scan: runs every second while "Auto-scan" is on */
-function bg(){if(!$('auto').checked)return;
- if(liveSrc==='deriv'&&candles.length&&!busy&&Date.now()-lastTick>30000&&Date.now()-lastLoad>30000)load();
+ const my=loadId;
+ try{const r=await getCrypto(true),f=r.all[r.all.length-1];if(my===loadId&&f&&forming&&f.t===forming.t){forming=f;price=f.c;lastData=Date.now();draw()}}catch(e){}}
+/* BACKGROUND LOOP: runs every second. Keeps candles fresh, retries dead feeds, re-runs the analysis. Nothing here is visible to you. */
+function bg(){const now=Date.now();
+ if(busy){if(candles.length)analyze();return}
+ if(!candles.length){if(now-lastLoad>5000)load(true);return}
+ if(now-lastData>90000){lock('FEED STALLED — reconnecting in the background…');return}
+ const dOk=liveSrc==='deriv'&&now-lastTick<20000;
+ if(!dOk&&now-lastLoad>=(liveSrc==='deriv'?30000:60000)){load(true);return}
  analyze();liveTick()}
 
 /* ---------- engine: weighted vote of indicators + price action (always BUY or SELL) ---------- */
@@ -268,67 +293,57 @@ function est(rec,al,h){let win=0,n=0;for(const w of[4,8,15,100]){win=0;n=0;rec.f
  return{p:n?win/n:null,n}}
 function hms(t){return new Date(t*1000).toLocaleTimeString([],{hour12:false})}
 function mmss(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function empty(){pred=null;$('top').className='top';$('blab').textContent='NEXT CANDLE';$('bdir').textContent='STANDBY';$('bwhen').textContent='--';$('bsub').textContent='Waiting for live candles';$('bch').textContent='--';$('bchs').textContent='';
- $('score').textContent='--';$('gsm').textContent='alignment';setG(0,'#444');$('pills').innerHTML='';$('flow').innerHTML='';$('gates').innerHTML='';ind=null;draw()}
-/* Always forecasts the candle that opens right after the one currently forming.
+function empty(){pred=null;setC('top','desk');setT('blab','NEXT TRADE');setT('bdir','STANDBY');setT('bsub','Waiting for live candles');setT('bst','');setT('bch','--');setT('bchs','');$('abar').style.width='0%';
+ setH('pills','');setH('flow','');setH('gates','');ind=null;draw()}
+/* The BUY/SELL always means: the trade to place the moment the CURRENT candle closes and the next one opens.
    - while a candle is forming: the vote runs on the forming candle as if it closed now (provisional, firms up toward the close)
-   - for a short window right after a new candle opens: the vote from the just-closed candle is shown as ENTER NOW */
+   - for a few seconds right after a new candle opens: EXECUTE NOW, using the vote from the candle that just closed */
 function analyze(){
  if(candles.length<80)return empty();
  const per=exp*60,nowS=Date.now()/1000,W=Math.min(10,per*0.2),lastC=candles[candles.length-1];
  const arr=forming?candles.concat([forming]):candles,age=forming?nowS-forming.t:999,entry=!!forming&&age>=0&&age<W;
  const X=mkCtx(arr);X.arr=arr;ind=X;
  const n=(entry||!forming)?candles.length-1:arr.length-1,sg=sigAt(arr,n,X),rec=backtest();
- const call=sg.dirS>0,word=call?'BUY ▲':'SELL ▼',open=forming?forming.t+per:lastC.t+per,left=Math.max(0,Math.ceil(open-nowS)),al=sg.align;
+ const call=sg.dirS>0,word=call?'BUY ▲':'SELL ▼',verb=call?'BUY':'SELL',open=forming?forming.t+per:lastC.t+per,left=Math.max(0,Math.ceil(open-nowS)),al=sg.align;
  const e=est(rec,al,0),hr=e.p==null?null:Math.round(e.p*100);
  pred={entry,call,al,items:[0,1,2].map(k=>{if(!k)return{k,d:call,p:e.p};const r=est(rec,al,k);return{k,d:r.p==null?null:r.p>=.52?call:r.p<=.48?!call:null,p:r.p}})};
- $('top').className='top '+(call?'call':'put')+(entry?' now':'');
- const closes=forming?'Candle closes in '+mmss(left):'Awaiting next candle from feed',tierTxt=sg.tier==='WEAK'?'WEAK alignment — low conviction':sg.tier+' alignment';
- if(entry){$('blab').textContent='TRADE THE CANDLE THAT JUST OPENED';$('bdir').textContent='ENTER NOW · '+word;
-  $('bwhen').textContent='Window closes in '+Math.max(0,Math.ceil(W-age))+'s';
-  $('bsub').textContent='Opened '+hms(forming.t)+' · '+exp+' min expiry · '+tierTxt}
- else{$('blab').textContent='NEXT CANDLE · ENTER AT '+hms(open);$('bdir').textContent=word;
-  $('bwhen').textContent=closes;
-  $('bsub').textContent=(left<=5?'FINAL CALL — enter the moment the new candle opens':left<=15?'Almost final — direction firming up':'Provisional — can still flip before the close')+' · '+exp+' min expiry · '+tierTxt}
- $('bch').textContent=al+'%';$('bchs').textContent='indicator alignment · '+sg.agree+'/'+sg.total+' readings agree';
- $('score').textContent=al+'%';$('gsm').textContent='indicators aligned';setG(al,call?'#10B981':'#EF4444');
+ setC('top','desk '+(call?'call':'put')+(entry?' now':''));
+ setT('bdir',word);
+ if(entry){setT('blab','EXECUTE NOW — THE NEW CANDLE HAS JUST OPENED');
+  setT('bsub','Place the '+verb+' trade now · candle opened '+hms(forming.t)+' · '+exp+' min expiry');
+  setT('bst','LOCKED — decided from the candle that just closed')}
+ else{setT('blab','NEXT TRADE — EXECUTE WHEN THIS CANDLE CLOSES');
+  setT('bsub',forming?'Place the '+verb+' trade at '+hms(open)+', the moment the next candle opens · '+exp+' min expiry':'Waiting for the next candle to open…');
+  setT('bst',!forming?'':left<=5?'FINAL — place the trade as the countdown reaches 00:00':left<=15?'FIRMING UP — nearly final':'PROVISIONAL — can still change before the close')}
+ setT('bch',al+'%');$('abar').style.width=al+'%';$('abar').style.background=call?'#10B981':'#EF4444';
+ setT('bchs',sg.tier+' alignment · '+sg.agree+'/'+sg.total+' readings agree'+(sg.tier==='WEAK'?' — low conviction':''));
  const h=X.m.h;
- $('pills').innerHTML=`<span class="${al>=70?'g':al>=55?'y':'r'}">Alignment ${al}% · ${sg.agree}/${sg.total}</span>`+
+ setH('pills',`<span class="${al>=70?'g':al>=55?'y':'r'}">Alignment ${al}% · ${sg.agree}/${sg.total}</span>`+
   `<span class="${sg.chop?'y':'g'}">ADX ${sg.ax.toFixed(1)}${sg.chop?' · ranging, lower reliability':''}</span>`+
   `<span>RSI ${sg.rsi==null?'--':sg.rsi.toFixed(0)}</span>`+
   `<span class="${h[n]>h[n-1]?'g':'r'}">MACD hist ${h[n].toFixed(4)} ${h[n]>h[n-1]?'rising':'falling'}</span>`+
-  `<span class="${e.n<30?'y':''}">Past hit rate at this alignment: ${hr==null?'n/a':hr+'%'} (n=${e.n}${e.n<30?', small sample':''})</span>`;
- $('gates').innerHTML=sg.V.map(x=>`<span class="${x.v>.05?'g':x.v<-.05?'r':''}">${x.name} ${x.v>.05?'▲':x.v<-.05?'▼':'•'}</span>`).join('');
- const caps=entry?['This','Next','+2']:['Next','+2','+3'];
- $('flow').innerHTML=pred.items.map((it,k)=>{const cls=it.d===null?'n':it.d?'u':'d',ar=it.d===null?'~':it.d?'▲':'▼';
-  return`<div class="${cls}" title="${k?'Follow-on candle direction taken from how this setup played out historically':'Entry candle'}">${ar}<small>${k?caps[k]:al+'% · '+caps[k]}</small></div>`}).join('');
+  `<span class="${e.n<30?'y':''}">Past hit rate at this alignment: ${hr==null?'n/a':hr+'%'} (n=${e.n}${e.n<30?', small sample':''})</span>`);
+ setH('gates',sg.V.map(x=>`<span class="${x.v>.05?'g':x.v<-.05?'r':''}">${x.name} ${x.v>.05?'▲':x.v<-.05?'▼':'•'}</span>`).join(''));
+ const caps=['Entry','Next','After'];
+ setH('flow',pred.items.map((it,k)=>{const cls=it.d===null?'n':it.d?'u':'d',ar=it.d===null?'~':it.d?'▲':'▼';
+  return`<div class="${cls}" title="${k?'Follow-on candle direction taken from how this setup played out historically':'Entry candle'}">${ar}<small>${k?caps[k]:al+'% · '+caps[k]}</small></div>`}).join(''));
  draw()}
-function setG(v,c){const g=$('gauge');g.style.setProperty('--v',v);g.style.setProperty('--gc',c)}
 
-/* ---------- chart (pan / zoom / hover) ---------- */
+/* ---------- chart: price, EMA 9/21/50, fractals only (pan / zoom / hover) ---------- */
 function clampOff(){if(!ind)return;const N=Math.min(NV,ind.arr.length-1);off=Math.max(0,Math.min(off,ind.arr.length-N))}
 function draw(){
  const cv=$('cv'),d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=W*d;cv.height=H*d}
  const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
- if(!ind){geo.step=0;x.fillStyle='#8A93A6';x.font='13px Segoe UI';x.textAlign='center';x.fillText('No live candles loaded',W/2,H/2-8);x.fillText('Press SCAN & SYNC CANDLES',W/2,H/2+12);return}
- const G=3,AR=ind.arr,N=Math.min(NV,AR.length-1);
+ if(!ind){geo.step=0;x.fillStyle='#8A93A6';x.font='13px Segoe UI';x.textAlign='center';x.fillText('Waiting for live candles…',W/2,H/2);setT('px','');return}
+ const G=2,AR=ind.arr,N=Math.min(NV,AR.length-1);
  if(off>0&&anchorT!=null){const ix=AR.findIndex(q=>q.t===anchorT);if(ix>=0)off=AR.length-1-ix}
  off=Math.max(0,Math.min(off,AR.length-N));
  const en=AR.length-off,st=en-N,cs=AR.slice(st,en),live=off===0;anchorT=live?null:AR[en-1].t;
  $('live').style.opacity=live?.45:1;
  const ser=[ind.e50,ind.e21,ind.e9].map(a=>a.slice(st,en));
  const p0=live?(price||cs[N-1].c):cs[N-1].c,fmt=v=>v.toFixed(v>100?2:5);
- /* predicted (ghost) candles, only at the live edge */
- const gh=[];
- if(pred&&live){const cl=AR.slice(-21,-1);let ab=cl.reduce((a,q)=>a+Math.abs(q.c-q.o),0)/(cl.length||1);
-  if(!(ab>0))ab=cl.reduce((a,q)=>a+(q.h-q.l),0)/(cl.length||1)*0.3;
-  let prev=p0;
-  pred.items.forEach(it=>{if(pred.entry&&it.k===0)return;const bd=ab*0.8,o=prev;let c=prev,h,l;
-   if(it.d!==null){c=it.d?prev+bd:prev-bd;h=Math.max(o,c)+bd*0.4;l=Math.min(o,c)-bd*0.4}else{h=prev+bd*0.5;l=prev-bd*0.5}
-   gh.push({o,h,l,c,d:it.d,k:it.k});prev=c})}
  let hi=Math.max(...cs.map(q=>q.h),...ser.flat()),lo=Math.min(...cs.map(q=>q.l),...ser.flat());
  if(live&&price){hi=Math.max(hi,price);lo=Math.min(lo,price)}
- gh.forEach(g=>{hi=Math.max(hi,g.h);lo=Math.min(lo,g.l)});
  const pad=(hi-lo)*0.06||1;hi+=pad;lo-=pad;
  const L=8,R=70,T=10,Bt=22,pw=W-L-R,ph=H-T-Bt,sp=pw/(N+G+1),Y=v=>T+(hi-v)/(hi-lo)*ph,X=i=>L+sp*(i+1);
  geo.L=L;geo.step=sp;geo.N=N;
@@ -342,29 +357,21 @@ function draw(){
   if(f.t==='b'){const y=Y(q.l)+7;x.fillStyle='#10B981';x.moveTo(cx,y);x.lineTo(cx-5,y+9);x.lineTo(cx+5,y+9)}
   else{const y=Y(q.h)-7;x.fillStyle='#EF4444';x.moveTo(cx,y);x.lineTo(cx-5,y-9);x.lineTo(cx+5,y-9)}
   x.closePath();x.fill()});
- if(live){const dx=X(N-1)+sp/2;x.setLineDash([2,4]);x.strokeStyle='rgba(212,175,55,.45)';x.lineWidth=1;x.beginPath();x.moveTo(dx,T);x.lineTo(dx,H-Bt);x.stroke();x.setLineDash([])}
- if(pred&&pred.entry&&live){x.fillStyle='#D4AF37';x.font='bold 11px Segoe UI';x.textAlign='center';x.fillText('ENTRY '+(pred.call?'▲':'▼'),Math.min(X(N-1),W-R-24),Math.max(12,Y(cs[N-1].h)-18))}
- gh.forEach((g,gi)=>{const cx=X(N+gi),bw=Math.max(3,sp*0.62),col=g.d===null?'#8A93A6':g.d?'#10B981':'#EF4444';
-  x.setLineDash([3,3]);x.lineWidth=1.4;x.strokeStyle=col;x.fillStyle=col+'44';
-  x.beginPath();x.moveTo(cx,Y(g.h));x.lineTo(cx,Y(g.l));x.stroke();
-  const y1=Y(Math.max(g.o,g.c)),y2=Y(Math.min(g.o,g.c)),bh=Math.max(2,y2-y1);x.fillRect(cx-bw/2,y1,bw,bh);x.strokeRect(cx-bw/2,y1,bw,bh);x.setLineDash([]);
-  x.fillStyle=col;x.font='bold 11px Segoe UI';x.textAlign='center';
-  const cap=pred.entry?['This','Next','+2'][g.k]:['NEXT','+2','+3'][g.k],arrow=g.d===null?'~':g.d?'▲':'▼';
-  x.fillText(gi===0?cap+' '+arrow+(g.k===0?' '+pred.al+'%':''):arrow,Math.min(cx,W-R-28),Math.max(12,Y(g.h)-6))});
  if(live){const y=Y(p0);x.setLineDash([4,4]);x.strokeStyle='#D4AF37';x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.setLineDash([]);
   x.textAlign='left';x.fillStyle='#D4AF37';x.fillRect(W-R,y-9,R-2,18);x.fillStyle='#111';x.font='11px Segoe UI';x.fillText(fmt(p0),W-R+4,y+4)}
  x.fillStyle='#8A93A6';x.font='11px Segoe UI';x.textAlign='center';
  const span=cs[N-1].t-cs[0].t,lbl=t=>{const dt=new Date(t*1000),tm=dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return span>43200?dt.toLocaleDateString([],{month:'short',day:'numeric'})+' '+tm:tm};
  [0,Math.floor(N/3),Math.floor(2*N/3),N-1].forEach(i=>x.fillText(lbl(cs[i].t),Math.min(Math.max(X(i),40),W-R-30),H-6));
  if(hoverI!=null&&hoverI>=0&&hoverI<N){const q=cs[hoverI],cx=X(hoverI);x.setLineDash([2,3]);x.strokeStyle='rgba(138,147,166,.5)';x.lineWidth=1;x.beginPath();x.moveTo(cx,T);x.lineTo(cx,H-Bt);x.stroke();x.setLineDash([]);
-  $('px').textContent=new Date(q.t*1000).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'  O '+fmt(q.o)+'  H '+fmt(q.h)+'  L '+fmt(q.l)+'  C '+fmt(q.c)}
- else $('px').textContent=live?(forming?'Live ':'Last close ')+p0:'History view · '+hms(cs[N-1].t)+' · press LIVE'}
+  setT('px',new Date(q.t*1000).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'  O '+fmt(q.o)+'  H '+fmt(q.h)+'  L '+fmt(q.l)+'  C '+fmt(q.c))}
+ else setT('px',live?(forming?'Live ':'Last close ')+fmt(p0):'History view · '+hms(cs[N-1].t)+' · press LIVE')}
 
-/* ---------- clock & countdown (current candle) ---------- */
+/* ---------- clock & countdown: ONLY the time until the current candle closes ---------- */
 function tick(){const n=new Date();
- $('clk').textContent='UTC '+n.toISOString().slice(11,19)+' · Local '+n.toLocaleTimeString();
- const per=exp*60,ns=Math.floor(n/1000),an=forming?forming.t:(candles.length?candles[candles.length-1].t+per:0),rem=per-((((ns-an)%per)+per)%per);
- $('cd').textContent=mmss(rem);$('cdn').textContent=rem<=5?'CANDLE CLOSING — NEW CANDLE OPENS, ENTER NOW':'until current '+exp+'m candle closes'}
+ setT('clk','UTC '+n.toISOString().slice(11,19)+' · Local '+n.toLocaleTimeString());
+ if(!candles.length){setT('cd','--:--');setT('cdn','Waiting for live candles');return}
+ const per=exp*60,ns=Math.floor(n/1000),an=forming?forming.t:candles[candles.length-1].t+per,rem=per-((((ns-an)%per)+per)%per);
+ setT('cd',mmss(rem));setT('cdn',exp+' MIN candle · closes at '+hms(ns+rem))}
 
 /* ---------- risk desk ---------- */
 function stakes(){const bal=+$('bal').value||0,r=(+$('pay').value||0)/100,s1=bal*(+$('pct').value||0)/100;
@@ -397,13 +404,11 @@ $('zo').onclick=()=>zoom(1.25);$('zi').onclick=()=>zoom(1/1.25);
 $('live').onclick=()=>{off=0;anchorT=null;draw()};
 
 /* ---------- wiring ---------- */
-$('exp').onclick=e=>{const b=e.target.closest('button');if(!b)return;exp=+b.dataset.m;[...$('exp').children].forEach(x=>x.classList.toggle('on',x===b));off=0;anchorT=null;load()};
-$('scan').onclick=load;$('sym').onchange=()=>{off=0;anchorT=null;load()};
-$('auto').onchange=e=>{if(e.target.checked)load()};
+$('exp').onclick=e=>{const b=e.target.closest('button');if(!b)return;exp=+b.dataset.m;[...$('exp').children].forEach(x=>x.classList.toggle('on',x===b));resetData();load(false)};
+$('sym').onchange=()=>{resetData();load(false)};
 ['bal','pct','pay'].forEach(i=>$(i).oninput=renderRisk);
 $('win').onclick=()=>result(true);$('loss').onclick=()=>result(false);
 $('reset').onclick=()=>{stop=false;pnl=0;wc=0;lc=0;step=0;renderRisk()};
 window.addEventListener('resize',draw);
-setInterval(tick,250);tick();renderRisk();draw();
-tm=setInterval(()=>{if($('auto').checked)autoLoad()},60000);setInterval(bg,1000);load();
+setInterval(tick,250);tick();renderRisk();analyze();setInterval(bg,1000);load(false);
 </script></body></html>
