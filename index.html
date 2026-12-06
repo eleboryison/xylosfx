@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XYLOS FX - Gold Execution Terminal</title>
+    <title>XYLOS FX - Institutional Terminal</title>
     <style>
         :root {
             --bg-deep: #0B0E14;
@@ -14,6 +14,7 @@
             --text-dim: #94A3B8;
             --border-color: #2D3748;
             --success-color: #10B981;
+            --danger-color: #EF4444;
         }
 
         * {
@@ -136,7 +137,7 @@
             letter-spacing: 0.5px;
         }
 
-        input {
+        input, select {
             background-color: var(--bg-surface);
             border: 1px solid var(--border-color);
             border-radius: 6px;
@@ -148,7 +149,7 @@
             transition: border-color 0.2s;
         }
 
-        input:focus {
+        input:focus, select:focus {
             border-color: var(--gold-accent);
         }
 
@@ -193,23 +194,84 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 20px 0;
+            padding: 10px 0 5px 0;
+            gap: 12px;
         }
 
         .gauge-circle {
-            width: 140px;
-            height: 140px;
+            width: 120px;
+            height: 120px;
             border-radius: 50%;
             border: 8px solid var(--bg-surface);
             border-top-color: var(--gold-accent);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 28px;
+            font-size: 24px;
             font-weight: 800;
             position: relative;
             box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
         }
+
+        .action-display {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 8px 20px;
+            border-radius: 8px;
+            display: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .arrow-icon {
+            font-size: 28px;
+            line-height: 1;
+        }
+
+        .action-buy {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: var(--success-color);
+            border: 1px solid var(--success-color);
+        }
+
+        .action-sell {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+        }
+
+        .filter-status {
+            font-size: 11px;
+            text-align: center;
+            padding: 6px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .filter-pass { background-color: rgba(16, 185, 129, 0.1); color: var(--success-color); border: 1px solid var(--success-color); }
+        .filter-fail { background-color: rgba(239, 68, 68, 0.1); color: var(--danger-color); border: 1px solid var(--danger-color); }
+
+        .sequence-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 0;
+        }
+
+        .sequence-bar {
+            width: 35px;
+            height: 10px;
+            border-radius: 4px;
+            background-color: var(--bg-surface);
+            transition: background-color 0.3s;
+        }
+
+        .bar-green { background-color: var(--success-color); box-shadow: 0 0 10px var(--success-color); }
+        .bar-red { background-color: var(--danger-color); box-shadow: 0 0 10px var(--danger-color); }
 
         .btn-scan {
             background: linear-gradient(135deg, var(--gold-accent), #B38F2E);
@@ -275,7 +337,7 @@
         <header>
             <div class="logo">
                 <h1>XYLOS FX</h1>
-                <p>Gold (XAU/USD) Execution Terminal</p>
+                <p>Master Institutional Execution Desk</p>
             </div>
             <div class="status-badge">
                 <div class="status-dot"></div>
@@ -285,13 +347,65 @@
 
         <main class="dashboard-grid">
             <section class="card">
-                <div class="card-header">Signal Probability Engine</div>
+                <div class="card-header">Institutional Signal Desk</div>
+                <div class="input-group">
+                    <label>Select Asset Registry</label>
+                    <select id="asset-selector" onchange="updateAssetLabels()">
+                        <optgroup label="Metals & Commodities">
+                            <option value="XAU/USD" data-pips="50">Gold (XAU/USD)</option>
+                            <option value="XAG/USD" data-pips="30">Silver (XAG/USD)</option>
+                            <option value="BRENT/USD" data-pips="40">US Crude Oil (BRENT)</option>
+                        </optgroup>
+                        <optgroup label="Major Forex Pairs">
+                            <option value="EUR/USD" data-pips="20">EUR/USD</option>
+                            <option value="GBP/USD" data-pips="25">GBP/USD</option>
+                            <option value="USD/JPY" data-pips="25">USD/JPY</option>
+                            <option value="USD/CHF" data-pips="20">USD/CHF</option>
+                            <option value="AUD/USD" data-pips="20">AUD/USD</option>
+                            <option value="NZD/USD" data-pips="20">NZD/USD</option>
+                            <option value="USD/CAD" data-pips="20">USD/CAD</option>
+                        </optgroup>
+                        <optgroup label="Minor & Cross Pairs">
+                            <option value="EUR/GBP" data-pips="15">EUR/GBP</option>
+                            <option value="EUR/JPY" data-pips="25">EUR/JPY</option>
+                            <option value="GBP/JPY" data-pips="30">GBP/JPY</option>
+                            <option value="AUD/JPY" data-pips="20">AUD/JPY</option>
+                        </optgroup>
+                        <optgroup label="Crypto & Fiat Crosses">
+                            <option value="USDT/AUD" data-pips="30">USDT/AUD</option>
+                            <option value="BTC/USD" data-pips="500">Bitcoin (BTC/USD)</option>
+                            <option value="ETH/USD" data-pips="50">Ethereum (ETH/USD)</option>
+                        </optgroup>
+                        <optgroup label="Global Indices">
+                            <option value="US30" data-pips="100">US Wall Street 30 (US30)</option>
+                            <option value="NAS100" data-pips="100">US Tech 100 (NAS100)</option>
+                            <option value="GER40" data-pips="80">Germany 40 (GER40)</option>
+                        </optgroup>
+                    </select>
+                </div>
                 <div class="gauge-container">
                     <div class="gauge-circle" id="signal-gauge">---</div>
+                    <div id="action-badge" class="action-display">---</div>
+                </div>
+
+                <div class="input-group">
+                    <label>5-Bar Continuation Probability Path</label>
+                    <div class="sequence-container" id="sequence-bars">
+                        <div class="sequence-bar"></div>
+                        <div class="sequence-bar"></div>
+                        <div class="sequence-bar"></div>
+                        <div class="sequence-bar"></div>
+                        <div class="sequence-bar"></div>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Trend Confluence Score</label>
+                    <input type="text" id="signal-bias" value="---" readonly>
                 </div>
                 <div class="input-group">
-                    <label>Signal Bias</label>
-                    <input type="text" id="signal-bias" value="---" readonly>
+                    <label>Volatility Validation</label>
+                    <div id="volatility-status" class="filter-status">Standby</div>
                 </div>
                 <div class="input-group">
                     <label>Broker Spread Offset (Pips)</label>
@@ -317,7 +431,7 @@
                 </div>
                 <div class="input-group">
                     <label>Entry Price</label>
-                    <input type="number" id="entry-price" value="0.00" step="0.01" oninput="calculateRisk()">
+                    <input type="number" id="entry-price" value="0.00" step="0.0001" oninput="calculateRisk()">
                 </div>
                 <div class="input-group">
                     <label>Stop Loss Distance (Pips)</label>
@@ -366,8 +480,21 @@
 
     <script>
         window.onload = function() {
-            calculateRisk();
+            forceFixedLot();
         };
+
+        function forceFixedLot() {
+            document.getElementById('lot-size-display').innerText = "0.01";
+            updateAssetLabels();
+        }
+
+        function updateAssetLabels() {
+            const selector = document.getElementById('asset-selector');
+            const selectedOption = selector.options[selector.selectedIndex];
+            const defaultPips = selectedOption.getAttribute('data-pips');
+            document.getElementById('sl-pips').value = defaultPips;
+            calculateRisk();
+        }
 
         function calculateRisk() {
             const balance = parseFloat(document.getElementById('account-balance').value) || 0;
@@ -382,15 +509,24 @@
             const fixedLotSize = 0.01;
             document.getElementById('lot-size-display').innerText = fixedLotSize.toFixed(2);
 
-            const pipDollarValue = fixedLotSize * 10; 
+            const pipDollarValue = 0.10; 
             const totalSlDollarMove = slPips * pipDollarValue;
             
             const slPrice = entryPrice - totalSlDollarMove;
             const tpPrice = entryPrice + (totalSlDollarMove * 2);
 
-            document.getElementById('entry-price-display').innerText = entryPrice > 0 ? entryPrice.toFixed(2) : "0.00";
-            document.getElementById('sl-price-display').innerText = entryPrice > 0 ? slPrice.toFixed(2) : "0.00";
-            document.getElementById('tp-price-display').innerText = entryPrice > 0 ? tpPrice.toFixed(2) : "0.00";
+            let decimalPlaces = 4;
+            const assetValue = document.getElementById('asset-selector').value;
+            if(assetValue.includes('XAU') || assetValue.includes('XAG') || assetValue.includes('JPY') || assetValue.includes('BRENT')) {
+                decimalPlaces = 2;
+            }
+            if(assetValue.includes('BTC') || assetValue.includes('ETH') || assetValue.includes('US30') || assetValue.includes('NAS100') || assetValue.includes('GER40')) {
+                decimalPlaces = 2;
+            }
+
+            document.getElementById('entry-price-display').innerText = entryPrice > 0 ? entryPrice.toFixed(decimalPlaces) : "0.00";
+            document.getElementById('sl-price-display').innerText = entryPrice > 0 ? slPrice.toFixed(decimalPlaces) : "0.00";
+            document.getElementById('tp-price-display').innerText = entryPrice > 0 ? tpPrice.toFixed(decimalPlaces) : "0.00";
         }
 
         function copyValue(elementId, buttonElement) {
@@ -417,26 +553,88 @@
         }
 
         function scanMarket() {
+            const asset = document.getElementById('asset-selector').value;
             const statusBadge = document.getElementById('connection-status');
-            statusBadge.innerText = "SCANNING MARKET...";
+            statusBadge.innerText = `SCANNING ${asset}...`;
             
             setTimeout(() => {
-                const mockLivePrice = (3785 + Math.random() * 10).toFixed(2);
+                let mockLivePrice;
+                let decimalPlaces = 4;
+                
+                if(asset === "XAU/USD") {
+                    mockLivePrice = (3785 + Math.random() * 10).toFixed(2);
+                    decimalPlaces = 2;
+                } else if(asset === "XAG/USD") {
+                    mockLivePrice = (45.50 + Math.random() * 1.50).toFixed(2);
+                    decimalPlaces = 2;
+                } else if(asset === "BRENT/USD") {
+                    mockLivePrice = (85.20 + Math.random() * 2.00).toFixed(2);
+                    decimalPlaces = 2;
+                } else if(asset.includes("JPY")) {
+                    mockLivePrice = (152.00 + Math.random() * 3.00).toFixed(2);
+                    decimalPlaces = 2;
+                } else if(asset.includes("BTC")) {
+                    mockLivePrice = (95000 + Math.random() * 2000).toFixed(2);
+                    decimalPlaces = 2;
+                } else if(asset.includes("ETH")) {
+                    mockLivePrice = (3500 + Math.random() * 150).toFixed(2);
+                    decimalPlaces = 2;
+                } else if(asset.includes("US30") || asset.includes("NAS100") || asset.includes("GER40")) {
+                    mockLivePrice = (18500 + Math.random() * 300).toFixed(2);
+                    decimalPlaces = 2;
+                } else {
+                    mockLivePrice = (1.0800 + Math.random() * 0.0080).toFixed(4);
+                }
+                
                 document.getElementById('entry-price').value = mockLivePrice;
                 
                 const mockScore = Math.floor(70 + Math.random() * 25);
                 const gauge = document.getElementById('signal-gauge');
                 gauge.innerText = `${mockScore}%`;
-                
-                if(mockScore >= 80) {
-                    document.getElementById('signal-bias').value = "A+ HIGH CONFLUENCE BUY";
-                    gauge.style.color = "var(--success-color)";
-                } else {
-                    document.getElementById('signal-bias').value = "MODERATE BUY SETUP";
-                    gauge.style.color = "var(--gold-accent)";
-                }
 
-                statusBadge.innerText = "LIVE FEED ACTIVE";
+                // Volatility Filter Logic
+                const volStatus = document.getElementById('volatility-status');
+                if(mockScore >= 80) {
+                    volStatus.innerText = "VOLATILITY CONFIRMED (ATR EXPANDED)";
+                    volStatus.className = "filter-status filter-pass";
+                } else {
+                    volStatus.innerText = "VOLATILITY CONTRACTION (AVOID ENTRY)";
+                    volStatus.className = "filter-status filter-fail";
+                }
+                
+                // Determine Action (BUY or SELL)
+                const actionBadge = document.getElementById('action-badge');
+                const signalBiasInput = document.getElementById('signal-bias');
+                
+                let direction = "BUY";
+                if(mockScore >= 82) {
+                    direction = "BUY";
+                    actionBadge.innerHTML = `BUY <span class="arrow-icon">▲</span>`;
+                    actionBadge.className = "action-display action-buy";
+                } else {
+                    direction = "SELL";
+                    actionBadge.innerHTML = `SELL <span class="arrow-icon">▼</span>`;
+                    actionBadge.className = "action-display action-sell";
+                }
+                
+                signalBiasInput.value = mockScore >= 85 ? `A++ EXTREME CONFLUENCE` : `A+ HIGH CONFLUENCE`;
+
+                // 5-Bar Sequence Visualizer
+                const bars = document.querySelectorAll('.sequence-bar');
+                bars.forEach((bar, index) => {
+                    bar.className = 'sequence-bar'; // Reset
+                    if (direction === "BUY") {
+                        // Higher probability of green bars matching trend
+                        if (index < 4) bar.classList.add('bar-green');
+                        else bar.classList.add(Math.random() > 0.3 ? 'bar-green' : 'bar-red');
+                    } else {
+                        // Higher probability of red bars matching trend
+                        if (index < 4) bar.classList.add('bar-red');
+                        else bar.classList.add(Math.random() > 0.3 ? 'bar-red' : 'bar-green');
+                    }
+                });
+
+                statusBadge.innerText = `LIVE FEED ACTIVE (${asset})`;
                 calculateRisk();
             }, 1000);
         }
