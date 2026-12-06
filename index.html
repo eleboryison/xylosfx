@@ -1,1948 +1,353 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+XYLOS DESK v3 - UI REDESIGN + AI ANALYST
+==========================================
+Your trading engine (indicators, signal logic, feeds, backtest, lab, risk desk) is NOT touched.
+Three blocks are replaced in your HTML file. Every element ID the engine needs is kept.
 
-<title>XYLOS // Quantum Flow Desk</title>
+ BLOCK 1: replace everything from <style> to </style> with the CSS below.
+ BLOCK 2: replace everything from <header> down to the end of the <p class="note">...</p> paragraph
+          (the last thing before <script>) with the markup below.
+ BLOCK 3: inside <script>, replace everything from the line
+          /* ---------- AI Analyst chatbot (context-aware, no external API) ---------- */
+          down to (but NOT including) the line  window.addEventListener('resize',draw);
+          with the JavaScript below.
 
+Also: your Polygon API key is visible in the file. Anyone who opens the page can copy it. Rotate it
+if the page is ever shared or hosted publicly.
+
+
+################################ BLOCK 1 : CSS ################################
 <style>
-:root{
-  --bg:#080b11;
-  --surface:#0d121b;
-  --surface-2:#111824;
-  --surface-3:#161f2e;
-  --line:#222d3d;
-  --line-soft:#18202d;
-
-  --tx:#f3f5f8;
-  --muted:#8994a8;
-  --muted-2:#606b7d;
-
-  --gold:#d7b34a;
-  --gold-soft:rgba(215,179,74,.10);
-
-  --green:#17c784;
-  --green-soft:rgba(23,199,132,.10);
-
-  --red:#f05252;
-  --red-soft:rgba(240,82,82,.10);
-
-  --blue:#4b8df8;
-  --blue-soft:rgba(75,141,248,.10);
-
-  --radius:16px;
-  --radius-sm:10px;
-
-  --shadow:
-    0 16px 40px rgba(0,0,0,.18);
-}
-
-*{
-  box-sizing:border-box;
-}
-
-html,body{
-  margin:0;
-  min-height:100%;
-}
-
-body{
-  background:
-    radial-gradient(circle at 15% -15%,rgba(75,141,248,.08),transparent 32%),
-    radial-gradient(circle at 90% 0%,rgba(215,179,74,.05),transparent 25%),
-    var(--bg);
-
-  color:var(--tx);
-  font-family:
-    "Segoe UI",
-    Inter,
-    system-ui,
-    -apple-system,
-    sans-serif;
-
-  font-size:14px;
-  line-height:1.45;
-}
-
-button,
-select,
-input{
-  font:inherit;
-}
-
-/* =========================================================
-   HEADER
-========================================================= */
-
-.app-header{
-  height:64px;
-  padding:0 20px;
-
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:20px;
-
-  position:sticky;
-  top:0;
-  z-index:50;
-
-  background:rgba(8,11,17,.88);
-  backdrop-filter:blur(16px);
-
-  border-bottom:1px solid var(--line);
-}
-
-.brand{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  min-width:220px;
-}
-
-.brand-mark{
-  width:34px;
-  height:34px;
-  display:grid;
-  place-items:center;
-
-  border:1px solid rgba(215,179,74,.5);
-  border-radius:10px;
-
-  background:var(--gold-soft);
-  color:var(--gold);
-
-  font-weight:900;
-  font-size:17px;
-}
-
-.brand-copy strong{
-  display:block;
-  color:var(--tx);
-  font-size:14px;
-  letter-spacing:.1em;
-}
-
-.brand-copy span{
-  display:block;
-  color:var(--muted);
-  font-size:10px;
-  letter-spacing:.12em;
-  margin-top:1px;
-}
-
-.header-market{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  flex:1;
-}
-
-.header-market select{
-  background:var(--surface);
-  color:var(--tx);
-
-  border:1px solid var(--line);
-  border-radius:9px;
-
-  padding:8px 34px 8px 11px;
-  outline:none;
-}
-
-.seg{
-  display:flex;
-  border:1px solid var(--line);
-  border-radius:9px;
-  overflow:hidden;
-  background:var(--surface);
-}
-
-.seg button{
-  background:transparent;
-  color:var(--muted);
-
-  border:0;
-  border-right:1px solid var(--line);
-
-  padding:8px 12px;
-  cursor:pointer;
-  font-size:12px;
-  font-weight:700;
-}
-
-.seg button:last-child{
-  border-right:0;
-}
-
-.seg button:hover{
-  color:var(--tx);
-}
-
-.seg button.on{
-  background:var(--gold);
-  color:#111;
-}
-
-.header-right{
-  display:flex;
-  justify-content:flex-end;
-  align-items:center;
-  gap:12px;
-
-  min-width:270px;
-}
-
-#clk{
-  color:var(--muted);
-  font-size:11px;
-  font-variant-numeric:tabular-nums;
-}
-
-.pill{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-
-  padding:6px 10px;
-
-  border-radius:999px;
-  border:1px solid var(--line);
-
-  font-size:11px;
-  font-weight:700;
-  white-space:nowrap;
-}
-
-.pill::before{
-  content:"";
-  width:6px;
-  height:6px;
-  border-radius:50%;
-  background:currentColor;
-}
-
-.pill.ok{
-  color:var(--green);
-  border-color:rgba(23,199,132,.35);
-  background:var(--green-soft);
-}
-
-.pill.err{
-  color:var(--red);
-  border-color:rgba(240,82,82,.35);
-  background:var(--red-soft);
-}
-
-.pill.wait{
-  color:var(--gold);
-  border-color:rgba(215,179,74,.35);
-  background:var(--gold-soft);
-}
-
-#dbg{
-  display:none;
-}
-
-/* =========================================================
-   LAYOUT
-========================================================= */
-
-.shell{
-  width:min(1600px,100%);
-  margin:0 auto;
-  padding:18px;
-}
-
-.panel{
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255,255,255,.012),
-      transparent
-    ),
-    var(--surface);
-
-  border:1px solid var(--line);
-  border-radius:var(--radius);
-
-  box-shadow:var(--shadow);
-}
-
-.panel-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-
-  padding-bottom:12px;
-}
-
-.panel-title{
-  margin:0;
-
-  color:var(--muted);
-  font-size:11px;
-  line-height:1;
-  font-weight:700;
-  letter-spacing:.11em;
-}
-
-.muted{
-  color:var(--muted);
-}
-
-/* =========================================================
-   TRADE HERO
-========================================================= */
-
-.trade-hero{
-  display:grid;
-  grid-template-columns:minmax(0,1.65fr) 220px;
-
-  overflow:hidden;
-  margin-bottom:14px;
-
-  border:1px solid var(--line);
-  border-radius:18px;
-
-  background:var(--surface);
-  box-shadow:var(--shadow);
-
-  transition:border-color .2s, box-shadow .2s;
-}
-
-.trade-primary{
-  padding:22px 24px;
-  min-width:0;
-}
-
-.trade-side{
-  padding:22px;
-
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-
-  border-left:1px solid var(--line);
-
-  background:rgba(255,255,255,.012);
-}
-
-.trade-label{
-  color:var(--muted);
-  font-size:10px;
-  letter-spacing:.14em;
-  font-weight:800;
-}
-
-.trade-topline{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:20px;
-}
-
-#bdir{
-  margin:5px 0 3px;
-
-  color:var(--muted);
-
-  font-size:46px;
-  line-height:1;
-  font-weight:900;
-  letter-spacing:-.035em;
-}
-
-#bsub{
-  color:var(--tx);
-  font-size:13px;
-}
-
-#bst{
-  display:block;
-  color:var(--gold);
-  font-size:11px;
-  margin-top:6px;
-}
-
-.alignment-box{
-  width:230px;
-  flex:none;
-}
-
-.alignment-row{
-  display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  gap:10px;
-}
-
-.alignment-row small{
-  color:var(--muted);
-  font-size:9px;
-  letter-spacing:.11em;
-  font-weight:800;
-}
-
-#bch{
-  color:var(--tx);
-  font-size:30px;
-  line-height:1;
-  font-weight:800;
-  font-variant-numeric:tabular-nums;
-}
-
-.abar{
-  height:6px;
-  margin:9px 0 7px;
-
-  overflow:hidden;
-
-  border-radius:999px;
-  background:#202938;
-}
-
-.abar i{
-  display:block;
-  width:0;
-  height:100%;
-
-  background:var(--gold);
-  border-radius:inherit;
-
-  transition:width .35s;
-}
-
-#bchs{
-  display:block;
-  color:var(--muted);
-  font-size:10px;
-  line-height:1.4;
-}
-
-#cd{
-  display:block;
-
-  color:var(--gold);
-
-  font-size:42px;
-  line-height:1;
-  font-weight:850;
-
-  margin:7px 0;
-  font-variant-numeric:tabular-nums;
-  letter-spacing:-.035em;
-}
-
-#cdn{
-  color:var(--muted);
-  font-size:11px;
-}
-
-.trade-hero.call{
-  border-color:rgba(23,199,132,.55);
-}
-
-.trade-hero.call #bdir{
-  color:var(--green);
-}
-
-.trade-hero.put{
-  border-color:rgba(240,82,82,.55);
-}
-
-.trade-hero.put #bdir{
-  color:var(--red);
-}
-
-.trade-hero.now{
-  box-shadow:
-    0 0 0 1px rgba(215,179,74,.25),
-    0 18px 50px rgba(0,0,0,.3);
-}
-
-/* =========================================================
-   MAIN TERMINAL
-========================================================= */
-
-.terminal{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 330px;
-  gap:14px;
-  margin-bottom:14px;
-}
-
-.chart-panel{
-  padding:16px;
-  min-width:0;
-}
-
-.chart-toolbar{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-
-  margin-bottom:10px;
-}
-
-.toolbar-left,
-.toolbar-right{
-  display:flex;
-  align-items:center;
-  gap:7px;
-  flex-wrap:wrap;
-}
-
-canvas{
-  display:block;
-  width:100%;
-  height:520px;
-
-  border:1px solid var(--line-soft);
-  border-radius:12px;
-
-  background:#090e15;
-
-  cursor:grab;
-  touch-action:pan-y;
-  user-select:none;
-}
-
-.btn{
-  border:0;
-  border-radius:8px;
-
-  background:var(--gold);
-  color:#111;
-
-  padding:8px 13px;
-
-  font-weight:800;
-  cursor:pointer;
-
-  transition:
-    filter .15s,
-    transform .15s,
-    border-color .15s;
-}
-
-.btn:hover{
-  filter:brightness(1.08);
-}
-
-.btn:active{
-  transform:translateY(1px);
-}
-
-.btn.g{
-  background:var(--surface-2);
-  color:var(--tx);
-  border:1px solid var(--line);
-
-  padding:7px 10px;
-}
-
-.btn.g:hover{
-  border-color:#39475c;
-}
-
-.nav{
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:6px;
-
-  margin-top:9px;
-}
-
-.nav span{
-  color:var(--muted);
-  font-size:10px;
-  margin-left:4px;
-}
-
-.leg{
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:12px;
-
-  padding-top:10px;
-
-  color:var(--muted);
-  font-size:10px;
-}
-
-.leg i{
-  display:inline-block;
-  width:13px;
-  height:2px;
-  margin-right:4px;
-  vertical-align:middle;
-}
-
-#px{
-  margin-left:auto;
-  color:var(--tx);
-  font-variant-numeric:tabular-nums;
-}
-
-/* =========================================================
-   MARKET SIDEBAR
-========================================================= */
-
-.market-sidebar{
-  display:flex;
-  flex-direction:column;
-  gap:14px;
-}
-
-.side-card{
-  padding:16px;
-}
-
-.vd{
-  padding:14px;
-  margin-bottom:12px;
-
-  border:1px solid var(--line);
-  border-radius:12px;
-
-  background:var(--surface-2);
-}
-
-.vd b{
-  display:block;
-
-  color:var(--muted);
-
-  font-size:21px;
-  line-height:1.2;
-  font-weight:900;
-}
-
-.vd small{
-  display:block;
-  color:var(--muted);
-  font-size:10px;
-  margin-top:4px;
-}
-
-.vd.take{
-  border-color:rgba(23,199,132,.45);
-  background:var(--green-soft);
-}
-
-.vd.take b{
-  color:var(--green);
-}
-
-.vd.caut{
-  border-color:rgba(215,179,74,.45);
-  background:var(--gold-soft);
-}
-
-.vd.caut b{
-  color:var(--gold);
-}
-
-.vd.skip{
-  border-color:rgba(240,82,82,.45);
-  background:var(--red-soft);
-}
-
-.vd.skip b{
-  color:var(--red);
-}
-
-.ck{
-  display:grid;
-  grid-template-columns:21px minmax(0,1fr) auto;
-  align-items:center;
-  gap:7px;
-
-  padding:8px 1px;
-
-  border-bottom:1px solid var(--line-soft);
-
-  font-size:11px;
-}
-
-.ck:last-child{
-  border-bottom:0;
-}
-
-.ck i{
-  font-style:normal;
-  text-align:center;
-  font-weight:900;
-}
-
-.ck em{
-  max-width:125px;
-
-  overflow:hidden;
-
-  color:var(--muted);
-  font-style:normal;
-  font-size:9px;
-
-  text-align:right;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.ck.y i{
-  color:var(--green);
-}
-
-.ck.n i{
-  color:var(--red);
-}
-
-.ck.m i{
-  color:var(--gold);
-}
-
-.sub-title{
-  margin:17px 0 8px;
-
-  padding-top:14px;
-
-  border-top:1px solid var(--line);
-
-  color:var(--muted);
-
-  font-size:9px;
-  line-height:1;
-  letter-spacing:.1em;
-  font-weight:800;
-}
-
-.pills{
-  display:flex;
-  flex-wrap:wrap;
-  gap:5px;
-}
-
-.pills span{
-  padding:5px 7px;
-
-  border:1px solid var(--line);
-  border-radius:6px;
-
-  background:var(--surface-2);
-
-  color:var(--muted);
-
-  font-size:9px;
-}
-
-.pills .g{
-  color:var(--green);
-  border-color:rgba(23,199,132,.3);
-  background:var(--green-soft);
-}
-
-.pills .r{
-  color:var(--red);
-  border-color:rgba(240,82,82,.3);
-  background:var(--red-soft);
-}
-
-.pills .y{
-  color:var(--gold);
-  border-color:rgba(215,179,74,.3);
-  background:var(--gold-soft);
-}
-
-/* =========================================================
-   PERFORMANCE + RISK
-========================================================= */
-
-.mid-grid{
-  display:grid;
-  grid-template-columns:minmax(0,1.45fr) minmax(340px,.75fr);
-  gap:14px;
-
-  margin-bottom:14px;
-}
-
-.performance,
-.risk-panel{
-  padding:16px;
-}
-
-.performance-head{
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:14px;
-}
-
-#pst{
-  color:var(--tx);
-  font-size:13px;
-  font-weight:800;
-  font-variant-numeric:tabular-nums;
-}
-
-.cells{
-  display:grid;
-  grid-template-columns:repeat(15,1fr);
-  gap:5px;
-
-  margin:13px 0 8px;
-}
-
-.cells div{
-  min-height:48px;
-
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-
-  border-radius:7px;
-
-  font-size:14px;
-  font-weight:900;
-}
-
-.cells small{
-  font-size:8px;
-  margin-top:2px;
-}
-
-.cells .wn{
-  color:#04130d;
-  background:var(--green);
-}
-
-.cells .ls{
-  color:#fff;
-  background:var(--red);
-}
-
-.cells .dr{
-  color:var(--muted);
-  background:#202938;
-}
-
-.cells .e{
-  color:var(--muted);
-  background:transparent;
-  border:1px dashed var(--line);
-}
-
-.pbar{
-  height:5px;
-  overflow:hidden;
-
-  border-radius:999px;
-  background:#202938;
-}
-
-.pbar i{
-  display:block;
-  width:0;
-  height:100%;
-  transition:width .35s;
-}
-
-.pmeta{
-  display:flex;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:8px;
-
-  margin-top:7px;
-
-  color:var(--muted);
-  font-size:9px;
-}
-
-.risk-inputs{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:8px;
-
-  margin-bottom:12px;
-}
-
-.field label{
-  display:block;
-
-  color:var(--muted);
-
-  font-size:9px;
-  font-weight:700;
-  letter-spacing:.05em;
-
-  margin-bottom:5px;
-}
-
-.field input{
-  width:100%;
-
-  background:#090e15;
-  color:var(--tx);
-
-  border:1px solid var(--line);
-  border-radius:8px;
-
-  padding:8px 9px;
-
-  outline:none;
-}
-
-.field input:focus{
-  border-color:var(--gold);
-}
-
-.step{
-  display:grid;
-  grid-template-columns:1fr auto auto;
-  gap:8px;
-  align-items:center;
-
-  padding:9px 10px;
-  margin-bottom:6px;
-
-  border:1px solid var(--line);
-  border-radius:9px;
-
-  background:var(--surface-2);
-}
-
-.step small{
-  display:block;
-  color:var(--muted);
-  font-size:9px;
-}
-
-.step b{
-  font-size:14px;
-  font-variant-numeric:tabular-nums;
-}
-
-.step.act{
-  border-color:rgba(215,179,74,.55);
-  background:var(--gold-soft);
-}
-
-.warn{
-  margin:9px 0;
-
-  padding:9px;
-
-  color:#f0adad;
-  background:var(--red-soft);
-
-  border:1px solid rgba(240,82,82,.3);
-  border-radius:8px;
-
-  font-size:10px;
-}
-
-.wl{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:7px;
-}
-
-.wl button{
-  padding:10px;
-
-  border:0;
-  border-radius:8px;
-
-  font-weight:900;
-  cursor:pointer;
-}
-
-.w{
-  background:var(--green);
-  color:#05160e;
-}
-
-.l{
-  background:var(--red);
-  color:#fff;
-}
-
-.stats{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-
-  margin-top:9px;
-}
-
-.statbox{
-  padding:8px 10px;
-
-  border:1px solid var(--line);
-  border-radius:8px;
-
-  background:var(--surface-2);
-}
-
-.statbox small{
-  display:block;
-  color:var(--muted);
-  font-size:9px;
-}
-
-.statbox b{
-  display:block;
-  margin-top:2px;
-  font-size:13px;
-}
-
-/* =========================================================
-   ADVANCED AREA
-========================================================= */
-
-.advanced{
-  display:grid;
-  grid-template-columns:1.3fr .7fr;
-  gap:14px;
-}
-
-.lab,
-.chat{
-  padding:16px;
-}
-
-.lab .top,
-.chat .top{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-}
-
-.lab .top h2,
-.chat .top h2{
-  margin:0;
-}
-
-.tg{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:12px;
-
-  margin:13px 0;
-
-  color:var(--muted);
-  font-size:10px;
-}
-
-.tg label{
-  display:flex;
-  align-items:center;
-  gap:5px;
-  cursor:pointer;
-}
-
-.tw{
-  overflow-x:auto;
-}
-
-.lr{
-  min-width:660px;
-
-  display:grid;
-  grid-template-columns:1.4fr .55fr 1.25fr .8fr 1fr 1.5fr;
-  gap:8px;
-  align-items:center;
-
-  padding:8px 4px;
-
-  border-bottom:1px solid var(--line-soft);
-
-  font-size:10px;
-  font-variant-numeric:tabular-nums;
-}
-
-.lr.h{
-  color:var(--muted);
-  font-size:9px;
-  font-weight:800;
-}
-
-.lr em{
-  color:var(--muted);
-  font-size:9px;
-  font-style:normal;
-}
-
-.lr .y{
-  color:var(--green);
-}
-
-.lr .m{
-  color:var(--gold);
-}
-
-.lr .n{
-  color:var(--red);
-}
-
-.lm{
-  color:var(--muted);
-  font-size:10px;
-  padding:10px 0;
-}
-
-/* =========================================================
-   CHAT
-========================================================= */
-
-.chmsgs{
-  min-height:205px;
-  max-height:290px;
-
-  overflow-y:auto;
-
-  margin:12px 0 9px;
-  padding:10px;
-
-  border:1px solid var(--line);
-  border-radius:10px;
-
-  background:#090e15;
-}
-
-.chmsg{
-  max-width:92%;
-  margin-bottom:10px;
-}
-
-.chmsg.user{
-  margin-left:auto;
-  text-align:right;
-}
-
-.chmsg .who{
-  color:var(--muted);
-  font-size:8px;
-  letter-spacing:.08em;
-  margin-bottom:3px;
-}
-
-.chmsg .bubble{
-  display:inline-block;
-  padding:8px 10px;
-
-  text-align:left;
-
-  border-radius:10px;
-
-  font-size:11px;
-  line-height:1.45;
-}
-
-.chmsg.bot .bubble{
-  background:var(--surface-3);
-  color:var(--tx);
-  border:1px solid var(--line);
-}
-
-.chmsg.user .bubble{
-  background:var(--gold-soft);
-  color:var(--gold);
-  border:1px solid rgba(215,179,74,.3);
-}
-
-.qsugs{
-  display:flex;
-  flex-wrap:wrap;
-  gap:5px;
-
-  margin-bottom:8px;
-}
-
-.qsugs button{
-  padding:5px 8px;
-
-  background:var(--surface-2);
-  color:var(--muted);
-
-  border:1px solid var(--line);
-  border-radius:999px;
-
-  font-size:9px;
-  cursor:pointer;
-}
-
-.qsugs button:hover{
-  color:var(--gold);
-  border-color:rgba(215,179,74,.5);
-}
-
-.chin{
-  display:flex;
-  gap:7px;
-}
-
-.chin input{
-  min-width:0;
-  flex:1;
-
-  padding:9px 10px;
-
-  background:#090e15;
-  color:var(--tx);
-
-  border:1px solid var(--line);
-  border-radius:8px;
-
-  outline:none;
-}
-
-.chin input:focus{
-  border-color:var(--gold);
-}
-
-.chin button{
-  padding:9px 13px;
-
-  border:0;
-  border-radius:8px;
-
-  background:var(--gold);
-  color:#111;
-
-  font-weight:800;
-  cursor:pointer;
-}
-
-/* =========================================================
-   FOOTER
-========================================================= */
-
-.disclaimer{
-  max-width:1200px;
-
-  margin:20px auto 6px;
-  padding:0 18px;
-
-  color:var(--muted-2);
-
-  font-size:9px;
-  line-height:1.6;
-  text-align:center;
-}
-
-/* =========================================================
-   RESPONSIVE
-========================================================= */
-
-@media(max-width:1180px){
-
-  .terminal{
-    grid-template-columns:1fr;
-  }
-
-  .market-sidebar{
-    display:grid;
-    grid-template-columns:1fr;
-  }
-
-  .advanced{
-    grid-template-columns:1fr;
-  }
-
-}
-
-@media(max-width:900px){
-
-  .app-header{
-    height:auto;
-    min-height:64px;
-    padding:10px 14px;
-    flex-wrap:wrap;
-  }
-
-  .brand{
-    min-width:0;
-  }
-
-  .header-market{
-    order:3;
-    flex-basis:100%;
-    justify-content:flex-start;
-  }
-
-  .header-right{
-    min-width:0;
-  }
-
-  .trade-hero{
-    grid-template-columns:1fr;
-  }
-
-  .trade-side{
-    border-left:0;
-    border-top:1px solid var(--line);
-  }
-
-  .mid-grid{
-    grid-template-columns:1fr;
-  }
-
-}
-
-@media(max-width:650px){
-
-  .shell{
-    padding:10px;
-  }
-
-  #clk{
-    display:none;
-  }
-
-  .brand-copy span{
-    display:none;
-  }
-
-  .header-market{
-    overflow-x:auto;
-  }
-
-  .trade-primary,
-  .trade-side{
-    padding:16px;
-  }
-
-  .trade-topline{
-    display:block;
-  }
-
-  .alignment-box{
-    width:100%;
-    margin-top:18px;
-  }
-
-  #bdir{
-    font-size:38px;
-  }
-
-  canvas{
-    height:410px;
-  }
-
-  .cells{
-    gap:3px;
-  }
-
-  .cells div{
-    min-height:38px;
-    font-size:11px;
-  }
-
-  .cells small{
-    display:none;
-  }
-
-  .risk-inputs{
-    grid-template-columns:1fr;
-  }
-
-}
+:root{--bg:#090C11;--pane:#10151D;--raise:#161D28;--line:#212A37;--tx:#E8ECF2;--mu:#8B95A7;--gold:#D4AF37;--up:#10B981;--dn:#EF4444;--r:12px}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* top bar */
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--pane);position:sticky;top:0;z-index:5}
+h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.06em;color:var(--gold)}
+h1 span{color:var(--mu);font-weight:500;margin-left:8px}
+.hr{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--mu);font-size:12px}
+.pill{padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:600;max-width:560px}
+.pill.ok{color:var(--up);border-color:#0d6b4c;background:#10b98115}.pill.err{color:var(--dn);border-color:#7f2a2a;background:#ef444415}.pill.wait{color:var(--gold);border-color:#6b5a1c}
+#dbg:empty{display:none}#dbg{font-size:12px;color:var(--gold);padding:6px 20px;word-break:break-word}
+
+/* page grid */
+.page{max-width:1500px;margin:0 auto;padding:16px 20px 28px;display:grid;gap:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.col{display:grid;gap:16px;min-width:0}
+@media(max-width:1100px){.cols{grid-template-columns:1fr}}
+@media(max-width:620px){.page{padding:12px}}
+
+/* panels */
+.p{background:var(--pane);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--raise)}
+.ph h2{margin:0;font-size:13px;font-weight:600;color:var(--tx)}
+.ph small{color:var(--mu);font-size:12px}
+.pb{padding:14px 16px}
+h3{margin:14px 0 8px;font-size:12px;font-weight:600;color:var(--mu)}
+h3:first-child{margin-top:0}
+
+/* trade desk */
+.desk{display:grid;grid-template-columns:1fr 1.7fr 1fr;border-radius:var(--r);border:2px solid var(--line);background:var(--pane);overflow:hidden}
+.desk>div{padding:16px 22px}.desk>div+div{border-left:1px solid var(--line)}
+.desk small{display:block;color:var(--mu);font-size:12px;font-weight:500}
+.desk.call{border-color:var(--up)}.desk.put{border-color:var(--dn)}
+.desk.call .sig{background:#10b9811a}.desk.put .sig{background:#ef44441a}
+.desk.now{animation:pl 1s ease-in-out infinite}@keyframes pl{50%{box-shadow:0 0 0 6px #d4af3733}}
+@media(prefers-reduced-motion:reduce){.desk.now{animation:none}}
+#cd{display:block;font-size:44px;font-weight:800;color:var(--gold);line-height:1.1;margin:2px 0}
+#bdir{font-size:44px;font-weight:900;line-height:1.1;margin:2px 0;color:var(--mu)}.desk.call #bdir{color:var(--up)}.desk.put #bdir{color:var(--dn)}
+#bsub{color:var(--tx);font-size:13px;margin-top:2px}#bst{color:var(--gold);margin-top:6px}
+#bch{display:block;font-size:40px;font-weight:800;line-height:1.1;margin:2px 0}
+.abar{height:8px;border-radius:99px;background:#202838;margin:8px 0;overflow:hidden}.abar i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+@media(max-width:900px){.desk{grid-template-columns:1fr}.desk>div+div{border-left:0;border-top:1px solid var(--line)}}
+
+/* chart */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input[type=number]{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--bg);color:var(--mu);border:0;padding:7px 14px;cursor:pointer;font-weight:600}
+.seg button.on{background:var(--gold);color:#111}
+.btn{background:var(--gold);color:#111;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer}
+.btn.g{background:var(--bg);color:var(--tx);border:1px solid var(--line);font-weight:600;padding:6px 11px}
+canvas{width:100%;height:440px;display:block;border-radius:10px;background:var(--bg);cursor:grab;touch-action:pan-y;user-select:none}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;font-size:12px;color:var(--mu)}
+.nav .btn{padding:6px 12px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mu);align-items:center}.leg i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+
+/* performance */
+#pst{font-size:13px;font-weight:700}
+.cells{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin:0 0 10px}
+.cells div{min-height:48px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:800;line-height:1.1;cursor:default}
+.cells small{font-size:10px;font-weight:700;opacity:.85}
+.cells .wn{background:var(--up);color:#06120d}.cells .ls{background:var(--dn);color:#1a0505}.cells .dr{background:#202838;color:var(--mu)}
+.pbar{height:8px;border-radius:99px;background:#202838;overflow:hidden}.pbar i{display:block;height:100%;width:0;transition:width .4s}
+.pmeta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--mu);margin-top:8px}
+@media(max-width:620px){.cells{gap:3px}.cells div{min-height:40px;font-size:13px}.cells small{font-size:9px}}
+
+/* lab */
+.tg{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--mu)}.tg label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.tw{overflow-x:auto}
+.lr{display:grid;grid-template-columns:1.5fr .6fr 1.4fr .8fr 1fr 1.6fr;gap:8px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:12px;min-width:660px;align-items:center}
+.lr.h{color:var(--mu);font-weight:600}.lr em{font-style:normal;color:var(--mu);font-size:11px}
+.lr .y{color:var(--up)}.lr .m{color:var(--gold)}.lr .n{color:var(--dn)}
+.lm{color:var(--mu);font-size:12px;padding:8px 0}
+
+/* verdict + checklist */
+.vd{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg);margin-bottom:8px}
+.vd b{display:block;font-size:20px;font-weight:900;color:var(--mu)}.vd small{color:var(--mu);font-size:12px}
+.vd.take{border-color:var(--up)}.vd.take b{color:var(--up)}
+.vd.caut{border-color:#6b5a1c}.vd.caut b{color:var(--gold)}
+.vd.skip{border-color:var(--dn)}.vd.skip b{color:var(--dn)}
+.ck{display:grid;grid-template-columns:20px 1fr auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px}
+.ck:last-child{border-bottom:0}
+.ck i{font-style:normal;font-weight:800;text-align:center}
+.ck.y i{color:var(--up)}.ck.n i{color:var(--dn)}.ck.m i{color:var(--gold)}
+.ck em{font-style:normal;color:var(--mu);font-size:11px;text-align:right}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills span{font-size:12px;padding:3px 9px;border-radius:7px;background:var(--bg);border:1px solid var(--line);color:var(--mu)}
+.pills .g{color:var(--up);border-color:#0d6b4c}.pills .r{color:var(--dn);border-color:#7f2a2a}.pills .y{color:var(--gold);border-color:#6b5a1c}
+details.more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:600}
+
+/* analyst chat */
+.chat{display:flex;flex-direction:column}
+.chmsgs{overflow-y:auto;height:340px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.55;scroll-behavior:smooth}
+.chmsg{max-width:94%}.chmsg.user{align-self:flex-end;text-align:right}
+.chmsg .who{font-size:11px;color:var(--mu);margin-bottom:3px}
+.bubble{display:inline-block;padding:9px 13px;border-radius:12px;text-align:left}
+.chmsg.bot .bubble{background:var(--raise);border:1px solid var(--line)}
+.chmsg.user .bubble{background:#D4AF3722;border:1px solid #6b5a1c;color:var(--gold)}
+.bubble ul{margin:6px 0 0;padding-left:18px}.bubble li{margin:2px 0}
+.bubble .t{color:var(--mu);font-size:11px;display:block;margin-top:6px}
+.qsugs{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.qsugs button{background:var(--bg);color:var(--mu);border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:12px;cursor:pointer}
+.qsugs button:hover{border-color:var(--gold);color:var(--gold)}
+.chin{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.chin input{flex:1;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0}
+
+/* capital */
+.rows{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-bottom:12px}.rows span{color:var(--mu)}
+.step{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--bg)}
+.step.act{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.step small{color:var(--mu);display:block}.step b{font-size:17px}
+.warn{font-size:12px;color:#f3b4b4;background:#ef444414;border:1px solid #7f2a2a;border-radius:8px;padding:8px;margin:8px 0}
+.wl{display:flex;gap:8px}.wl button{flex:1;padding:11px;border:0;border-radius:8px;font-weight:800;cursor:pointer}
+.w{background:var(--up);color:#06120d}.l{background:var(--dn);color:#fff}
+.stat{display:flex;justify-content:space-between;margin-top:10px;color:var(--mu)}
+.note{font-size:12px;color:var(--mu);max-width:1000px;line-height:1.6}
+.note summary{cursor:pointer;font-weight:600}
 </style>
-</head>
 
-<body>
 
-<header class="app-header">
-
-  <div class="brand">
-    <div class="brand-mark">X</div>
-
-    <div class="brand-copy">
-      <strong>XYLOS</strong>
-      <span>QUANTUM FLOW DESK</span>
-    </div>
-  </div>
-
-  <div class="header-market">
-
-    <select id="sym">
-      <optgroup label="24/7 Crypto">
-        <option value="BINANCE:BTCUSDT">BTC / USDT</option>
-        <option value="BINANCE:ETHUSDT">ETH / USDT</option>
-        <option value="BINANCE:SOLUSDT">SOL / USDT</option>
-      </optgroup>
-
-      <optgroup label="Forex & Gold">
-        <option value="OANDA:EUR_USD">EUR / USD</option>
-        <option value="OANDA:GBP_USD">GBP / USD</option>
-        <option value="OANDA:USD_JPY">USD / JPY</option>
-        <option value="OANDA:AUD_USD">AUD / USD</option>
-        <option value="OANDA:EUR_JPY">EUR / JPY</option>
-        <option value="OANDA:GBP_JPY">GBP / JPY</option>
-        <option value="OANDA:XAU_USD">XAU / USD</option>
-      </optgroup>
-    </select>
-
-    <div class="seg" id="exp">
-      <button data-m="1" class="on">1M</button>
-      <button data-m="2">2M</button>
-      <button data-m="5">5M</button>
-    </div>
-
-  </div>
-
-  <div class="header-right">
-    <span id="clk">--</span>
-    <span class="pill wait" id="st">STARTING</span>
-  </div>
-
+################################ BLOCK 2 : MARKUP ################################
+<header>
+ <h1>XYLOS BINARY<span>Quantum Flow Desk v3</span></h1>
+ <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">STARTING…</span></div>
 </header>
-
 <div id="dbg"></div>
 
-<div class="shell">
+<div class="page">
 
-  <!-- =====================================================
-       TRADE DECISION
-  ====================================================== -->
+ <!-- trade desk -->
+ <section class="desk" id="top">
+  <div><small>Current candle closes in</small><span id="cd">--:--</span><small id="cdn">Waiting for live candles</small></div>
+  <div class="sig"><small id="blab">NEXT TRADE</small><div id="bdir">STANDBY</div><small id="bsub">Waiting for live candles</small><small id="bst"></small></div>
+  <div><small>Signal alignment</small><b id="bch">--</b><div class="abar"><i id="abar"></i></div><small id="bchs"></small></div>
+ </section>
 
-  <section class="trade-hero" id="top">
-
-    <div class="trade-primary">
-
-      <div class="trade-topline">
-
-        <div>
-          <div class="trade-label" id="blab">NEXT TRADE</div>
-
-          <div id="bdir">STANDBY</div>
-
-          <div id="bsub">
-            Waiting for live candles
-          </div>
-
-          <small id="bst"></small>
-        </div>
-
-        <div class="alignment-box">
-
-          <div class="alignment-row">
-            <small>SIGNAL ALIGNMENT</small>
-            <b id="bch">--</b>
-          </div>
-
-          <div class="abar">
-            <i id="abar"></i>
-          </div>
-
-          <small id="bchs"></small>
-
-        </div>
-
-      </div>
-
+ <div class="cols">
+  <!-- LEFT: chart, performance, lab -->
+  <div class="col">
+   <section class="p">
+    <div class="ph"><h2>Chart</h2>
+     <div class="bar">
+      <select id="sym" aria-label="Market">
+       <optgroup label="24/7 Live Crypto"><option value="BINANCE:BTCUSDT">BTC/USDT</option><option value="BINANCE:ETHUSDT">ETH/USDT</option><option value="BINANCE:SOLUSDT">SOL/USDT</option></optgroup>
+       <optgroup label="Forex &amp; Gold"><option value="OANDA:EUR_USD">EUR/USD</option><option value="OANDA:GBP_USD">GBP/USD</option><option value="OANDA:USD_JPY">USD/JPY</option><option value="OANDA:AUD_USD">AUD/USD</option><option value="OANDA:EUR_JPY">EUR/JPY</option><option value="OANDA:GBP_JPY">GBP/JPY</option><option value="OANDA:XAU_USD">XAU/USD (Gold)</option></optgroup>
+      </select>
+      <div class="seg" id="exp"><button data-m="1" class="on">1 MIN</button><button data-m="2">2 MIN</button><button data-m="5">5 MIN</button></div>
+     </div>
     </div>
-
-    <div class="trade-side">
-
-      <div class="trade-label">
-        CURRENT CANDLE CLOSES IN
-      </div>
-
-      <span id="cd">--:--</span>
-
-      <small id="cdn">
-        Waiting for live candles
-      </small>
-
+    <div class="pb">
+     <canvas id="cv"></canvas>
+     <div class="nav"><button class="btn g" id="bk" title="Back in time">◀</button><button class="btn g" id="fw" title="Forward">▶</button><button class="btn g" id="zo" title="Zoom out">−</button><button class="btn g" id="zi" title="Zoom in">+</button><button class="btn" id="live">⟲ LIVE</button><span>Drag or scroll to move · Ctrl+scroll to zoom</span></div>
+     <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span>- - Key levels</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
     </div>
+   </section>
 
-  </section>
+   <section class="p">
+    <div class="ph"><h2>Signal performance · last 15 trades</h2><span id="pst">--</span></div>
+    <div class="pb">
+     <div class="cells" id="pcells"></div>
+     <div class="pbar"><i id="pbar"></i></div>
+     <div class="pmeta"><span id="pm1">Each box is the BUY/SELL the desk recommended at a close, judged on the next candle (oldest → newest)</span><span id="pm2"></span></div>
+    </div>
+   </section>
 
-
-  <!-- =====================================================
-       CHART + CONFIDENCE
-  ====================================================== -->
-
-  <div class="terminal">
-
-    <section class="panel chart-panel">
-
-      <div class="panel-head">
-        <h2 class="panel-title">MARKET CHART</h2>
-
-        <div class="toolbar-right">
-          <span id="px"></span>
-        </div>
-      </div>
-
-      <canvas id="cv"></canvas>
-
-      <div class="nav">
-
-        <button class="btn g" id="bk" title="Back">
-          ◀
-        </button>
-
-        <button class="btn g" id="fw" title="Forward">
-          ▶
-        </button>
-
-        <button class="btn g" id="zo" title="Zoom out">
-          −
-        </button>
-
-        <button class="btn g" id="zi" title="Zoom in">
-          +
-        </button>
-
-        <button class="btn" id="live">
-          ⟲ LIVE
-        </button>
-
-        <span>
-          Drag to browse history · Ctrl + scroll to zoom
-        </span>
-
-      </div>
-
-      <div class="leg">
-
-        <span>
-          <i style="background:#fff"></i>
-          EMA 50
-        </span>
-
-        <span>
-          <i style="background:#3B82F6"></i>
-          EMA 21
-        </span>
-
-        <span>
-          <i style="background:#F59E0B"></i>
-          EMA 9
-        </span>
-
-        <span style="color:var(--green)">
-          ▲ Bull fractal
-        </span>
-
-        <span style="color:var(--red)">
-          ▼ Bear fractal
-        </span>
-
-        <span>
-          – – Key levels
-        </span>
-
-      </div>
-
-    </section>
-
-
-    <aside class="market-sidebar">
-
-      <section class="panel side-card">
-
-        <div class="panel-head">
-          <h2 class="panel-title">
-            CONFIDENCE CHECK
-          </h2>
-        </div>
-
-        <div class="vd" id="vd">
-          <b id="vdt">STANDBY</b>
-
-          <small id="vds">
-            Waiting for live candles
-          </small>
-        </div>
-
-        <div id="chk"></div>
-
-
-        <div class="sub-title">
-          PRICE ACTION
-        </div>
-
-        <div class="pills" id="gpa"></div>
-
-
-        <div class="sub-title">
-          INDICATOR CONFIRMATION
-        </div>
-
-        <div class="pills" id="gci"></div>
-
-
-        <div class="sub-title">
-          MARKET SNAPSHOT
-        </div>
-
-        <div class="pills" id="pills"></div>
-
-      </section>
-
-    </aside>
-
+   <section class="p" id="labsec">
+    <div class="ph"><h2>Strategy lab · do CHoCH, BOS, FVG and order blocks help?</h2>
+     <div style="display:flex;gap:8px"><button class="btn" id="labrun">Run lab</button><button class="btn g" id="labtog">MINIMISE</button></div>
+    </div>
+    <div class="pb" id="labbody">
+     <div class="tg"><span>Use in live signal:</span>
+      <label><input type="checkbox" data-f="choch" checked> CHoCH</label>
+      <label><input type="checkbox" data-f="bos" checked> BOS + retest</label>
+      <label><input type="checkbox" data-f="fvg" checked> FVG</label>
+      <label><input type="checkbox" data-f="ob" checked> Order block</label></div>
+     <div class="tw"><div id="labt"><div class="lm">Runs automatically when candles load. Press Run lab to repeat it.</div></div></div>
+     <div class="pmeta"><span id="labs"></span></div>
+    </div>
+   </section>
   </div>
 
+  <!-- RIGHT: verdict, analyst, capital -->
+  <div class="col">
+   <section class="p">
+    <div class="ph"><h2>Confidence check</h2><small>Should you take this signal?</small></div>
+    <div class="pb">
+     <div class="vd" id="vd"><b id="vdt">STANDBY</b><small id="vds">Waiting for live candles</small></div>
+     <div id="chk"></div>
+     <details class="more"><summary>Price action, indicators and market read</summary>
+      <h3>Price action (decides the call)</h3><div class="pills" id="gpa"></div>
+      <h3>Indicator confirmation (confirms only)</h3><div class="pills" id="gci"></div>
+      <h3>Market read</h3><div class="pills" id="pills"></div>
+     </details>
+    </div>
+   </section>
 
-  <!-- =====================================================
-       PERFORMANCE + CAPITAL
-  ====================================================== -->
+   <section class="p chat" id="chatsec">
+    <div class="ph"><h2>AI analyst</h2><small>Reads the live desk · no data leaves this page</small></div>
+    <div class="chmsgs" id="chmsgs" aria-live="polite"></div>
+    <div class="qsugs" id="qsugs">
+     <button data-q="Why this signal?">Why this signal?</button>
+     <button data-q="Should I take it?">Should I take it?</button>
+     <button data-q="What could go wrong?">What could go wrong?</button>
+     <button data-q="What is the stake now?">Stake now</button>
+     <button data-q="How is recent performance?">Performance</button>
+     <button data-q="Does the lab show an edge?">Lab verdict</button>
+     <button data-q="Key levels">Key levels</button>
+     <button data-q="Market regime?">Regime</button>
+    </div>
+    <div class="chin"><input type="text" id="chin" placeholder="Ask about the current setup…" autocomplete="off" aria-label="Ask the analyst"><button class="btn" id="chsend">Ask</button></div>
+   </section>
 
-  <div class="mid-grid">
-
-    <section class="panel performance">
-
-      <div class="performance-head">
-
-        <div>
-          <h2 class="panel-title">
-            RECENT SIGNAL PERFORMANCE
-          </h2>
-        </div>
-
-        <span id="pst">--</span>
-
-      </div>
-
-      <div class="cells" id="pcells"></div>
-
-      <div class="pbar">
-        <i id="pbar"></i>
-      </div>
-
-      <div class="pmeta">
-
-        <span id="pm1">
-          Last 15 signals · oldest → newest
-        </span>
-
-        <span id="pm2"></span>
-
-      </div>
-
-    </section>
-
-
-    <section class="panel risk-panel">
-
-      <div class="panel-head">
-        <h2 class="panel-title">
-          CAPITAL & RISK
-        </h2>
-      </div>
-
-      <div class="risk-inputs">
-
-        <div class="field">
-          <label>BALANCE ($)</label>
-          <input
-            type="number"
-            id="bal"
-            value="1000"
-            min="1"
-            step="any">
-        </div>
-
-        <div class="field">
-          <label>BASE STAKE %</label>
-          <input
-            type="number"
-            id="pct"
-            value="2"
-            min="0.1"
-            step="0.1">
-        </div>
-
-        <div class="field">
-          <label>PAYOUT %</label>
-          <input
-            type="number"
-            id="pay"
-            value="85"
-            min="1"
-            max="100"
-            step="1">
-        </div>
-
-      </div>
-
-      <div id="ladder"></div>
-
-      <div class="warn" id="risk"></div>
-
-      <div class="wl">
-        <button class="w" id="win">WIN</button>
-        <button class="l" id="loss">LOSS</button>
-      </div>
-
-      <div class="stats">
-
-        <div class="statbox">
-          <small>SESSION P&L</small>
-          <b id="pnl">$0.00</b>
-        </div>
-
-        <div class="statbox">
-          <small>RESULTS</small>
-          <b>
-            W <span id="wc">0</span>
-            &nbsp;/&nbsp;
-            L <span id="lc">0</span>
-          </b>
-        </div>
-
-      </div>
-
-      <div style="margin-top:8px">
-        <button class="btn g" id="reset">
-          Reset session
-        </button>
-      </div>
-
-    </section>
-
+   <section class="p">
+    <div class="ph"><h2>Capital &amp; 3-step recovery</h2></div>
+    <div class="pb">
+     <div class="rows">
+      <span>Balance ($)</span><input type="number" id="bal" value="1000" min="1" step="any">
+      <span>Base stake %</span><input type="number" id="pct" value="2" min="0.1" step="0.1">
+      <span>Payout %</span><input type="number" id="pay" value="85" min="1" max="100" step="1">
+     </div>
+     <div id="ladder"></div>
+     <div class="warn" id="risk"></div>
+     <div class="wl"><button class="w" id="win">WIN</button><button class="l" id="loss">LOSS</button></div>
+     <div class="stat"><span>Session P&amp;L: <b id="pnl">$0.00</b></span><span>W <b id="wc">0</b> / L <b id="lc">0</b></span></div>
+     <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
+    </div>
+   </section>
   </div>
+ </div>
 
-
-  <!-- =====================================================
-       RESEARCH / SECONDARY TOOLS
-  ====================================================== -->
-
-  <div class="advanced">
-
-    <section class="panel lab" id="labsec">
-
-      <div class="top">
-
-        <h2 class="panel-title">
-          STRATEGY LAB
-        </h2>
-
-        <div style="display:flex;gap:6px">
-
-          <button class="btn" id="labrun">
-            RUN LAB
-          </button>
-
-          <button class="btn g" id="labtog">
-            MINIMISE
-          </button>
-
-        </div>
-
-      </div>
-
-
-      <div id="labbody">
-
-        <div class="tg">
-
-          <span>Use in live signal:</span>
-
-          <label>
-            <input
-              type="checkbox"
-              data-f="choch"
-              checked>
-            CHoCH
-          </label>
-
-          <label>
-            <input
-              type="checkbox"
-              data-f="bos"
-              checked>
-            BOS + retest
-          </label>
-
-          <label>
-            <input
-              type="checkbox"
-              data-f="fvg"
-              checked>
-            FVG
-          </label>
-
-          <label>
-            <input
-              type="checkbox"
-              data-f="ob"
-              checked>
-            Order block
-          </label>
-
-        </div>
-
-        <div class="tw">
-
-          <div id="labt">
-            <div class="lm">
-              Runs automatically when candles load.
-            </div>
-          </div>
-
-        </div>
-
-        <div class="pmeta">
-          <span id="labs"></span>
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <section class="panel chat" id="chatsec">
-
-      <div class="top">
-
-        <h2 class="panel-title">
-          AI ANALYST
-        </h2>
-
-        <button class="btn g" id="chattog">
-          MINIMISE
-        </button>
-
-      </div>
-
-
-      <div id="chatbody">
-
-        <div class="chmsgs" id="chmsgs">
-
-          <div class="chmsg bot">
-
-            <div class="who">
-              XYLOS ANALYST
-            </div>
-
-            <div class="bubble">
-              I can read the current desk state, signal,
-              confidence checks, key levels, ADX, RSI
-              and recent performance.
-            </div>
-
-          </div>
-
-        </div>
-
-
-        <div class="qsugs" id="qsugs">
-
-          <button
-            data-q="Why is this signal showing?">
-            Why this signal?
-          </button>
-
-          <button
-            data-q="Should I take this trade?">
-            Should I take it?
-          </button>
-
-          <button
-            data-q="Explain the confidence check">
-            Confidence
-          </button>
-
-          <button
-            data-q="What is the market regime right now?">
-            Market regime
-          </button>
-
-          <button
-            data-q="How is recent performance?">
-            Performance
-          </button>
-
-          <button
-            data-q="What are the nearest key levels?">
-            Key levels
-          </button>
-
-        </div>
-
-
-        <div class="chin">
-
-          <input
-            type="text"
-            id="chin"
-            placeholder="Ask about the current setup…"
-            autocomplete="off">
-
-          <button id="chsend">
-            Ask
-          </button>
-
-        </div>
-
-      </div>
-
-    </section>
-
-  </div>
-
+ <details class="note"><summary>How this desk works, and its limits</summary>
+  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. The desk reads ANALYZING until 10 seconds before the candle closes, then runs the full confidence check. Only TAKE or TAKE WITH CAUTION setups are locked and shown. Price action decides direction; indicators only confirm. Alignment (65% price action, 35% confirmation) is not a win probability. The performance bar and Strategy Lab replay the same rules on closed candles so you can see real hit rates. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
+ </details>
 </div>
 
 
-<p class="disclaimer">
-  Decision-support interface only. Signal alignment and historical
-  performance are not probabilities or guarantees of future results.
-  Trading involves risk, and recovery or martingale-style staking can
-  produce substantial losses.
-</p>
+################################ BLOCK 3 : AI ANALYST JS ################################
+/* ---------- AI Analyst: runs fully in the page, reads the same numbers the panels show ---------- */
+const chatMem={topic:null};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+function addMsg(who,html){const b=$('chmsgs'),d=document.createElement('div');d.className='chmsg '+(who==='user'?'user':'bot');
+ d.innerHTML='<div class="who">'+(who==='user'?'You':'Analyst')+'</div><div class="bubble">'+html+'</div>';b.appendChild(d);b.scrollTop=b.scrollHeight}
+const B=t=>'<b>'+t+'</b>',LI=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
 
+function snap(){
+ const S={ok:candles.length>=80,sym:($('sym').value.split(':')[1]||'').replace('_','/'),exp,fmt:v=>v==null?'none nearby':v.toFixed(v>100?2:5)};
+ if(!S.ok)return S;
+ const per=exp*60,now=Date.now()/1000;
+ S.left=forming?Math.max(0,Math.ceil(forming.t+per-now)):null;
+ S.ui=forming&&sigLock&&(sigLock.t===forming.t||sigLock.t+per===forming.t)?sigLock.ui:null;
+ S.entry=!!(pred&&pred.entry);
+ try{S.sg=sigAt(ind.arr,ind.arr.length-1,ind)}catch(e){}
+ S.chk=[...document.querySelectorAll('#chk .ck')].map(r=>({s:r.classList.contains('y')?'pass':r.classList.contains('m')?'mixed':'fail',t:r.children[1].textContent,d:r.children[2].textContent}));
+ try{const L=backtest().slice(-15);let w=0,l=0,d=0;L.forEach(r=>{const o=r.w[0];o==null?d++:o?w++:l++});
+  let sk=0,sw=null;for(let i=L.length-1;i>=0;i--){const o=L[i].w[0];if(o==null)continue;if(sw===null)sw=o;if(o===sw)sk++;else break}
+  S.w=w;S.l=l;S.d=d;S.rate=w+l?Math.round(w/(w+l)*100):null;S.streak=sw===null?null:sk+(sw?' win':' loss')+(sk>1?'s':'')}catch(e){}
+ S.be=Math.round(100/(1+((+$('pay').value||85)/100)));
+ return S}
 
-<!--
-=============================================================
-IMPORTANT
-=============================================================
-
-Paste your EXISTING JavaScript below this point.
-
-Do not paste the HTML-escaped version from the chat.
-Your JavaScript should contain normal characters such as:
-
-    <  >  &&  =>
-
-rather than:
-
-    &lt;  &gt;  &amp;&amp;
-
-The UI above intentionally preserves IDs such as:
-
-top, bdir, bsub, bst, bch, abar, bchs,
-cd, cdn, cv, sym, exp, px,
-vd, vdt, vds, chk, gpa, gci, pills,
-pcells, pbar, pst, pm1, pm2,
-bal, pct, pay, ladder, risk,
-win, loss, pnl, wc, lc, reset,
-labsec, labrun, labtog, labbody, labt, labs,
-chatsec, chattog, chatbody, chmsgs,
-qsugs, chin and chsend.
-
-That allows most of your original JS to keep working.
-=============================================================
--->
-
-<!-- <script>
-     PASTE ORIGINAL JAVASCRIPT HERE
-</script> -->
-
-</body>
-</html>
+/* each intent: a test on the question, and an answer built from the live snapshot */
+const INTENTS=[
+ {k:'why',re:/why|reason|driv|behind|explain.*(signal|call)|how.*(decid|pick)/,a:S=>{
+  const sg=S.sg;if(!sg)return'The engine has not produced a reading yet.';
+  const dir=sg.dirS>0?'BUY':'SELL',sup=sg.V.filter(x=>x.g==='pa'&&x.v*sg.dirS>.05).sort((a,b)=>b.w*Math.abs(b.v)-a.w*Math.abs(a.v)).slice(0,3),
+   opp=sg.V.filter(x=>x.v*sg.dirS<-.05).sort((a,b)=>b.w*Math.abs(b.v)-a.w*Math.abs(a.v)).slice(0,2);
+  let h=(S.ui?'The locked call is '+B(S.ui.verb):'The current lean is '+B(dir)+' (not locked yet)')+' with alignment at '+B(sg.align+'%')+'. ';
+  h+='Price action scores '+Math.round(sg.Spa*100)+'/100 and indicators '+Math.round(sg.Sci*100)+'/100.';
+  if(sup.length)h+='<br>Strongest price-action reasons:'+LI(sup.map(x=>x.name));
+  if(opp.length)h+='Working against it:'+LI(opp.map(x=>x.name+(x.g==='ci'?' (indicator)':'')));
+  if(sg.noPA)h+='<br>Price action has no real edge right now, so the lean comes from indicators alone. That is weak.';
+  return h}},
+ {k:'take',re:/should i|take (it|this)|enter|worth|good (trade|setup)|green light|trade it/,a:S=>{
+  if(!S.ui)return'There is no locked signal. The desk stays in ANALYZING until a setup clears the quality gate, so the answer for now is '+B('no trade')+'. Waiting is a valid position.';
+  const v=S.ui.vc,bad=S.chk.filter(c=>c.s==='fail').map(c=>c.t),mix=S.chk.filter(c=>c.s==='mixed').length;
+  let h='Verdict: '+B(v==='take'?'TAKE':'TAKE WITH CAUTION')+' on a '+B(S.ui.verb)+', alignment '+S.ui.al+'%. ';
+  h+=bad.length?'Failed checks: '+bad.join(', ')+'. ':'No checks failed. ';if(mix)h+=mix+' were borderline. ';
+  if(S.rate!=null)h+='Last 15 replayed trades hit '+S.rate+'% against a break-even of '+S.be+'%. ';
+  return h+'<span class="t">A passing check is a filter, not a prediction. Any single trade can lose.</span>'}},
+ {k:'risk',re:/wrong|risk|fail|lose|losing|danger|flip|invalid|against|weak|worry/,a:S=>{
+  if(!S.chk.length)return'No locked setup to stress yet. Ask again when a signal drops.';
+  const items=S.chk.filter(c=>c.s!=='pass').map(c=>c.t+' ('+c.d+')');
+  let h='Where this setup is exposed:';h+=items.length?LI(items):'<br>Every check passed, but the next candle can still go against you.';
+  if(S.sg&&S.sg.chop)h+='ADX is low, so the market is ranging and signals are less reliable.<br>';
+  return h+'Remember the loss path: each recovery step stakes more, and Step 3 losing triggers the hard stop.'}},
+ {k:'checks',re:/confidence|checklist|check list|filter|gate|score|criteria/,a:S=>{
+  if(!S.chk.length)return'The confidence check runs when a signal drops, '+B('10 seconds')+' before the candle closes. It scores price-action clarity, candle quality, room to the next level, trend alignment, indicator confirmation, ADX, history of similar setups and a &plusmn;0.25 ATR stress test.';
+  return'Current checklist:'+LI(S.chk.map(c=>(c.s==='pass'?'&#10003; ':c.s==='mixed'?'~ ':'&#10007; ')+c.t+' <i>'+esc(c.d)+'</i>'))}},
+ {k:'perf',re:/perform|hit rate|win rate|record|last 15|recent|streak|how.*(doing|going)/,a:S=>{
+  if(S.rate==null)return'Not enough decided candles yet.';
+  return'Last 15 replayed trades: '+B(S.w+' W / '+S.l+' L')+(S.d?' ('+S.d+' dojis)':'')+', a '+B(S.rate+'%')+' hit rate'+(S.streak?', current streak '+S.streak:'')+'. At your payout the break-even is '+S.be+'%, so this sample is '+(S.rate>=S.be?'above':'below')+' it. Fifteen trades is a very small sample; one or two candles move it by 7 to 14 points.'}},
+ {k:'lab',re:/lab|edge|backtest|proven|prove|choch|bos|fvg|order block|add-?on|strategy/,a:S=>{
+  const rows=[...document.querySelectorAll('#labt .lr:not(.h)')].map(r=>[...r.children].map(c=>c.textContent.trim()));
+  if(!rows.length)return'The lab has not finished yet. Press Run lab, then ask again.';
+  return'Strategy lab on the loaded candles:'+LI(rows.map(r=>r[0]+': '+r[2]+' &rarr; '+r[5]))+esc(($('labs').textContent||''))}},
+ {k:'stake',re:/stake|how much|martingale|recover|step|capital|balance|size|bet/,a:S=>{
+  const s=stakes(),n=['Step 1','Step 2','Step 3'];
+  return'Active: '+B(n[step]+' = $'+s[step].toFixed(2))+'. Ladder: '+s.map((v,i)=>n[i]+' $'+v.toFixed(2)).join(' &middot; ')+'. Total at risk if all three lose: '+B('$'+(s[0]+s[1]+s[2]).toFixed(2))+'. Session P&amp;L '+(pnl<0?'-':'')+'$'+Math.abs(pnl).toFixed(2)+'.'+(stop?' <b>Hard stop is active: step away.</b>':'')}},
+ {k:'levels',re:/level|support|resistance|room|target|swing|where.*(go|stop)/,a:S=>{
+  const sg=S.sg;if(!sg)return'No levels yet.';const p=sg.k.c,at=sg.atr,lv=sg.lv;
+  return'Resistance '+B(S.fmt(lv.res))+(lv.res?' ('+((lv.res-p)/at).toFixed(1)+' ATR away)':'')+'<br>Support '+B(S.fmt(lv.sup))+(lv.sup?' ('+((p-lv.sup)/at).toFixed(1)+' ATR away)':'')+'<br><span class="t">Less than 1 ATR of room in the trade direction fails the room check.</span>'}},
+ {k:'regime',re:/regime|trend|range|ranging|chop|adx|volatil|condition|market/,a:S=>{
+  const sg=S.sg;if(!sg)return'No reading yet.';
+  return'ADX is '+B(sg.ax.toFixed(1))+': '+(sg.ax>=25?'a strong trend':sg.ax>=20?'a developing trend':'a ranging or choppy market, where the desk is least reliable')+'. RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+(sg.rsi>=70?' (stretched high)':sg.rsi<=30?' (stretched low)':' (neutral zone)')+'.'}},
+ {k:'timing',re:/when|time|close|clock|expire|expiry|enter now|execute|late/,a:S=>{
+  if(S.left==null)return'Waiting for the next candle to open.';
+  return'The '+S.exp+'-minute candle closes in '+B(S.left+'s')+'. '+(S.entry?'The new candle has just opened: '+B('execute now')+' if you are taking the locked trade.':S.ui?'The signal is locked. Place '+B(S.ui.verb)+' at the close.':'The signal drops '+REV+'s before the close, and only if it passes the quality gate.')}},
+ {k:'status',re:/status|happening|now|doing|current|summary|overview|update/,a:S=>{
+  let h=B(S.sym)+' &middot; '+S.exp+' min. ';
+  h+=S.ui?(S.entry?'EXECUTE NOW: ':'Locked: ')+B(S.ui.verb)+' ('+S.ui.al+'%, '+S.ui.vc+').':'No locked signal; the desk is analysing.';
+  if(S.sg)h+=' Lean: '+(S.sg.dirS>0?'BUY':'SELL')+' at '+S.sg.align+'%. ADX '+S.sg.ax.toFixed(0)+'.';
+  if(S.rate!=null)h+=' Replay hit rate '+S.rate+'%.';return h}},
+ {k:'ind',re:/rsi|macd|indicator|ema|momentum/,a:S=>{
+  const sg=S.sg;if(!sg)return'No reading yet.';
+  return'Indicator side: '+Math.round(sg.Sci*100)+'/100, '+sg.ciN+' of '+sg.ciT+' agree with the call. RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+', ADX '+sg.ax.toFixed(0)+'. Indicators confirm but never choose the direction.'}},
+ {k:'help',re:/help|what can you|commands|hello|^hi\b|hey/,a:()=>'Ask me about the live setup. For example:'+LI(['Why this signal?','Should I take it?','What could go wrong?','What is the stake now?','How is recent performance?','Does the lab show an edge?'])+'I only read numbers already on this page. I cannot predict the next candle.'}
+];
+function botReply(q){
+ const S=snap();if(!S.ok)return'I need at least 80 closed live candles first. Wait for the status to show LIVE, then ask again.';
+ const low=q.toLowerCase();let best=null,sc=0;
+ INTENTS.forEach(it=>{const m=low.match(it.re);if(m){const s=m[0].length+(it.k===chatMem.topic?0:1);if(s>sc){sc=s;best=it}}});
+ if(!best&&/^(and|what about|ok|so|then|why)\b|\?$/.test(low)&&chatMem.topic)best=INTENTS.find(i=>i.k===chatMem.topic);
+ if(/guarantee|sure win|will (it|price) (win|go|rise|fall)|predict|certain/.test(low))return'No. Nothing on this desk can say what the next candle will do. The alignment figure is not a win probability. The most I can tell you is how this setup scored and how similar setups did in the replay.';
+ if(!best)return'I did not catch that. I can cover the signal, whether to take it, risks, the confidence checklist, performance, the lab, stakes, levels, regime and timing. Try one of the buttons below.';
+ chatMem.topic=best.k;return best.a(S)}
+function askBot(q){q=(q||'').trim();if(!q)return;addMsg('user',esc(q));$('chin').value='';
+ setTimeout(()=>{let r;try{r=botReply(q)}catch(e){r='Something went wrong reading the desk: '+esc(e.message)}addMsg('bot',r)},160)}
+$('chsend').onclick=()=>askBot($('chin').value);
+$('chin').addEventListener('keydown',e=>{if(e.key==='Enter')askBot($('chin').value)});
+document.querySelectorAll('#qsugs button').forEach(b=>b.onclick=()=>askBot(b.dataset.q));
+addMsg('bot','I can see the live desk: signal, confidence checks, levels, performance, lab results and your stake ladder. Ask me anything about the current setup, or tap a button below.');
