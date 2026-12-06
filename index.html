@@ -35,7 +35,7 @@
         }
 
         .container {
-            max-width: 900px;
+            max-width: 1200px;
             margin: 0 auto;
             width: 100%;
         }
@@ -92,11 +92,11 @@
 
         .dashboard-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 1fr 1fr 1fr;
             gap: 20px;
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 1024px) {
             .dashboard-grid {
                 grid-template-columns: 1fr;
             }
@@ -166,18 +166,41 @@
             align-items: center;
         }
 
+        .copy-btn {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--gold-accent);
+            color: var(--gold-accent);
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background-color: var(--gold-accent);
+            color: var(--bg-deep);
+        }
+
+        .copy-btn.copied {
+            background-color: var(--success-color);
+            border-color: var(--success-color);
+            color: white;
+        }
+
         .gauge-container {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 10px 0;
-            gap: 15px;
+            padding: 10px 0 5px 0;
+            gap: 12px;
         }
 
         .gauge-circle {
-            width: 120px;
-            height: 120px;
+            width: 115px;
+            height: 115px;
             border-radius: 50%;
             border: 8px solid var(--bg-surface);
             border-top-color: var(--gold-accent);
@@ -191,22 +214,20 @@
         }
 
         .action-display {
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 800;
             letter-spacing: 1px;
             text-transform: uppercase;
-            padding: 12px 25px;
+            padding: 8px 20px;
             border-radius: 8px;
-            display: none;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 10px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
         }
 
         .arrow-icon {
-            font-size: 28px;
+            font-size: 26px;
             line-height: 1;
         }
 
@@ -222,10 +243,16 @@
             border: 1px solid var(--danger-color);
         }
 
+        .action-neutral {
+            background-color: var(--bg-surface);
+            color: var(--text-dim);
+            border: 1px solid var(--border-color);
+        }
+
         .filter-status {
-            font-size: 12px;
+            font-size: 11px;
             text-align: center;
-            padding: 8px;
+            padding: 6px;
             border-radius: 6px;
             font-weight: 600;
         }
@@ -237,34 +264,34 @@
             display: flex;
             justify-content: center;
             gap: 8px;
-            padding: 10px 0;
+            padding: 6px 0;
         }
 
         .sequence-bar {
-            width: 40px;
+            width: 35px;
             height: 10px;
             border-radius: 4px;
             background-color: var(--bg-surface);
             transition: background-color 0.3s;
         }
 
-        .bar-green { background-color: var(--success-color); box-shadow: 0 0 10px var(--success-color); }
-        .bar-red { background-color: var(--danger-color); box-shadow: 0 0 10px var(--danger-color); }
+        .bar-green { background-color: var(--success-color); box-shadow: 0 0 8px var(--success-color); }
+        .bar-red { background-color: var(--danger-color); box-shadow: 0 0 8px var(--danger-color); }
 
         .btn-scan {
             width: 100%;
             background: linear-gradient(135deg, var(--gold-accent), #B38F2E);
             color: var(--bg-deep);
             border: none;
-            padding: 18px;
+            padding: 14px;
             border-radius: 8px;
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 800;
             cursor: pointer;
             text-transform: uppercase;
-            letter-spacing: 1.5px;
+            letter-spacing: 1px;
             transition: transform 0.1s, filter 0.2s;
-            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.25);
         }
 
         .btn-scan:hover {
@@ -275,14 +302,39 @@
             transform: scale(0.98);
         }
 
+        .mt-executions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .exec-card {
+            background-color: var(--bg-surface);
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .exec-info .label {
+            font-size: 10px;
+            color: var(--text-dim);
+        }
+
+        .exec-info .value {
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
         .credit-guard {
             font-size: 12px;
             color: var(--text-dim);
             text-align: center;
             background-color: var(--bg-surface);
-            padding: 10px;
+            padding: 8px;
             border-radius: 6px;
-            margin-top: 5px;
         }
     </style>
 </head>
@@ -295,8 +347,8 @@
                 <p>Master Institutional Execution Desk</p>
             </div>
             <div class="status-badge">
-                <div class="status-dot"></div>
-                <div class="status-text" id="connection-status">STANDBY — READY TO SCAN</div>
+                <div class="status-dot" id="status-dot"></div>
+                <div class="status-text" id="connection-status">STANDBY — FINNHUB READY</div>
             </div>
         </header>
 
@@ -306,47 +358,42 @@
                 <div class="input-group">
                     <label>Select Asset Registry</label>
                     <select id="asset-selector" onchange="updateAssetLabels()">
-                        <optgroup label="Metals & Commodities">
-                            <option value="XAU/USD" data-pips="50">Gold (XAU/USD)</option>
-                            <option value="XAG/USD" data-pips="30">Silver (XAG/USD)</option>
-                            <option value="BRENT/USD" data-pips="40">US Crude Oil (BRENT)</option>
+                        <optgroup label="24/7 Live Crypto (Binance Feed)">
+                            <option value="BINANCE:BTCUSDT" data-pips="500" selected>Bitcoin (BTC/USD)</option>
+                            <option value="BINANCE:ETHUSDT" data-pips="50">Ethereum (ETH/USD)</option>
+                            <option value="BINANCE:SOLUSDT" data-pips="20">Solana (SOL/USD)</option>
                         </optgroup>
-                        <optgroup label="Major Forex Pairs">
-                            <option value="EUR/USD" data-pips="20">EUR/USD</option>
-                            <option value="GBP/USD" data-pips="25">GBP/USD</option>
-                            <option value="USD/JPY" data-pips="25">USD/JPY</option>
-                            <option value="USD/CHF" data-pips="20">USD/CHF</option>
-                            <option value="AUD/USD" data-pips="20">AUD/USD</option>
-                            <option value="NZD/USD" data-pips="20">NZD/USD</option>
-                            <option value="USD/CAD" data-pips="20">USD/CAD</option>
+                        <optgroup label="Major Forex Pairs (OANDA)">
+                            <option value="OANDA:EUR_USD" data-pips="20">EUR/USD</option>
+                            <option value="OANDA:GBP_USD" data-pips="25">GBP/USD</option>
+                            <option value="OANDA:USD_JPY" data-pips="25">USD/JPY</option>
+                            <option value="OANDA:USD_CHF" data-pips="20">USD/CHF</option>
+                            <option value="OANDA:AUD_USD" data-pips="20">AUD/USD</option>
+                            <option value="OANDA:NZD_USD" data-pips="20">NZD/USD</option>
+                            <option value="OANDA:USD_CAD" data-pips="20">USD/CAD</option>
                         </optgroup>
-                        <optgroup label="Minor & Cross Pairs">
-                            <option value="EUR/GBP" data-pips="15">EUR/GBP</option>
-                            <option value="EUR/JPY" data-pips="25">EUR/JPY</option>
-                            <option value="GBP/JPY" data-pips="30">GBP/JPY</option>
-                            <option value="AUD/JPY" data-pips="20">AUD/JPY</option>
+                        <optgroup label="Minor & Cross Pairs (OANDA)">
+                            <option value="OANDA:EUR_GBP" data-pips="15">EUR/GBP</option>
+                            <option value="OANDA:EUR_JPY" data-pips="25">EUR/JPY</option>
+                            <option value="OANDA:GBP_JPY" data-pips="30">GBP/JPY</option>
+                            <option value="OANDA:AUD_JPY" data-pips="20">AUD/JPY</option>
                         </optgroup>
-                        <optgroup label="Crypto & Fiat Crosses">
-                            <option value="USDT/AUD" data-pips="30">USDT/AUD</option>
-                            <option value="BTC/USD" data-pips="500" selected>Bitcoin (BTC/USD)</option>
-                            <option value="ETH/USD" data-pips="50">Ethereum (ETH/USD)</option>
-                        </optgroup>
-                        <optgroup label="Global Indices">
-                            <option value="US30" data-pips="100">US Wall Street 30 (US30)</option>
-                            <option value="NAS100" data-pips="100">US Tech 100 (NAS100)</option>
-                            <option value="GER40" data-pips="80">Germany 40 (GER40)</option>
+                        <optgroup label="Metals & Commodities (OANDA)">
+                            <option value="OANDA:XAU_USD" data-pips="50">Gold (XAU/USD)</option>
+                            <option value="OANDA:XAG_USD" data-pips="30">Silver (XAG/USD)</option>
+                            <option value="OANDA:BCO_USD" data-pips="40">Brent Crude Oil</option>
                         </optgroup>
                     </select>
                 </div>
-                
+
                 <div class="gauge-container">
                     <div class="gauge-circle" id="signal-gauge">---</div>
-                    <div id="action-badge" class="action-display">---</div>
+                    <div id="action-badge" class="action-display action-neutral">READY</div>
                     <button class="btn-scan" onclick="scanMarket()">Scan Market</button>
                 </div>
 
                 <div class="input-group">
-                    <label>5-Bar Continuation Probability Path</label>
+                    <label>5-Bar Intraday Momentum Path</label>
                     <div class="sequence-container" id="sequence-bars">
                         <div class="sequence-bar"></div>
                         <div class="sequence-bar"></div>
@@ -366,13 +413,13 @@
                 </div>
                 <div class="input-group">
                     <label>Broker Spread Offset (Pips)</label>
-                    <input type="number" id="spread-offset" value="0" step="1">
+                    <input type="number" id="spread-offset" value="0" step="1" oninput="calculateRisk()">
                 </div>
-                <div class="credit-guard" id="api-status-text">API Status: Twelve Data Key Active</div>
+                <div class="credit-guard" id="api-status-text">API: Finnhub Key Active (60 calls/min)</div>
             </section>
 
             <section class="card">
-                <div class="card-header">Risk Parameters & Execution</div>
+                <div class="card-header">0.5% Risk & 1:2 R:R Core</div>
                 <div class="input-group">
                     <label>Account Balance ($)</label>
                     <input type="number" id="account-balance" value="1000" oninput="calculateRisk()">
@@ -386,34 +433,65 @@
                     <div class="readonly-value" id="dollar-risk">$5.00</div>
                 </div>
                 <div class="input-group">
-                    <label>Lot Size</label>
-                    <input type="text" id="lot-size-display" value="0.01" readonly style="color: var(--gold-accent);">
-                </div>
-                <div class="input-group">
-                    <label>Entry Price</label>
+                    <label>Entry Price (Live Market Feed)</label>
                     <input type="number" id="entry-price" value="0.00" step="0.0001" oninput="calculateRisk()">
                 </div>
                 <div class="input-group">
                     <label>Stop Loss Distance (Pips)</label>
-                    <input type="number" id="sl-pips" value="50" oninput="calculateRisk()">
+                    <input type="number" id="sl-pips" value="500" oninput="calculateRisk()">
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">One-Click MT4/MT5 Copy</div>
+                <div class="mt-executions">
+                    <div class="exec-card">
+                        <div class="exec-info">
+                            <div class="label">LOT SIZE</div>
+                            <div class="value" id="lot-size-display">0.01</div>
+                        </div>
+                        <button class="copy-btn" onclick="copyValue('lot-size-display', this)">Copy Lot</button>
+                    </div>
+
+                    <div class="exec-card">
+                        <div class="exec-info">
+                            <div class="label">ENTRY PRICE</div>
+                            <div class="value" id="entry-price-display">0.00</div>
+                        </div>
+                        <button class="copy-btn" onclick="copyValue('entry-price-display', this)">Copy Entry</button>
+                    </div>
+
+                    <div class="exec-card">
+                        <div class="exec-info">
+                            <div class="label">STOP LOSS (1R)</div>
+                            <div class="value" id="sl-price-display">0.00</div>
+                        </div>
+                        <button class="copy-btn" onclick="copyValue('sl-price-display', this)">Copy SL</button>
+                    </div>
+
+                    <div class="exec-card">
+                        <div class="exec-info">
+                            <div class="label">TAKE PROFIT (2R)</div>
+                            <div class="value" id="tp-price-display">0.00</div>
+                        </div>
+                        <button class="copy-btn" onclick="copyValue('tp-price-display', this)">Copy TP</button>
+                    </div>
                 </div>
             </section>
         </main>
     </div>
 
     <script>
-        const API_KEY = "870e550229534cfa8327a020a20a397d";
-        const BASE_URL = "https://api.twelvedata.com/price";
+        // FINNHUB API CONFIGURATION
+        const FINNHUB_KEY = "dcafjm1r01qjh5orrgj0dcafjm1r01qjh5orrgjg";
+        const FINNHUB_QUOTE_URL = "https://finnhub.io/api/v1/quote";
 
         let currentDirection = "BUY";
 
         window.onload = function() {
-            forceFixedLot();
-        };
-
-        function forceFixedLot() {
+            document.getElementById('lot-size-display').innerText = "0.01";
             updateAssetLabels();
-        }
+        };
 
         function updateAssetLabels() {
             const selector = document.getElementById('asset-selector');
@@ -423,125 +501,168 @@
             calculateRisk();
         }
 
+        function getAssetSpecs(assetValue) {
+            if (assetValue.includes('JPY')) {
+                return { pipSize: 0.01, decimals: 3 };
+            } else if (assetValue.includes('XAU') || assetValue.includes('XAG') || assetValue.includes('BCO')) {
+                return { pipSize: 0.10, decimals: 2 };
+            } else if (assetValue.includes('BTC') || assetValue.includes('ETH') || assetValue.includes('SOL')) {
+                return { pipSize: 1.00, decimals: 2 };
+            }
+            return { pipSize: 0.0001, decimals: 5 };
+        }
+
         function calculateRisk() {
             const balance = parseFloat(document.getElementById('account-balance').value) || 0;
-            const riskPercent = 0.005;
-            const dollarRisk = balance * riskPercent;
-            
+            const dollarRisk = balance * 0.005;
             document.getElementById('dollar-risk').innerText = `$${dollarRisk.toFixed(2)}`;
 
-            const entryPrice = parseFloat(document.getElementById('entry-price').value) || 0.00;
+            const entryPrice = parseFloat(document.getElementById('entry-price').value) || 0;
             const slPips = parseFloat(document.getElementById('sl-pips').value) || 0;
-
             const assetValue = document.getElementById('asset-selector').value;
-            let pipSize = 0.0001;
-            let decimalPlaces = 4;
+            const specs = getAssetSpecs(assetValue);
 
-            if (assetValue.includes('JPY')) {
-                pipSize = 0.01;
-                decimalPlaces = 2;
-            } else if (assetValue.includes('XAU') || assetValue.includes('XAG') || assetValue.includes('BRENT')) {
-                pipSize = 0.10;
-                decimalPlaces = 2;
-            } else if (assetValue.includes('BTC') || assetValue.includes('ETH') || assetValue.includes('US30') || assetValue.includes('NAS100') || assetValue.includes('GER40')) {
-                pipSize = 1.00;
-                decimalPlaces = 2;
+            document.getElementById('lot-size-display').innerText = "0.01";
+
+            if (entryPrice <= 0) {
+                document.getElementById('entry-price-display').innerText = "0.00";
+                document.getElementById('sl-price-display').innerText = "0.00";
+                document.getElementById('tp-price-display').innerText = "0.00";
+                return;
             }
 
-            document.getElementById('entry-price').value = entryPrice.toFixed(decimalPlaces);
+            const totalSlMove = slPips * specs.pipSize;
+            let slPrice, tpPrice;
+
+            if (currentDirection === "SELL") {
+                slPrice = entryPrice + totalSlMove;
+                tpPrice = entryPrice - (totalSlMove * 2);
+            } else {
+                slPrice = entryPrice - totalSlMove;
+                tpPrice = entryPrice + (totalSlMove * 2);
+            }
+
+            document.getElementById('entry-price-display').innerText = entryPrice.toFixed(specs.decimals);
+            document.getElementById('sl-price-display').innerText = slPrice.toFixed(specs.decimals);
+            document.getElementById('tp-price-display').innerText = tpPrice.toFixed(specs.decimals);
+        }
+
+        function copyValue(elementId, buttonElement) {
+            const textToCopy = document.getElementById(elementId).innerText.replace('$', '');
+            if (textToCopy === "0.00" || textToCopy === "---") {
+                alert("Scan a live market first to generate valid levels.");
+                return;
+            }
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const originalText = buttonElement.innerText;
+                buttonElement.innerText = "Copied!";
+                buttonElement.classList.add('copied');
+                setTimeout(() => {
+                    buttonElement.innerText = originalText;
+                    buttonElement.classList.remove('copied');
+                }, 2000);
+            });
         }
 
         async function scanMarket() {
             const asset = document.getElementById('asset-selector').value;
             const statusBadge = document.getElementById('connection-status');
+            const statusDot = document.getElementById('status-dot');
             const apiStatusText = document.getElementById('api-status-text');
-            statusBadge.innerText = `FETCHING LIVE QUOTE (${asset})...`;
-            
-            let fetchedPrice = null;
-            let isLive = false;
-            
+            const specs = getAssetSpecs(asset);
+
+            statusBadge.innerText = `QUERYING FINNHUB (${asset})...`;
+
             try {
-                const response = await fetch(`${BASE_URL}?symbol=${encodeURIComponent(asset)}&apikey=${API_KEY}`);
+                const response = await fetch(`${FINNHUB_QUOTE_URL}?symbol=${encodeURIComponent(asset)}&token=${FINNHUB_KEY}`);
                 const data = await response.json();
-                
-                if (data && data.price) {
-                    fetchedPrice = parseFloat(data.price);
-                    isLive = true;
-                } else if (data && data.message) {
-                    apiStatusText.innerText = `API Notice: ${data.message}`;
+
+                // Finnhub returns c: current price, h: high, l: low, o: open, pc: previous close
+                if (!data || typeof data.c !== 'number' || data.c === 0) {
+                    statusBadge.innerText = `NO LIVE QUOTE (${asset})`;
+                    statusDot.style.backgroundColor = "var(--danger-color)";
+                    apiStatusText.innerText = data.error ? `Finnhub Notice: ${data.error}` : `Market closed or symbol restricted on free tier.`;
+                    document.getElementById('signal-gauge').innerText = "N/A";
+                    document.getElementById('action-badge').innerText = "NO DATA";
+                    document.getElementById('action-badge').className = "action-display action-neutral";
+                    document.getElementById('signal-bias').value = "AWAITING LIVE FEED";
+                    document.getElementById('volatility-status').innerText = "No Live Price Feed Available";
+                    document.getElementById('volatility-status').className = "filter-status filter-fail";
+                    return;
                 }
-            } catch (error) {
-                console.warn("Network error:", error);
-            }
 
-            if (!fetchedPrice) {
-                if (asset === "XAU/USD") fetchedPrice = 3795.50;
-                else if (asset === "XAG/USD") fetchedPrice = 46.20;
-                else if (asset === "BRENT/USD") fetchedPrice = 86.10;
-                else if (asset.includes("JPY")) fetchedPrice = 153.50;
-                else if (asset.includes("BTC")) fetchedPrice = 96000.00;
-                else if (asset.includes("ETH")) fetchedPrice = 3550.00;
-                else if (asset.includes("US30") || asset.includes("NAS100") || asset.includes("GER40")) fetchedPrice = 18650.00;
-                else fetchedPrice = 1.0850;
-            }
+                const livePrice = data.c;
+                const openPrice = data.o || data.pc || livePrice;
+                const highPrice = data.h || livePrice;
+                const lowPrice = data.l || livePrice;
+                const prevClose = data.pc || openPrice;
 
-            const offsetPips = parseFloat(document.getElementById('spread-offset').value) || 0;
-            let pipSize = 0.0001;
-            if (asset.includes('JPY')) pipSize = 0.01;
-            else if (asset.includes('XAU') || asset.includes('XAG') || asset.includes('BRENT')) pipSize = 0.10;
-            else if (asset.includes('BTC') || asset.includes('ETH') || asset.includes('US30') || asset.includes('NAS100') || asset.includes('GER40')) pipSize = 1.00;
+                // Apply spread offset cleanly
+                const offsetPips = parseFloat(document.getElementById('spread-offset').value) || 0;
+                const adjustedEntry = livePrice + (offsetPips * specs.pipSize);
+                document.getElementById('entry-price').value = adjustedEntry.toFixed(specs.decimals);
 
-            const adjustedEntry = fetchedPrice + (offsetPips * pipSize);
-            document.getElementById('entry-price').value = adjustedEntry.toFixed(fetchedPrice > 100 ? 2 : 4);
-            
-            const mockScore = Math.floor(75 + Math.random() * 20);
-            const gauge = document.getElementById('signal-gauge');
-            gauge.innerText = `${mockScore}%`;
+                // Deterministic Intraday Confluence Calculation (No Randomness)
+                const dayRange = Math.max(highPrice - lowPrice, specs.pipSize);
+                const positionInRange = (livePrice - lowPrice) / dayRange; // 0.0 (at low) to 1.0 (at high)
+                const netChange = livePrice - prevClose;
+                const isBullish = netChange >= 0;
 
-            const volStatus = document.getElementById('volatility-status');
-            if (mockScore >= 80) {
-                volStatus.innerText = "VOLATILITY CONFIRMED (ATR EXPANDED)";
-                volStatus.className = "filter-status filter-pass";
-            } else {
-                volStatus.innerText = "VOLATILITY CONTRACTION (AVOID ENTRY)";
-                volStatus.className = "filter-status filter-fail";
-            }
-            
-            const actionBadge = document.getElementById('action-badge');
-            const signalBiasInput = document.getElementById('signal-bias');
-            
-            if (mockScore >= 82) {
-                currentDirection = "BUY";
-                actionBadge.innerHTML = `BUY <span class="arrow-icon">▲</span>`;
-                actionBadge.className = "action-display action-buy";
-            } else {
-                currentDirection = "SELL";
-                actionBadge.innerHTML = `SELL <span class="arrow-icon">▼</span>`;
-                actionBadge.className = "action-display action-sell";
-            }
-            
-            signalBiasInput.value = mockScore >= 85 ? `A++ EXTREME CONFLUENCE` : `A+ HIGH CONFLUENCE`;
+                currentDirection = isBullish ? "BUY" : "SELL";
 
-            const bars = document.querySelectorAll('.sequence-bar');
-            bars.forEach((bar, index) => {
-                bar.className = 'sequence-bar';
-                if (currentDirection === "BUY") {
-                    if (index < 4) bar.classList.add('bar-green');
-                    else bar.classList.add(Math.random() > 0.3 ? 'bar-green' : 'bar-red');
+                // Calculate directional alignment strength (50% to 98%)
+                const directionalAlignment = isBullish ? positionInRange : (1 - positionInRange);
+                const confluenceScore = Math.round(55 + (directionalAlignment * 43));
+
+                document.getElementById('signal-gauge').innerText = `${confluenceScore}%`;
+
+                const actionBadge = document.getElementById('action-badge');
+                if (isBullish) {
+                    actionBadge.innerHTML = `BUY <span class="arrow-icon">▲</span>`;
+                    actionBadge.className = "action-display action-buy";
                 } else {
-                    if (index < 4) bar.classList.add('bar-red');
-                    else bar.classList.add(Math.random() > 0.3 ? 'bar-red' : 'bar-green');
+                    actionBadge.innerHTML = `SELL <span class="arrow-icon">▼</span>`;
+                    actionBadge.className = "action-display action-sell";
                 }
-            });
 
-            if (isLive) {
-                statusBadge.innerText = `LIVE TWELVE DATA FEED (${asset})`;
-                apiStatusText.innerText = `API Status: Connected (Live Quote)`;
-            } else {
-                statusBadge.innerText = `STANDBY / FALLBACK (${asset})`;
+                // Realistic 5-bar momentum breakdown based on actual intraday price position
+                const bars = document.querySelectorAll('.sequence-bar');
+                const greenCount = Math.round(positionInRange * 5);
+                bars.forEach((bar, index) => {
+                    bar.className = 'sequence-bar';
+                    if (index < greenCount) {
+                        bar.classList.add('bar-green');
+                    } else {
+                        bar.classList.add('bar-red');
+                    }
+                });
+
+                // Volatility & Range Expansion Check
+                const rangePercent = ((highPrice - lowPrice) / livePrice) * 100;
+                const volStatus = document.getElementById('volatility-status');
+                if (rangePercent >= 0.15 && confluenceScore >= 72) {
+                    volStatus.innerText = `ACTIVE RANGE (${rangePercent.toFixed(2)}% DAILY EXPANSION)`;
+                    volStatus.className = "filter-status filter-pass";
+                } else {
+                    volStatus.innerText = `LOW VOLATILITY / CONSOLIDATION (${rangePercent.toFixed(2)}%)`;
+                    volStatus.className = "filter-status filter-fail";
+                }
+
+                const biasLabel = confluenceScore >= 85 ? "A++ STRONG TREND ALIGNMENT" :
+                                  confluenceScore >= 72 ? "A+ MODERATE TREND BIAS" : "NEUTRAL / RANGING STRUCTURE";
+                document.getElementById('signal-bias').value = biasLabel;
+
+                statusBadge.innerText = `LIVE FINNHUB FEED (${asset})`;
+                statusDot.style.backgroundColor = "var(--success-color)";
+                apiStatusText.innerText = `Live Quote Verified • H: ${highPrice.toFixed(specs.decimals)} | L: ${lowPrice.toFixed(specs.decimals)}`;
+
+                calculateRisk();
+
+            } catch (error) {
+                statusBadge.innerText = "CONNECTION ERROR";
+                statusDot.style.backgroundColor = "var(--danger-color)";
+                apiStatusText.innerText = "Network error reaching Finnhub API.";
             }
-            
-            calculateRisk();
         }
     </script>
 </body>
