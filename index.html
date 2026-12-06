@@ -62,7 +62,7 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
    </select>
    <div class="seg" id="exp"><button data-m="1" class="on">1 MIN</button><button data-m="2">2 MIN</button><button data-m="5">5 MIN</button></div>
    <button class="btn" id="scan">SCAN &amp; SYNC CANDLES</button>
-   <label class="t"><input type="checkbox" id="auto"> Auto-refresh 15s</label>
+   <label class="t"><input type="checkbox" id="auto" checked> Auto-refresh 15s</label>
   </div>
   <canvas id="cv"></canvas>
   <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
@@ -93,12 +93,12 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
   <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
  </section>
 </main>
-<p class="note">Indicator-based decision support only. It reads real candles from Finnhub and never invents prices; when data is missing the signal stays on STANDBY. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
+<p class="note">Indicator-based decision support only. It reads real candles from Polygon.io and never invents prices; when data is missing the signal stays on STANDBY. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
 
 <script>
-const KEY='dcafjm1r01qjh5orrgj0dcafjm1r01qjh5orrgjg',API='https://finnhub.io/api/v1';
+const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
 const $=id=>document.getElementById(id);
-let exp=1,candles=[],last=null,price=null,busy=false,tm=null,step=0,pnl=0,wc=0,lc=0,view=[],ind=null;
+let stop=false,exp=1,forming=null,candles=[],last=null,price=null,busy=false,tm=null,step=0,pnl=0,wc=0,lc=0,view=[],ind=null;
 
 /* ---------- indicators ---------- */
 function ema(a,p){const k=2/(p+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[0];o.push(e)}return o}
@@ -119,26 +119,28 @@ function fractals(c){const f=[];for(let i=2;i<c.length-2;i++){
  const hi=c[i].h>c[i-1].h&&c[i].h>c[i-2].h&&c[i].h>c[i+1].h&&c[i].h>c[i+2].h;
  if(lo)f.push({i,t:'b'});if(hi)f.push({i,t:'s'})}return f}
 
-/* ---------- data ---------- */
+/* ---------- data (Polygon.io aggregates) ---------- */
 function status(t,c){const s=$('st');s.textContent=t;s.className='pill '+c}
 async function getJSON(u){const r=await fetch(u);const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(e){}
- if(!r.ok)throw new Error('HTTP '+r.status+(j&&j.error?' — '+j.error:tx?' — '+tx.slice(0,90):''));return j}
+ if(!r.ok)throw new Error('HTTP '+r.status+(j&&(j.message||j.error)?' — '+(j.message||j.error):tx?' — '+tx.slice(0,90):''));return j}
+function tkr(s){return s.startsWith('BINANCE:')?'X:'+s.slice(8).replace('USDT','USD'):'C:'+s.slice(6).replace('_','')}
+function lock(msg){candles=[];forming=null;ind=null;price=null;status(msg,'err');analyze()}
 async function load(){
- if(busy)return;busy=true;$('scan').disabled=true;status('SYNCING FINNHUB…','wait');
- const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),base=exp===5?5:1,n=exp===2?600:300,to=Math.floor(Date.now()/1000),from=to-n*base*60;
+ if(busy)return;busy=true;$('scan').disabled=true;status('SYNCING POLYGON…','wait');
+ const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),now=Date.now(),nowS=now/1000,per=exp*60;
  try{
-  const j=await getJSON(`${API}/${crypto?'crypto':'forex'}/candle?symbol=${encodeURIComponent(sym)}&resolution=${base}&from=${from}&to=${to}&token=${KEY}`);
-  if(!j||j.s!=='ok'||!j.t||!j.t.length){candles=[];ind=null;
-   status(j&&j.s==='no_data'&&!crypto?'MARKET CLOSED / NO CANDLE FEED — SWITCH TO 24/7 CRYPTO':'NO CANDLE DATA RETURNED'+(j&&j.error?' — '+j.error:''),'err');
-   price=null;analyze();return}
-  let c=j.t.map((t,i)=>({t,o:j.o[i],h:j.h[i],l:j.l[i],c:j.c[i],v:j.v?j.v[i]:0}));
-  if(exp===2){const g={};c.forEach(x=>{const k=Math.floor(x.t/120)*120;if(!g[k])g[k]={t:k,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v};else{const q=g[k];q.h=Math.max(q.h,x.h);q.l=Math.min(q.l,x.l);q.c=x.c;q.v+=x.v}});c=Object.values(g).sort((a,b)=>a.t-b.t)}
-  const now=Date.now()/1000;candles=c.filter(x=>x.t+exp*60<=now); // closed candles only
-  if(candles.length<80){status('NOT ENOUGH CLOSED CANDLES ('+candles.length+') — SIGNAL LOCKED','err');ind=null;analyze();return}
-  price=null;
-  try{const q=await getJSON(`${API}/quote?symbol=${encodeURIComponent(sym)}&token=${KEY}`);if(q&&q.c>0)price=q.c}catch(e){}
-  last=new Date();status('LIVE · '+sym.split(':')[1]+' · '+candles.length+' candles · synced '+last.toLocaleTimeString(),'ok');analyze();
- }catch(e){candles=[];ind=null;status('API ERROR: '+e.message+' — SIGNAL LOCKED','err');price=null;analyze()}
+  const j=await getJSON(`${API}/v2/aggs/ticker/${encodeURIComponent(tkr(sym))}/range/${exp}/minute/${now-6*864e5}/${now}?adjusted=true&sort=desc&limit=300&apiKey=${KEY}`);
+  const rs=(j&&j.results)||[];
+  if(!rs.length){lock(crypto?'NO CANDLE DATA RETURNED — SIGNAL LOCKED':'MARKET CLOSED / NO CANDLE FEED — SWITCH TO 24/7 CRYPTO');return}
+  const all=rs.reverse().map(x=>({t:Math.floor(x.t/1000),o:x.o,h:x.h,l:x.l,c:x.c,v:x.v||0}));
+  const delayed=j.status==='DELAYED',age=nowS-all[all.length-1].t;
+  if(age>per*3+60+(delayed?1200:0)){lock((crypto?'NO LIVE CANDLES':'MARKET CLOSED / NO LIVE CANDLE FEED — SWITCH TO 24/7 CRYPTO')+' (last bar '+Math.round(age/60)+' min old)');return}
+  candles=all.filter(x=>x.t+per<=nowS);
+  const f=all[all.length-1];forming=f.t+per>nowS?f:null;
+  if(candles.length<80){lock('NOT ENOUGH CLOSED CANDLES ('+candles.length+') — SIGNAL LOCKED');return}
+  price=forming?forming.c:candles[candles.length-1].c;
+  status((delayed?'DELAYED DATA (~15 min) · ':'LIVE · ')+sym.split(':')[1]+' · '+candles.length+' closed + forming · '+new Date().toLocaleTimeString(),delayed?'wait':'ok');analyze();
+ }catch(e){lock('API ERROR: '+e.message+' — SIGNAL LOCKED')}
  finally{busy=false;$('scan').disabled=false}}
 
 /* ---------- engine ---------- */
@@ -184,8 +186,8 @@ function draw(){
  const cv=$('cv'),d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*d;cv.height=H*d;
  const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
  if(!ind){x.fillStyle='#8A93A6';x.font='14px Segoe UI';x.textAlign='center';x.fillText('No live candles loaded — press SCAN & SYNC CANDLES',W/2,H/2);return}
- const N=50,s=candles.length-N,cs=candles.slice(-N);
- const ser=[ind.e50,ind.e21,ind.e9].map(a=>a.slice(-N));
+ const N=50,nc=forming?N-1:N,s=candles.length-nc,cs=candles.slice(-nc);if(forming)cs.push(forming);
+ const ser=[ind.e50,ind.e21,ind.e9].map(a=>a.slice(-nc));
  let hi=Math.max(...cs.map(q=>q.h),...ser.flat()),lo=Math.min(...cs.map(q=>q.l),...ser.flat());
  if(price){hi=Math.max(hi,price);lo=Math.min(lo,price)}
  const pad=(hi-lo)*0.06||1;hi+=pad;lo-=pad;
@@ -203,12 +205,12 @@ function draw(){
  const p=price||cs[cs.length-1].c,y=Y(p);x.setLineDash([4,4]);x.strokeStyle='#D4AF37';x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.setLineDash([]);
  x.fillStyle='#D4AF37';x.fillRect(W-R,y-9,R-2,18);x.fillStyle='#111';x.fillText(p.toFixed(p>100?2:5),W-R+4,y+4);
  x.fillStyle='#8A93A6';x.textAlign='center';[0,24,49].forEach(i=>{const t=new Date(cs[i].t*1000);x.fillText(t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),Math.min(Math.max(X(i),30),W-R-20),H-6)});
- $('px').textContent=(price?'Live ':'Last close ')+p}
+ $('px').textContent=(forming?'Live ':'Last close ')+p}
 
 /* ---------- clock & countdown ---------- */
 function tick(){const n=new Date();
  $('clk').textContent='UTC '+n.toISOString().slice(11,19)+' · Local '+n.toLocaleTimeString();
- const per=exp*60,rem=per-(Math.floor(n/1000)%per),mm=String(Math.floor(rem/60)).padStart(2,'0'),ss=String(rem%60).padStart(2,'0');
+ const per=exp*60,ns=Math.floor(n/1000),an=candles.length?candles[candles.length-1].t+per:0,rem=per-((((ns-an)%per)+per)%per),mm=String(Math.floor(rem/60)).padStart(2,'0'),ss=String(rem%60).padStart(2,'0');
  $('cd').textContent=mm+':'+ss;$('cdn').textContent=rem<=5?'NEW CANDLE OPENS — ENTER NOW':'until current '+exp+'m candle closes'}
 
 /* ---------- risk desk ---------- */
@@ -217,10 +219,10 @@ function stakes(){const bal=+$('bal').value||0,r=(+$('pay').value||0)/100,s1=bal
 function renderRisk(){const s=stakes(),names=['Step 1 · Initial entry','Step 2 · Recovery 1','Step 3 · Final recovery'],tot=s[0]+s[1]+s[2],bal=+$('bal').value||0;
  $('ladder').innerHTML=s.map((v,i)=>`<div class="step ${i===step?'act':''}"><div><small>${names[i]}</small><b>$${v.toFixed(2)}</b></div><span>${i===step?'ACTIVE':''}</span><button class="btn g" data-c="${v.toFixed(2)}">Copy</button></div>`).join('');
  $('ladder').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.dataset.c);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',900)});
- $('risk').innerHTML=`Total capital at risk across 3 steps: <b>$${tot.toFixed(2)}</b> (${bal?(tot/bal*100).toFixed(1):0}% of balance). HARD STOP: never go beyond Step 3. If Step 3 loses, stop and walk away.`;
+ $('risk').innerHTML=`Total capital at risk across 3 steps: <b>$${tot.toFixed(2)}</b> (${bal?(tot/bal*100).toFixed(1):0}% of balance). HARD STOP: never go beyond Step 3. If Step 3 loses, stop and walk away.`+(stop?'<br><b>Step 3 lost — hard stop. Pause trading and review before the next session.</b>':'');
  $('pnl').textContent=(pnl<0?'-':'')+'$'+Math.abs(pnl).toFixed(2);$('pnl').style.color=pnl>=0?'#10B981':'#EF4444';$('wc').textContent=wc;$('lc').textContent=lc}
 function result(w){const s=stakes(),r=(+$('pay').value||0)/100;
- if(w){pnl+=s[step]*r;wc++;step=0}else{pnl-=s[step];lc++;step++;if(step>2){step=0;alert('Step 3 lost — hard stop. Pause trading and review before the next session.')}}renderRisk()}
+ if(w){pnl+=s[step]*r;wc++;step=0}else{pnl-=s[step];lc++;step++;if(step>2){step=0;stop=true}}if(w)stop=false;renderRisk()}
 
 /* ---------- wiring ---------- */
 $('exp').onclick=e=>{const b=e.target.closest('button');if(!b)return;exp=+b.dataset.m;[...$('exp').children].forEach(x=>x.classList.toggle('on',x===b));load()};
@@ -228,7 +230,7 @@ $('scan').onclick=load;$('sym').onchange=load;
 $('auto').onchange=e=>{clearInterval(tm);if(e.target.checked){tm=setInterval(load,15000);load()}};
 ['bal','pct','pay'].forEach(i=>$(i).oninput=renderRisk);
 $('win').onclick=()=>result(true);$('loss').onclick=()=>result(false);
-$('reset').onclick=()=>{pnl=0;wc=0;lc=0;step=0;renderRisk()};
+$('reset').onclick=()=>{stop=false;pnl=0;wc=0;lc=0;step=0;renderRisk()};
 window.addEventListener('resize',draw);
-setInterval(tick,250);tick();renderRisk();draw();
+setInterval(tick,250);tick();renderRisk();draw();tm=setInterval(load,15000);load();
 </script></body></html>
