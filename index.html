@@ -133,7 +133,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  .cells{gap:3px}.cells div{min-height:40px;font-size:13px}.cells small{font-size:9px}}
 </style></head><body>
 <header>
- <h1>XYLOS BINARY<span>Quantum Flow Desk v3.1</span></h1>
+ <h1>XYLOS BINARY<span id="ver">Quantum Flow Desk v3.1</span></h1>
  <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">STARTING…</span></div>
 </header>
 <div id="dbg"></div>
@@ -142,7 +142,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  <section class="desk" id="top">
   <div><small>Current candle closes in</small><span id="cd">--:--</span><small id="cdn">Waiting for live candles</small></div>
   <div class="sig"><small id="blab">NEXT TRADE</small><div id="bdir">STANDBY</div><small id="bsub">Waiting for live candles</small><small id="bst"></small></div>
-  <div><small>Signal alignment</small><b id="bch">--</b><div class="abar"><i id="abar"></i></div><small id="bchs"></small></div>
+  <div><small>Analysis alignment</small><b id="bch">--</b><div class="abar"><i id="abar"></i></div><small id="bchs"></small></div>
  </section>
 
  <section class="p">
@@ -169,8 +169,8 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
     <div class="vd" id="vd"><b id="vdt">STANDBY</b><small id="vds">Waiting for live candles</small></div>
     <div id="chk"></div>
     <details class="more"><summary>Price action, indicators and market read</summary>
-     <h3>Price action (decides the call)</h3><div class="pills" id="gpa"></div>
-     <h3>Indicator confirmation (confirms only)</h3><div class="pills" id="gci"></div>
+     <h3>Price action · analysis side (decides the analysis read)</h3><div class="pills" id="gpa"></div>
+     <h3>Indicator confirmation · analysis side (confirms only)</h3><div class="pills" id="gci"></div>
      <h3>Market read</h3><div class="pills" id="pills"></div>
     </details>
    </div>
@@ -193,7 +193,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  </div>
 
  <details class="note"><summary>How this desk works, and its limits</summary>
-  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. The desk reads ANALYZING until 10 seconds before the candle closes, then runs the full confidence check. Only TAKE or TAKE WITH CAUTION setups are locked and shown, and only those are counted in Signal performance. Price action decides direction; indicators only confirm. Alignment is not a win probability. The Strategy Lab replays the rules on every loaded candle as a rules test. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
+  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. The desk reads ANALYZING until 10 seconds before the candle closes, then runs the full confidence check. Only TAKE or TAKE WITH CAUTION setups are locked and shown, and only those are counted in Signal performance. Price action decides direction; indicators only confirm. Alignment is not a win probability. The signal shown is the exact opposite of what the background analysis concludes (an analysis read of BUY is delivered as SELL, and the reverse). The analysis, confidence check and key levels are unchanged and still describe the analysis read; the hit rates, Signal performance and Strategy Lab judge the signal as delivered. Inverting a signal does not create an edge on its own: if the analysis wins about half the time, its opposite wins about half the time too, so check Signal performance and the Lab before staking real money. The Strategy Lab replays the rules on every loaded candle as a rules test. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
  </details>
 </div>
 
@@ -246,6 +246,9 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
 <script>
 const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
 const $=id=>document.getElementById(id);
+const INVERT=true; /* the DELIVERED signal is the exact OPPOSITE of the background analysis. Set to false to deliver the analysis as is. */
+const tdBuy=sg=>INVERT?sg.dirS<0:sg.dirS>0; /* is the delivered trade a BUY? */
+$('ver').textContent='Quantum Flow Desk v3.1'+(INVERT?' · signal inverted':'');
 let liveSrc=null,pend=null,rid=0,ws=null,stop=false,exp=1,forming=null,candles=[],price=null,busy=false,step=0,pnl=0,wc=0,lc=0,ind=null,pred=null,lvl=null,lastTick=0,lastLoad=0,lastData=0,loadId=0;
 let off=0,NV=60,anchorT=null,hoverI=null;const geo={L:8,step:0,N:0};
 
@@ -470,7 +473,7 @@ let bt=null,btKey='';
 function backtest(){const key=$('sym').value+exp+candles.length+candles[candles.length-1].t+JSON.stringify(FEAT);if(bt&&btKey===key)return bt;
  const X=mkCtx(candles),rec=[];
  for(let i=60;i<candles.length-1;i++){const sg=sigAt(candles,i,X);
-  rec.push({i,d:sg.dir,al:sg.align,w:[1,2,3].map(h=>{const q=candles[i+h];if(!q||q.c===q.o)return null;return(q.c>q.o)===(sg.dir==='b')?1:0})})}
+  rec.push({i,d:tdBuy(sg)?'b':'s',al:sg.align,w:[1,2,3].map(h=>{const q=candles[i+h];if(!q||q.c===q.o)return null;return(q.c>q.o)===tdBuy(sg)?1:0})})}
  btKey=key;bt=rec;return rec}
 function est(rec,al,h){let win=0,n=0;for(const w of[4,8,15,100]){win=0;n=0;rec.forEach(r=>{if(Math.abs(r.al-al)<=w&&r.w[h]!=null){n++;win+=r.w[h]}});if(n>=15)break}
  return{p:n?win/n:null,n}}
@@ -482,11 +485,11 @@ function hms(t){return new Date(t*1000).toLocaleTimeString([],{hour12:false})}
 function mmss(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 
 /* ---------- SIGNAL LOG: only signals the desk actually gave are ever judged win/loss ---------- */
-let sigLog=[];try{sigLog=JSON.parse(localStorage.getItem('xylosSigLog')||'[]')}catch(e){}
+const LOGKEY='xylosSigLog'+(INVERT?'Inv':'');let sigLog=[];try{sigLog=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catch(e){}
 function logSig(t,ui){const s=$('sym').value,per=exp*60;
  if(sigLog.some(e=>e.s===s&&e.per===per&&e.t===t))return;
  sigLog.push({s,per,t,d:ui.call?'b':'s',al:ui.al,vc:ui.vc});if(sigLog.length>300)sigLog.shift();
- try{localStorage.setItem('xylosSigLog',JSON.stringify(sigLog))}catch(e){}}
+ try{localStorage.setItem(LOGKEY,JSON.stringify(sigLog))}catch(e){}}
 /* result of one logged signal: 'p' = trade candle not closed yet, null = doji, 1 = win, 0 = loss */
 function sigRes(e){const q=candles.find(x=>x.t===e.t+e.per);if(!q)return'p';if(q.c===q.o)return null;return(q.c>q.o)===(e.d==='b')?1:0}
 function mySigs(){const s=$('sym').value,per=exp*60;return sigLog.filter(e=>e.s===s&&e.per===per).slice(-15).map(e=>Object.assign({},e,{o:sigRes(e)}))}
@@ -528,17 +531,17 @@ function empty(){pred=null;lvl=null;sigLock=null;setC('top','desk');setT('blab',
  setH('pills','');setH('gpa','');setH('gci','');setH('chk','');setC('vd','vd');setT('vdt','STANDBY');setT('vds','Waiting for live candles');
  ind=null;draw()}
 function buildUI(sg,e,hr,X,arr,n){
- const call=sg.dirS>0,verb=call?'BUY':'SELL',cf=confidence(sg,call,false,e,hr,X,arr,n);
+ const anCall=sg.dirS>0,call=INVERT?!anCall:anCall,verb=call?'BUY':'SELL',anVerb=anCall?'BUY':'SELL',cf=confidence(sg,anCall,false,e,hr,X,arr,n);
  const chip=x=>`<span class="${x.v>.05?'g':x.v<-.05?'r':''}">${x.name} ${x.v>.05?'▲':x.v<-.05?'▼':'•'}</span>`;
- return{call,verb,word:call?'BUY ▲':'SELL ▼',al:sg.align,
-  bchs:sg.tier+' · price action '+sg.paN+'/'+sg.paT+' · indicators '+sg.ciN+'/'+sg.ciT+(sg.tier==='WEAK'?' — low conviction':''),
+ return{call,anCall,verb,anVerb,word:call?'BUY ▲':'SELL ▼',al:sg.align,
+  bchs:sg.tier+' · price action '+sg.paN+'/'+sg.paT+' · indicators '+sg.ciN+'/'+sg.ciT+(sg.tier==='WEAK'?' — low conviction':'')+(INVERT?' · analysis read '+anVerb+', signal inverted':''),
   vc:cf.verdict,
   vdt:cf.verdict==='take'?'✔ TAKE THIS '+verb:cf.verdict==='caut'?'⚠ TAKE WITH CAUTION':'✖ SKIP THIS ONE',
-  vds:Math.round(cf.pct*100)+'% of checks passed'+(sg.noPA?' · price action has no edge here':'')+' · a filter, not a guarantee',
+  vds:Math.round(cf.pct*100)+'% of checks passed'+(INVERT?' · analysis read '+anVerb+', delivered '+verb:'')+(sg.noPA?' · price action has no edge here':'')+' · a filter, not a guarantee',
   chk:cf.C.map(x=>`<div class="ck ${x.ok===true?'y':x.ok===null?'m':'n'}"><i>${x.ok===true?'✓':x.ok===null?'~':'✗'}</i><span>${x.t}</span><em>${x.d}</em></div>`).join(''),
   gpa:sg.V.filter(x=>x.g==='pa').map(chip).join(''),
   gci:sg.V.filter(x=>x.g==='ci').map(chip).join(''),
-  hrPill:`<span class="${e.n<30?'y':''}">Past hit rate at this alignment: ${hr==null?'n/a':hr+'%'} (n=${e.n}${e.n<30?', small sample':''})</span>`,
+  hrPill:`<span class="${e.n<30?'y':''}">Past hit rate of this signal at this alignment: ${hr==null?'n/a':hr+'%'} (n=${e.n}${e.n<30?', small sample':''})</span>`,
   abarCol:call?'#10B981':'#EF4444'}}
 /* TIMING: ANALYZING until REV seconds before the candle closes. Then, only if the quality gate passes, the signal drops, is LOCKED and logged. */
 function analyze(){
@@ -599,7 +602,7 @@ function runLab(){if(labBusy||candles.length<80)return;labBusy=true;
  setTimeout(()=>{try{
   const C=candles.slice(),X=mkCtx(C),be=1/(1+((+$('pay').value||85)/100));
   const res=LABS.map(cf=>{const rows=[];
-   for(let i=60;i<C.length-1;i++){const q=C[i+1];if(q.c===q.o)continue;const sg=sigAt(C,i,X,cf.ft);rows.push({al:sg.align,w:(q.c>q.o)===(sg.dir==='b')?1:0})}
+   for(let i=60;i<C.length-1;i++){const q=C[i+1];if(q.c===q.o)continue;const sg=sigAt(C,i,X,cf.ft);rows.push({al:sg.align,w:(q.c>q.o)===tdBuy(sg)?1:0})}
    const N=rows.length,W=rows.reduce((a,r)=>a+r.w,0),te=rows.slice(Math.floor(N*.6)),tw=te.reduce((a,r)=>a+r.w,0),st=rows.filter(r=>r.al>=70),sw=st.reduce((a,r)=>a+r.w,0);
    return{n:cf.n,N,W,ci:wil(W,N),tn:te.length,tw,sn:st.length,sw}});
   const f=x=>x==null?'--':Math.round(x*100)+'%';
@@ -608,7 +611,7 @@ function runLab(){if(labBusy||candles.length<80)return;labBusy=true;
    return`<div class="lr"><span>${r.n}</span><span>${r.N}</span><span>${f(ci.p)} <em>(${f(ci.lo)}–${f(ci.hi)})</em></span><span>${r.tn?f(r.tw/r.tn):'--'}</span><span>${r.sn?f(r.sw/r.sn):'--'} <em>n=${r.sn}</em></span><span class="${cls}">${txt}</span></div>`}).join('');
   setH('labt','<div class="lr h"><span>RULE SET</span><span>SIGNALS</span><span>HIT RATE (95% RANGE)</span><span>NEWEST 40%</span><span>ALIGNMENT ≥70%</span><span>VERDICT AT YOUR PAYOUT</span></div>'+body);
   const base=res[0],sing=res.slice(1,5).filter(r=>r.ci.p!=null);
-  let msg='Break-even at your payout: '+Math.round(be*100)+'%.';
+  let msg=(INVERT?'Hit rates are for the signal as delivered (the opposite of the analysis read). ':'')+'Break-even at your payout: '+Math.round(be*100)+'%.';
   if(base.ci.p!=null&&sing.length){const best=sing.reduce((a,b)=>b.ci.p>a.ci.p?b:a),d=(best.ci.p-base.ci.p)*100,nz=(base.ci.hi-base.ci.lo)/2*100;
    msg+=' Best single add-on on this data: '+best.n.replace('+ ','')+' ('+(d>=0?'+':'')+d.toFixed(1)+' pts vs base). Normal noise at this sample size is about ±'+nz.toFixed(0)+' pts, so '+(Math.abs(d)<nz?'no add-on is clearly better than another; treat any ranking as a coin flip.':'this gap is larger than noise, but repeat the lab on other symbols and timeframes before trusting it.');
    if(!res.some(r=>r.ci.lo>be))msg+=' None of the rule sets clears break-even with confidence.'}
@@ -740,10 +743,12 @@ const INTENTS=[
   const sg=S.sg;if(!sg)return'The engine has not produced a reading yet.';
   const dir=sg.dirS>0?'BUY':'SELL',sup=sg.V.filter(x=>x.g==='pa'&&x.v*sg.dirS>.05).sort((a,b)=>b.w*Math.abs(b.v)-a.w*Math.abs(a.v)).slice(0,3),
    opp=sg.V.filter(x=>x.v*sg.dirS<-.05).sort((a,b)=>b.w*Math.abs(b.v)-a.w*Math.abs(a.v)).slice(0,2);
-  let h=(S.ui?'The locked call is '+B(S.ui.verb):'The current lean is '+B(dir)+' (not locked, no signal given)')+' with alignment at '+B(sg.align+'%')+'. ';
+  const dl=INVERT?(sg.dirS>0?'SELL':'BUY'):dir;
+  let h=(S.ui?'The locked signal is '+B(S.ui.verb):'The current analysis lean is '+B(dir)+(INVERT?', which would be delivered as '+B(dl):'')+' (not locked, no signal given)')+' with analysis alignment at '+B(sg.align+'%')+'. ';
+  if(INVERT)h+='The background analysis reads '+B(dir)+' and the desk delivers the opposite, '+B(dl)+'. ';
   h+='Price action scores '+Math.round(sg.Spa*100)+'/100 and indicators '+Math.round(sg.Sci*100)+'/100.';
-  if(sup.length)h+='<br>Strongest price-action reasons:'+LI(sup.map(x=>x.name));
-  if(opp.length)h+='Working against it:'+LI(opp.map(x=>x.name+(x.g==='ci'?' (indicator)':'')));
+  if(sup.length)h+='<br>Strongest price-action reasons behind the analysis read:'+LI(sup.map(x=>x.name));
+  if(opp.length)h+='Working against the analysis read:'+LI(opp.map(x=>x.name+(x.g==='ci'?' (indicator)':'')));
   if(sg.noPA)h+='<br>Price action has no real edge right now, so the lean comes from indicators alone. That is weak.';
   return h}},
  {k:'take',re:/should i|take (it|this)|enter|worth|good (trade|setup)|green light|trade it/,a:S=>{
@@ -775,7 +780,7 @@ const INTENTS=[
   return'Active: '+B(n[step]+' = $'+s[step].toFixed(2))+'. Ladder: '+s.map((v,i)=>n[i]+' $'+v.toFixed(2)).join(' &middot; ')+'. Total at risk if all three lose: '+B('$'+(s[0]+s[1]+s[2]).toFixed(2))+'. Session P&amp;L '+(pnl<0?'-':'')+'$'+Math.abs(pnl).toFixed(2)+'.'+(stop?' <b>Hard stop is active: step away.</b>':'')}},
  {k:'levels',re:/level|support|resistance|room|target|swing|where.*(go|stop)/,a:S=>{
   const sg=S.sg;if(!sg)return'No levels yet.';const p=sg.k.c,at=sg.atr,lv=sg.lv;
-  return'Resistance '+B(S.fmt(lv.res))+(lv.res?' ('+((lv.res-p)/at).toFixed(1)+' ATR away)':'')+'<br>Support '+B(S.fmt(lv.sup))+(lv.sup?' ('+((p-lv.sup)/at).toFixed(1)+' ATR away)':'')+'<br><span class="t">Less than 1 ATR of room in the trade direction fails the room check.</span>'}},
+  return'Resistance '+B(S.fmt(lv.res))+(lv.res?' ('+((lv.res-p)/at).toFixed(1)+' ATR away)':'')+'<br>Support '+B(S.fmt(lv.sup))+(lv.sup?' ('+((p-lv.sup)/at).toFixed(1)+' ATR away)':'')+'<br><span class="t">Less than 1 ATR of room in the analysis direction fails the room check.</span>'}},
  {k:'regime',re:/regime|trend|range|ranging|chop|adx|volatil|condition|market/,a:S=>{
   const sg=S.sg;if(!sg)return'No reading yet.';
   return'ADX is '+B(sg.ax.toFixed(1))+': '+(sg.ax>=25?'a strong trend':sg.ax>=20?'a developing trend':'a ranging or choppy market, where the desk is least reliable')+'. RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+(sg.rsi>=70?' (stretched high)':sg.rsi<=30?' (stretched low)':' (neutral zone)')+'.'}},
@@ -785,11 +790,11 @@ const INTENTS=[
  {k:'status',re:/status|happening|now|doing|current|summary|overview|update/,a:S=>{
   let h=B(S.sym)+' &middot; '+S.exp+' min. ';
   h+=S.ui?(S.entry?'EXECUTE NOW: ':'Locked: ')+B(S.ui.verb)+' ('+S.ui.al+'%, '+S.ui.vc+').':'No signal given; the desk is analysing.';
-  if(S.sg)h+=' Lean: '+(S.sg.dirS>0?'BUY':'SELL')+' at '+S.sg.align+'%. ADX '+S.sg.ax.toFixed(0)+'.';
+  if(S.sg)h+=' Analysis lean: '+(S.sg.dirS>0?'BUY':'SELL')+(INVERT?' (delivered as '+(S.sg.dirS>0?'SELL':'BUY')+')':'')+' at '+S.sg.align+'%. ADX '+S.sg.ax.toFixed(0)+'.';
   if(S.rate!=null)h+=' Hit rate on signals given: '+S.rate+'%.';return h}},
  {k:'ind',re:/rsi|macd|indicator|ema|momentum/,a:S=>{
   const sg=S.sg;if(!sg)return'No reading yet.';
-  return'Indicator side: '+Math.round(sg.Sci*100)+'/100, '+sg.ciN+' of '+sg.ciT+' agree with the call. RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+', ADX '+sg.ax.toFixed(0)+'. Indicators confirm but never choose the direction.'}},
+  return'Indicator side: '+Math.round(sg.Sci*100)+'/100, '+sg.ciN+' of '+sg.ciT+' agree with the analysis read. RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+', ADX '+sg.ax.toFixed(0)+'. Indicators confirm but never choose the direction.'}},
  {k:'help',re:/help|what can you|commands|hello|^hi\b|hey/,a:()=>'Ask me about the live setup. For example:'+LI(['Why this signal?','Should I take it?','What could go wrong?','What is the stake now?','How is recent performance?','Does the lab show an edge?'])+'I only read numbers already on this page. I cannot predict the next candle.'}
 ];
 function botReply(q){
