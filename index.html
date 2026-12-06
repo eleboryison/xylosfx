@@ -154,7 +154,7 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
   <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
  </section>
 </main>
-<p class="note">Decision support only. Candles refresh silently in the background every second from Deriv's public WebSocket (primary), public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, CryptoCompare, Gate, MEXC, Binance, whichever responds) and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. How to trade it: the countdown shows when the current candle closes. The BUY or SELL shown is the trade to place the moment that candle closes and the next one opens. It is provisional while the candle forms and final at the close. <b>Price action decides the direction</b>: candle momentum, candle patterns, market structure, liquidity sweeps, reactions at swing-high/swing-low key levels, price thrust and EMA21 pullbacks. <b>Indicators only confirm</b>: EMA trend and slope, MACD, ADX/DI and RSI. Signal alignment blends the two (65% price action, 35% confirmation) and is not a win probability. The performance bar replays the same rules on the closed candles loaded here: each box is the call made at one candle's close, judged on the following candle (a doji counts as no result). The Confidence Check is a filter, not a guarantee: it scores the call on candle quality, room to the next key level, trend, confirmation, trading conditions, how similar setups paid off, and a stress test that re-runs the vote with the price nudged up and down by a quarter of an ATR. No method predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
+<p class="note">Decision support only. Candles refresh silently in the background every second from Deriv's public WebSocket (primary), public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, CryptoCompare, Gate, MEXC, Binance, whichever responds) and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. How to trade it: the countdown shows when the current candle closes. The signal space reads ANALYZING... until 10 seconds before the close, then the BUY or SELL drops and is locked. Place that trade the moment the candle closes and the next one opens. It stays on screen for the first seconds of the new candle, then the desk goes back to ANALYZING... You get one signal per candle: every minute on 1 MIN, every 2 minutes on 2 MIN, every 5 minutes on 5 MIN. <b>Price action decides the direction</b>: candle momentum, candle patterns, market structure, liquidity sweeps, reactions at swing-high/swing-low key levels, price thrust and EMA21 pullbacks. <b>Indicators only confirm</b>: EMA trend and slope, MACD, ADX/DI and RSI. Signal alignment blends the two (65% price action, 35% confirmation) and is not a win probability. The performance bar replays the same rules on the closed candles loaded here (it judges each call from the finished candle, so it can differ slightly from the signal that dropped 10 seconds early): each box is the call made at one candle's close, judged on the following candle (a doji counts as no result). The Confidence Check is a filter, not a guarantee: it scores the call on candle quality, room to the next key level, trend, confirmation, trading conditions, how similar setups paid off, and a stress test that re-runs the vote with the price nudged up and down by a quarter of an ATR. No method predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
 
 <script>
 const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
@@ -199,7 +199,7 @@ async function getJSON(u){const r=await fetch(u);const tx=await r.text();let j=n
  if(!r.ok)throw new Error('HTTP '+r.status+(j&&(j.message||j.error)?' — '+(j.message||j.error):tx?' — '+tx.slice(0,90):''));return j}
 function tkr(s){return s.startsWith('BINANCE:')?'X:'+s.slice(8).replace('USDT','USD'):'C:'+s.slice(6).replace('_','')}
 function lock(msg){candles=[];forming=null;ind=null;price=null;pred=null;status(msg,'err');analyze()}
-function resetData(){loadId++;busy=false;candles=[];forming=null;ind=null;price=null;pred=null;off=0;anchorT=null;lastData=0;lastTick=0;liveSrc=null;analyze()}
+function resetData(){loadId++;busy=false;candles=[];forming=null;ind=null;price=null;pred=null;sigLock=null;off=0;anchorT=null;lastData=0;lastTick=0;liveSrc=null;analyze()}
 const PV={
  bybit:{n:'Bybit',u:(b,m)=>`https://api.bybit.com/v5/market/kline?category=spot&symbol=${b}USDT&interval=${m}&limit=1000`,p:j=>{if(j.retCode!==0)throw new Error(j.retMsg||'bad reply');return j.result.list.map(k=>[+k[0]/1000,k[1],k[2],k[3],k[4],k[5]])}},
  okx:{n:'OKX',u:(b,m)=>`https://www.okx.com/api/v5/market/candles?instId=${b}-USDT&bar=${m}m&limit=300`,p:j=>j.data.map(k=>[+k[0]/1000,k[1],k[2],k[3],k[4],k[5]])},
@@ -401,50 +401,71 @@ function confidence(sg,call,locked,e,hr,X,arr,n){
  const verdict=sg.noPA||pct<.5?'skip':pct>=.75&&C[0].ok!==false?'take':'caut';
  return{C,pct,verdict}}
 
-function empty(){pred=null;lvl=null;setC('top','desk');setT('blab','NEXT TRADE');setT('bdir','STANDBY');setT('bsub','Waiting for live candles');setT('bst','');setT('bch','--');setT('bchs','');$('abar').style.width='0%';
+const REV=10; /* seconds before the candle closes at which the signal drops */
+let sigLock=null;
+function empty(){pred=null;lvl=null;sigLock=null;setC('top','desk');setT('blab','NEXT TRADE');setT('bdir','STANDBY');setT('bsub','Waiting for live candles');setT('bst','');setT('bch','--');setT('bchs','');$('abar').style.width='0%';
  setH('pills','');setH('gpa','');setH('gci','');setH('chk','');setC('vd','vd');setT('vdt','STANDBY');setT('vds','Waiting for live candles');
  setH('pcells','');setT('pst','--');$('pbar').style.width='0%';setT('pm2','');ind=null;draw()}
-/* The BUY/SELL always means: the trade to place the moment the CURRENT candle closes and the next one opens.
-   - while a candle is forming: the vote runs on the forming candle as if it closed now (provisional, firms up toward the close)
-   - for a few seconds right after a new candle opens: EXECUTE NOW, using the vote from the candle that just closed */
+/* everything the signal panels show, frozen at the moment the signal drops */
+function buildUI(sg,e,hr,X,arr,n){
+ const call=sg.dirS>0,verb=call?'BUY':'SELL',cf=confidence(sg,call,false,e,hr,X,arr,n);
+ const chip=x=>`<span class="${x.v>.05?'g':x.v<-.05?'r':''}">${x.name} ${x.v>.05?'▲':x.v<-.05?'▼':'•'}</span>`;
+ return{call,verb,word:call?'BUY ▲':'SELL ▼',al:sg.align,
+  bchs:sg.tier+' · price action '+sg.paN+'/'+sg.paT+' · indicators '+sg.ciN+'/'+sg.ciT+(sg.tier==='WEAK'?' — low conviction':''),
+  vc:cf.verdict,
+  vdt:cf.verdict==='take'?'✔ TAKE THIS '+verb:cf.verdict==='caut'?'⚠ TAKE WITH CAUTION':'✖ SKIP THIS ONE',
+  vds:Math.round(cf.pct*100)+'% of checks passed'+(sg.noPA?' · price action has no edge here':'')+' · a filter, not a guarantee',
+  chk:cf.C.map(x=>`<div class="ck ${x.ok===true?'y':x.ok===null?'m':'n'}"><i>${x.ok===true?'✓':x.ok===null?'~':'✗'}</i><span>${x.t}</span><em>${x.d}</em></div>`).join(''),
+  gpa:sg.V.filter(x=>x.g==='pa').map(chip).join(''),
+  gci:sg.V.filter(x=>x.g==='ci').map(chip).join(''),
+  hrPill:`<span class="${e.n<30?'y':''}">Past hit rate at this alignment: ${hr==null?'n/a':hr+'%'} (n=${e.n}${e.n<30?', small sample':''})</span>`,
+  abarCol:call?'#10B981':'#EF4444'}}
+/* TIMING: the desk reads ANALYZING... until REV seconds before the current candle closes. Then the signal drops and is LOCKED:
+   the BUY/SELL shown is the trade to place the moment that candle closes and the next one opens. It stays on screen through the
+   first seconds of the new candle (EXECUTE NOW), then the desk goes back to ANALYZING... for the next candle. */
 function analyze(){
  if(candles.length<80)return empty();
- const per=exp*60,nowS=Date.now()/1000,W=Math.min(10,per*0.2),lastC=candles[candles.length-1];
- const arr=forming?candles.concat([forming]):candles,age=forming?nowS-forming.t:999,entry=!!forming&&age>=0&&age<W;
+ const per=exp*60,nowS=Date.now()/1000,W=Math.min(10,per*0.2);
+ const arr=forming?candles.concat([forming]):candles;
  const X=mkCtx(arr);X.arr=arr;ind=X;
- const n=(entry||!forming)?candles.length-1:arr.length-1,sg=sigAt(arr,n,X),rec=backtest(),locked=entry||!forming;
- const call=sg.dirS>0,word=call?'BUY ▲':'SELL ▼',verb=call?'BUY':'SELL',open=forming?forming.t+per:lastC.t+per,left=Math.max(0,Math.ceil(open-nowS)),al=sg.align;
- const e=est(rec,al,0),hr=e.p==null?null:Math.round(e.p*100);
- pred={entry,call,al};lvl=sg.lv;
- setC('top','desk '+(call?'call':'put')+(entry?' now':''));
- setT('bdir',word);
- if(entry){setT('blab','EXECUTE NOW — THE NEW CANDLE HAS JUST OPENED');
-  setT('bsub','Place the '+verb+' trade now · candle opened '+hms(forming.t)+' · '+exp+' min expiry');
-  setT('bst','LOCKED — decided from the candle that just closed')}
- else{setT('blab','NEXT TRADE — EXECUTE WHEN THIS CANDLE CLOSES');
-  setT('bsub',forming?'Place the '+verb+' trade at '+hms(open)+', the moment the next candle opens · '+exp+' min expiry':'Waiting for the next candle to open…');
-  setT('bst',!forming?'':left<=5?'FINAL — place the trade as the countdown reaches 00:00':left<=15?'FIRMING UP — nearly final':'PROVISIONAL — can still change before the close')}
- setT('bch',al+'%');$('abar').style.width=al+'%';$('abar').style.background=call?'#10B981':'#EF4444';
- setT('bchs',sg.tier+' · price action '+sg.paN+'/'+sg.paT+' · indicators '+sg.ciN+'/'+sg.ciT+(sg.tier==='WEAK'?' — low conviction':''));
-
- /* confidence check */
- const cf=confidence(sg,call,locked,e,hr,X,arr,n);
- setC('vd','vd '+cf.verdict);
- setT('vdt',cf.verdict==='take'?'✔ TAKE THIS '+verb:cf.verdict==='caut'?'⚠ TAKE WITH CAUTION':'✖ SKIP THIS ONE');
- setT('vds',Math.round(cf.pct*100)+'% of checks passed'+(sg.noPA?' · price action has no edge here':'')+' · a filter, not a guarantee');
- setH('chk',cf.C.map(x=>`<div class="ck ${x.ok===true?'y':x.ok===null?'m':'n'}"><i>${x.ok===true?'✓':x.ok===null?'~':'✗'}</i><span>${x.t}</span><em>${x.d}</em></div>`).join(''));
-
- const h=X.m.h,fmt=v=>v.toFixed(v>100?2:5),cl=sg.k.c,atr=sg.atr,lv=sg.lv;
+ const n=arr.length-1,sg=sigAt(arr,n,X),rec=backtest();
+ const left=forming?Math.max(0,Math.ceil(forming.t+per-nowS)):null,age=forming?nowS-forming.t:999,fmt=v=>v.toFixed(v>100?2:5);
+ lvl=sg.lv;
+ if(forming&&left<=REV&&(!sigLock||sigLock.t!==forming.t)){
+  const e=est(rec,sg.align,0),hr=e.p==null?null:Math.round(e.p*100);
+  sigLock={t:forming.t,ui:buildUI(sg,e,hr,X,arr,n)}}
+ let mode='an',ui=null;
+ if(forming&&sigLock&&sigLock.t===forming.t){mode='pre';ui=sigLock.ui}
+ else if(forming&&sigLock&&sigLock.t+per===forming.t&&age>=0&&age<W){mode='now';ui=sigLock.ui}
+ pred=ui?{entry:mode==='now',call:ui.call,al:ui.al}:null;
+ if(!ui){
+  setC('top','desk');setT('blab','NEXT TRADE');setT('bdir','ANALYZING...');
+  setT('bsub',forming?'Reading price action, key levels and confirmation…':'Waiting for the next candle to open…');
+  setT('bst',forming?(left>REV?'Signal drops '+REV+' seconds before the close · in '+(left-REV)+'s':'Signal dropping now…'):'');
+  setT('bch','--');$('abar').style.width='0%';setT('bchs','');
+  setC('vd','vd');setT('vdt','ANALYZING...');setT('vds','The confidence check runs when the signal drops');
+  setH('chk','');setH('gpa','');setH('gci','')}
+ else{
+  const verb=ui.verb;
+  setC('top','desk '+(ui.call?'call':'put')+(mode==='now'?' now':''));
+  setT('bdir',ui.word);
+  if(mode==='now'){setT('blab','EXECUTE NOW — THE NEW CANDLE HAS JUST OPENED');
+   setT('bsub','Place the '+verb+' trade now · candle opened '+hms(forming.t)+' · '+exp+' min expiry');
+   setT('bst','LOCKED — signal was delivered '+REV+' seconds before the close')}
+  else{setT('blab','SIGNAL — EXECUTE WHEN THIS CANDLE CLOSES');
+   setT('bsub','Place the '+verb+' trade at '+hms(forming.t+per)+', the moment the next candle opens · '+exp+' min expiry');
+   setT('bst','LOCKED — closes in '+left+'s')}
+  setT('bch',ui.al+'%');$('abar').style.width=ui.al+'%';$('abar').style.background=ui.abarCol;setT('bchs',ui.bchs);
+  setC('vd','vd '+ui.vc);setT('vdt',ui.vdt);setT('vds',ui.vds);
+  setH('chk',ui.chk);setH('gpa',ui.gpa);setH('gci',ui.gci)}
+ const h=X.m.h,cl=sg.k.c,atr=sg.atr,lv=sg.lv;
  setH('pills',
   `<span class="${sg.chop?'y':'g'}">ADX ${sg.ax.toFixed(1)}${sg.chop?' · ranging, lower reliability':''}</span>`+
   `<span>RSI ${sg.rsi==null?'--':sg.rsi.toFixed(0)}</span>`+
   `<span class="${h[n]>h[n-1]?'g':'r'}">MACD hist ${h[n].toFixed(4)} ${h[n]>h[n-1]?'rising':'falling'}</span>`+
   `<span class="r">Resistance ${lv.res==null?'--':fmt(lv.res)+' · '+((lv.res-cl)/atr).toFixed(1)+' ATR'}</span>`+
   `<span class="g">Support ${lv.sup==null?'--':fmt(lv.sup)+' · '+((cl-lv.sup)/atr).toFixed(1)+' ATR'}</span>`+
-  `<span class="${e.n<30?'y':''}">Past hit rate at this alignment: ${hr==null?'n/a':hr+'%'} (n=${e.n}${e.n<30?', small sample':''})</span>`);
- const chip=x=>`<span class="${x.v>.05?'g':x.v<-.05?'r':''}">${x.name} ${x.v>.05?'▲':x.v<-.05?'▼':'•'}</span>`;
- setH('gpa',sg.V.filter(x=>x.g==='pa').map(chip).join(''));
- setH('gci',sg.V.filter(x=>x.g==='ci').map(chip).join(''));
+  (ui?ui.hrPill:''));
  perf(rec);
  draw()}
 
@@ -493,7 +514,8 @@ function tick(){const n=new Date();
  setT('clk','UTC '+n.toISOString().slice(11,19)+' · Local '+n.toLocaleTimeString());
  if(!candles.length){setT('cd','--:--');setT('cdn','Waiting for live candles');return}
  const per=exp*60,ns=Math.floor(n/1000),an=forming?forming.t:candles[candles.length-1].t+per,rem=per-((((ns-an)%per)+per)%per);
- setT('cd',mmss(rem));setT('cdn',exp+' MIN candle · closes at '+hms(ns+rem))}
+ setT('cd',mmss(rem));setT('cdn',exp+' MIN candle · closes at '+hms(ns+rem));
+ if(forming&&(!sigLock||sigLock.t!==forming.t)&&forming.t+per-Date.now()/1000<=REV)analyze()}
 
 /* ---------- risk desk ---------- */
 function stakes(){const bal=+$('bal').value||0,r=(+$('pay').value||0)/100,s1=bal*(+$('pct').value||0)/100;
