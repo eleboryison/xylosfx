@@ -65,7 +65,7 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
    <label class="t"><input type="checkbox" id="auto" checked> Auto-scan every 1 min</label>
   </div>
   <canvas id="cv"></canvas>
-  <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
+  <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div><div id="dbg" style="font-size:11px;color:var(--mu);margin-top:6px;word-break:break-word"></div>
  </section>
 
  <section class="p">
@@ -93,7 +93,7 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
   <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
  </section>
 </main>
-<p class="note">Indicator-based decision support only. It reads real candles from Binance (crypto) and Polygon.io (forex and gold) and never invents prices; when data is missing the signal stays on STANDBY. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
+<p class="note">Indicator-based decision support only. It reads real candles from public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, Binance, whichever responds) and Polygon.io (forex and gold) and never invents prices; when data is missing the signal stays on STANDBY. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
 
 <script>
 const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
@@ -121,24 +121,35 @@ function fractals(c){const f=[];for(let i=2;i<c.length-2;i++){
 
 /* ---------- data (Polygon.io aggregates) ---------- */
 function status(t,c){const s=$('st');s.textContent=t;s.className='pill '+c}
-async function getJSON(u){const r=await fetch(u);const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(e){}
+async function getJSON(u,sg){const r=await fetch(u,{signal:sg});const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(e){}
  if(!r.ok)throw new Error('HTTP '+r.status+(j&&(j.message||j.error)?' — '+(j.message||j.error):tx?' — '+tx.slice(0,90):''));return j}
 function tkr(s){return s.startsWith('BINANCE:')?'X:'+s.slice(8).replace('USDT','USD'):'C:'+s.slice(6).replace('_','')}
 function lock(msg){candles=[];forming=null;ind=null;price=null;status(msg,'err');analyze()}
-let bh='https://api.binance.com';
-async function binance(sym){const sy=sym.slice(8),iv=exp===5?'5m':'1m',lim=exp===2?700:300;let err;
- for(const h of ['https://api.binance.com','https://data-api.binance.vision']){try{
-  const j=await getJSON(`${h}/api/v3/klines?symbol=${sy}&interval=${iv}&limit=${lim}`);bh=h;
-  let c=j.map(k=>({t:Math.floor(k[0]/1000),o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
-  if(exp===2){const g={};c.forEach(x=>{const k=Math.floor(x.t/120)*120,q=g[k];if(!q)g[k]={t:k,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v};else{q.h=Math.max(q.h,x.h);q.l=Math.min(q.l,x.l);q.c=x.c;q.v+=x.v}});c=Object.values(g).sort((a,b)=>a.t-b.t);c.shift()}
-  return c}catch(e){err=e}}
- throw err}
+const PV={
+ bybit:{n:'Bybit',u:(b,m)=>`https://api.bybit.com/v5/market/kline?category=spot&symbol=${b}USDT&interval=${m}&limit=1000`,p:j=>{if(j.retCode!==0)throw new Error(j.retMsg||'bad reply');return j.result.list.map(k=>[+k[0]/1000,k[1],k[2],k[3],k[4],k[5]])}},
+ okx:{n:'OKX',u:(b,m)=>`https://www.okx.com/api/v5/market/candles?instId=${b}-USDT&bar=${m}m&limit=300`,p:j=>j.data.map(k=>[+k[0]/1000,k[1],k[2],k[3],k[4],k[5]])},
+ kucoin:{n:'KuCoin',u:(b,m)=>`https://api.kucoin.com/api/v1/market/candles?type=${m}min&symbol=${b}-USDT`,p:j=>j.data.map(k=>[+k[0],k[1],k[3],k[4],k[2],k[5]])},
+ kraken:{n:'Kraken',u:(b,m)=>`https://api.kraken.com/0/public/OHLC?pair=${b==='BTC'?'XBT':b}USD&interval=${m}`,p:j=>{if(j.error&&j.error.length)throw new Error(j.error[0]);const key=Object.keys(j.result).find(x=>x!=='last');return j.result[key].map(k=>[+k[0],k[1],k[2],k[3],k[4],k[6]])}},
+ coinbase:{n:'Coinbase',u:(b,m)=>`https://api.exchange.coinbase.com/products/${b}-USD/candles?granularity=${m*60}`,p:j=>j.map(k=>[+k[0],k[3],k[2],k[1],k[4],k[5]])},
+ binance:{n:'Binance',u:(b,m)=>`https://api.binance.com/api/v3/klines?symbol=${b}USDT&interval=${m}m&limit=1000`,p:j=>j.map(k=>[+k[0]/1000,k[1],k[2],k[3],k[4],k[5]])}
+};
+let src=null,errs=[];
+async function ft(u){const c=new AbortController(),id=setTimeout(()=>c.abort(),7000);try{return await getJSON(u,c.signal)}finally{clearTimeout(id)}}
+async function pull(k){const b=$('sym').value.slice(8).replace('USDT',''),m=exp===5?5:1,j=await ft(PV[k].u(b,m));
+ let a=PV[k].p(j).sort((x,y)=>x[0]-y[0]).map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]||0}));
+ if(!a.length||!(a[a.length-1].c>0))throw new Error('empty reply');
+ if(exp===2){const g={};a.forEach(x=>{const t=Math.floor(x.t/120)*120,q=g[t];if(!q)g[t]={t,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v};else{q.h=Math.max(q.h,x.h);q.l=Math.min(q.l,x.l);q.c=x.c;q.v+=x.v}});a=Object.values(g).sort((x,y)=>x.t-y.t);a.shift()}
+ return{all:a,k}}
+async function getCrypto(sticky){
+ if(src){try{return await pull(src)}catch(e){if(sticky)throw e;src=null}}
+ errs=[];const r=await Promise.any(Object.keys(PV).map(k=>pull(k).catch(e=>{errs.push(PV[k].n+': '+(e.name==='AbortError'?'timeout':e.message));throw e})));
+ src=r.k;return r}
 async function load(){
- if(busy)return;busy=true;$('scan').disabled=true;status('SYNCING LIVE CANDLES…','wait');
- const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),now=Date.now(),nowS=now/1000,per=exp*60;let delayed=false;
+ if(busy)return;busy=true;$('scan').disabled=true;$('dbg').textContent='';status('SYNCING LIVE CANDLES…','wait');
+ const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),now=Date.now(),nowS=now/1000,per=exp*60;let delayed=false,srcN='Polygon';
  try{
   let all;
-  if(crypto)all=await binance(sym);
+  if(crypto){const r=await getCrypto();all=r.all;srcN=PV[r.k].n}
   else{
    const j=await getJSON(`${API}/v2/aggs/ticker/${encodeURIComponent(tkr(sym))}/range/${exp}/minute/${now-6*864e5}/${now}?adjusted=true&sort=desc&limit=300&apiKey=${KEY}`);
    const rs=(j&&j.results)||[];delayed=j&&j.status==='DELAYED';
@@ -150,14 +161,15 @@ async function load(){
   const f=all[all.length-1];forming=f.t+per>nowS?f:null;
   if(candles.length<80){lock('NOT ENOUGH CLOSED CANDLES ('+candles.length+') — SIGNAL LOCKED');return}
   price=forming?forming.c:candles[candles.length-1].c;
-  status((delayed?'DELAYED DATA (~15 min) · ':'LIVE · ')+sym.split(':')[1]+' · '+candles.length+' closed + forming · '+new Date().toLocaleTimeString(),delayed?'wait':'ok');analyze();
- }catch(e){lock('API ERROR: '+e.message+' — SIGNAL LOCKED')}
+  status((delayed?'DELAYED DATA (~15 min) · ':'LIVE · ')+sym.split(':')[1]+' · '+srcN+' · '+candles.length+' closed + forming · '+new Date().toLocaleTimeString(),delayed?'wait':'ok');analyze();
+ }catch(e){
+  if(typeof AggregateError!=='undefined'&&e instanceof AggregateError){$('dbg').textContent='Feed errors → '+errs.join(' | ');lock('ALL LIVE CRYPTO FEEDS UNREACHABLE — turn off ad-blocker/VPN/private DNS or switch network, then press SCAN')}
+  else lock('API ERROR: '+e.message+' — SIGNAL LOCKED')}
  finally{busy=false;$('scan').disabled=false}}
-/* live price movement between scans (crypto): updates the forming candle every 3s */
-async function liveTick(){const sym=$('sym').value;if(busy||!forming||!ind||!sym.startsWith('BINANCE:'))return;
+/* live price movement between scans (crypto): refreshes the forming candle every 5s */
+async function liveTick(){const sym=$('sym').value;if(busy||!forming||!ind||!src||!sym.startsWith('BINANCE:'))return;
  if(Date.now()/1000>=forming.t+exp*60){load();return}
- try{const j=await getJSON(bh+'/api/v3/ticker/price?symbol='+sym.slice(8)),p=+j.price;
-  if(p>0){forming.c=p;forming.h=Math.max(forming.h,p);forming.l=Math.min(forming.l,p);price=p;draw()}}catch(e){}}
+ try{const r=await getCrypto(true),f=r.all[r.all.length-1];if(f&&f.t===forming.t){forming=f;price=f.c;draw()}}catch(e){}}
 
 /* ---------- engine ---------- */
 function score(dir,c,e9,e21,e50,m,A,fr){const n=c.length-1,k=c[n],p=c[n-1],s=dir==='b'?1:-1,g={};
@@ -201,7 +213,7 @@ function setG(v,c){const g=$('gauge');g.style.setProperty('--v',v);g.style.setPr
 function draw(){
  const cv=$('cv'),d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*d;cv.height=H*d;
  const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
- if(!ind){x.fillStyle='#8A93A6';x.font='14px Segoe UI';x.textAlign='center';x.fillText('No live candles loaded — press SCAN & SYNC CANDLES',W/2,H/2);return}
+ if(!ind){x.fillStyle='#8A93A6';x.font='13px Segoe UI';x.textAlign='center';x.fillText('No live candles loaded',W/2,H/2-8);x.fillText('Press SCAN & SYNC CANDLES',W/2,H/2+12);return}
  const N=50,nc=forming?N-1:N,s=candles.length-nc,cs=candles.slice(-nc);if(forming)cs.push(forming);
  const ser=[ind.e50,ind.e21,ind.e9].map(a=>a.slice(-nc));
  let hi=Math.max(...cs.map(q=>q.h),...ser.flat()),lo=Math.min(...cs.map(q=>q.l),...ser.flat());
@@ -248,5 +260,5 @@ $('auto').onchange=e=>{clearInterval(tm);if(e.target.checked){tm=setInterval(loa
 $('win').onclick=()=>result(true);$('loss').onclick=()=>result(false);
 $('reset').onclick=()=>{stop=false;pnl=0;wc=0;lc=0;step=0;renderRisk()};
 window.addEventListener('resize',draw);
-setInterval(tick,250);tick();renderRisk();draw();tm=setInterval(load,60000);setInterval(liveTick,3000);load();
+setInterval(tick,250);tick();renderRisk();draw();tm=setInterval(load,60000);setInterval(liveTick,5000);load();
 </script></body></html>
