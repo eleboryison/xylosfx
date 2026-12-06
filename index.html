@@ -62,7 +62,7 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
    </select>
    <div class="seg" id="exp"><button data-m="1" class="on">1 MIN</button><button data-m="2">2 MIN</button><button data-m="5">5 MIN</button></div>
    <button class="btn" id="scan">SCAN &amp; SYNC CANDLES</button>
-   <label class="t"><input type="checkbox" id="auto" checked> Auto-refresh 15s</label>
+   <label class="t"><input type="checkbox" id="auto" checked> Auto-scan every 1 min</label>
   </div>
   <canvas id="cv"></canvas>
   <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
@@ -93,7 +93,7 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
   <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
  </section>
 </main>
-<p class="note">Indicator-based decision support only. It reads real candles from Polygon.io and never invents prices; when data is missing the signal stays on STANDBY. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
+<p class="note">Indicator-based decision support only. It reads real candles from Binance (crypto) and Polygon.io (forex and gold) and never invents prices; when data is missing the signal stays on STANDBY. No indicator set predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
 
 <script>
 const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
@@ -125,15 +125,26 @@ async function getJSON(u){const r=await fetch(u);const tx=await r.text();let j=n
  if(!r.ok)throw new Error('HTTP '+r.status+(j&&(j.message||j.error)?' — '+(j.message||j.error):tx?' — '+tx.slice(0,90):''));return j}
 function tkr(s){return s.startsWith('BINANCE:')?'X:'+s.slice(8).replace('USDT','USD'):'C:'+s.slice(6).replace('_','')}
 function lock(msg){candles=[];forming=null;ind=null;price=null;status(msg,'err');analyze()}
+let bh='https://api.binance.com';
+async function binance(sym){const sy=sym.slice(8),iv=exp===5?'5m':'1m',lim=exp===2?700:300;let err;
+ for(const h of ['https://api.binance.com','https://data-api.binance.vision']){try{
+  const j=await getJSON(`${h}/api/v3/klines?symbol=${sy}&interval=${iv}&limit=${lim}`);bh=h;
+  let c=j.map(k=>({t:Math.floor(k[0]/1000),o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
+  if(exp===2){const g={};c.forEach(x=>{const k=Math.floor(x.t/120)*120,q=g[k];if(!q)g[k]={t:k,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v};else{q.h=Math.max(q.h,x.h);q.l=Math.min(q.l,x.l);q.c=x.c;q.v+=x.v}});c=Object.values(g).sort((a,b)=>a.t-b.t);c.shift()}
+  return c}catch(e){err=e}}
+ throw err}
 async function load(){
- if(busy)return;busy=true;$('scan').disabled=true;status('SYNCING POLYGON…','wait');
- const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),now=Date.now(),nowS=now/1000,per=exp*60;
+ if(busy)return;busy=true;$('scan').disabled=true;status('SYNCING LIVE CANDLES…','wait');
+ const sym=$('sym').value,crypto=sym.startsWith('BINANCE:'),now=Date.now(),nowS=now/1000,per=exp*60;let delayed=false;
  try{
-  const j=await getJSON(`${API}/v2/aggs/ticker/${encodeURIComponent(tkr(sym))}/range/${exp}/minute/${now-6*864e5}/${now}?adjusted=true&sort=desc&limit=300&apiKey=${KEY}`);
-  const rs=(j&&j.results)||[];
-  if(!rs.length){lock(crypto?'NO CANDLE DATA RETURNED — SIGNAL LOCKED':'MARKET CLOSED / NO CANDLE FEED — SWITCH TO 24/7 CRYPTO');return}
-  const all=rs.reverse().map(x=>({t:Math.floor(x.t/1000),o:x.o,h:x.h,l:x.l,c:x.c,v:x.v||0}));
-  const delayed=j.status==='DELAYED',age=nowS-all[all.length-1].t;
+  let all;
+  if(crypto)all=await binance(sym);
+  else{
+   const j=await getJSON(`${API}/v2/aggs/ticker/${encodeURIComponent(tkr(sym))}/range/${exp}/minute/${now-6*864e5}/${now}?adjusted=true&sort=desc&limit=300&apiKey=${KEY}`);
+   const rs=(j&&j.results)||[];delayed=j&&j.status==='DELAYED';
+   if(!rs.length){lock('MARKET CLOSED / NO CANDLE FEED — SWITCH TO 24/7 CRYPTO');return}
+   all=rs.reverse().map(x=>({t:Math.floor(x.t/1000),o:x.o,h:x.h,l:x.l,c:x.c,v:x.v||0}))}
+  const age=nowS-all[all.length-1].t;
   if(age>per*3+60+(delayed?1200:0)){lock((crypto?'NO LIVE CANDLES':'MARKET CLOSED / NO LIVE CANDLE FEED — SWITCH TO 24/7 CRYPTO')+' (last bar '+Math.round(age/60)+' min old)');return}
   candles=all.filter(x=>x.t+per<=nowS);
   const f=all[all.length-1];forming=f.t+per>nowS?f:null;
@@ -142,6 +153,11 @@ async function load(){
   status((delayed?'DELAYED DATA (~15 min) · ':'LIVE · ')+sym.split(':')[1]+' · '+candles.length+' closed + forming · '+new Date().toLocaleTimeString(),delayed?'wait':'ok');analyze();
  }catch(e){lock('API ERROR: '+e.message+' — SIGNAL LOCKED')}
  finally{busy=false;$('scan').disabled=false}}
+/* live price movement between scans (crypto): updates the forming candle every 3s */
+async function liveTick(){const sym=$('sym').value;if(busy||!forming||!ind||!sym.startsWith('BINANCE:'))return;
+ if(Date.now()/1000>=forming.t+exp*60){load();return}
+ try{const j=await getJSON(bh+'/api/v3/ticker/price?symbol='+sym.slice(8)),p=+j.price;
+  if(p>0){forming.c=p;forming.h=Math.max(forming.h,p);forming.l=Math.min(forming.l,p);price=p;draw()}}catch(e){}}
 
 /* ---------- engine ---------- */
 function score(dir,c,e9,e21,e50,m,A,fr){const n=c.length-1,k=c[n],p=c[n-1],s=dir==='b'?1:-1,g={};
@@ -227,10 +243,10 @@ function result(w){const s=stakes(),r=(+$('pay').value||0)/100;
 /* ---------- wiring ---------- */
 $('exp').onclick=e=>{const b=e.target.closest('button');if(!b)return;exp=+b.dataset.m;[...$('exp').children].forEach(x=>x.classList.toggle('on',x===b));load()};
 $('scan').onclick=load;$('sym').onchange=load;
-$('auto').onchange=e=>{clearInterval(tm);if(e.target.checked){tm=setInterval(load,15000);load()}};
+$('auto').onchange=e=>{clearInterval(tm);if(e.target.checked){tm=setInterval(load,60000);load()}};
 ['bal','pct','pay'].forEach(i=>$(i).oninput=renderRisk);
 $('win').onclick=()=>result(true);$('loss').onclick=()=>result(false);
 $('reset').onclick=()=>{stop=false;pnl=0;wc=0;lc=0;step=0;renderRisk()};
 window.addEventListener('resize',draw);
-setInterval(tick,250);tick();renderRisk();draw();tm=setInterval(load,15000);load();
+setInterval(tick,250);tick();renderRisk();draw();tm=setInterval(load,60000);setInterval(liveTick,3000);load();
 </script></body></html>
