@@ -195,7 +195,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  </div>
 
  <details class="note"><summary>How this desk works, and its limits</summary>
-  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. <b>One decision per candle, taken 10 seconds before the close.</b> Direction comes from a vote: every price-action factor and every indicator (EMA trend and slope, MACD, ADX/DI, RSI) votes BUY, SELL or abstains, and the side with more weighted votes wins (it needs at least 55% of the votes cast, otherwise the vote is too close and there is no trade). Candle-colour votes only count when the rest of price action does not point the other way, so a red candle alone never forces a SELL. Two filters can still veto the vote: no trade in a choppy market (ADX below 20 or EMAs tangled), and no sell at support or buy at resistance. If any rule fails, no trade is given and the AI analyst explains which rule failed. Only given signals are counted in Signal performance. Alignment is not a win probability. The Strategy Lab replays the rules on every loaded candle as a rules test, using each candle's final shape as a stand-in for its 10-second mark. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
+  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. <b>One decision per candle, taken 10 seconds before the close.</b> Direction comes from a vote: every price-action factor and every indicator (EMA trend and slope, MACD, ADX/DI, RSI) votes BUY, SELL or abstains, and the side with more weighted votes wins (whatever the margin; only an exact tie gives no direction). Candle-colour votes only count when the rest of price action does not point the other way, so a red candle alone never forces a SELL. Two filters can still veto the vote: no trade in a choppy market (ADX below 20 or EMAs tangled), and no sell at support or buy at resistance. If any rule fails, no trade is given and the AI analyst explains which rule failed. Only given signals are counted in Signal performance. Alignment is not a win probability. The Strategy Lab replays the rules on every loaded candle as a rules test, using each candle's final shape as a stand-in for its 10-second mark. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
  </details>
 </div>
 
@@ -388,7 +388,7 @@ function levelsAt(c,n,fr,cl){let res=null,sup=null;
   if(f.t==='s'){const v=c[f.i].h;if(v>cl&&(res==null||v<res))res=v}
   else{const v=c[f.i].l;if(v<cl&&(sup==null||v>sup))sup=v}}
  return{res,sup}}
-const FEAT={choch:true,bos:true,fvg:true,ob:true},MINSHARE=.55; /* winner needs this share of the weighted votes cast */
+const FEAT={choch:true,bos:true,fvg:true,ob:true}; /* the side with more weighted votes always wins the direction, whatever the margin */
 const swings=(c,n,fr,t,max)=>fr.filter(f=>f.t===t&&f.i<=n-2&&n-f.i<=max);
 function bosV(c,n,fr,atr){
  const FH=swings(c,n,fr,'s',90),FL=swings(c,n,fr,'b',90);if(!FH.length||!FL.length)return 0;
@@ -467,14 +467,14 @@ function sigAt(c,n,X,ft=FEAT){
  V.forEach(x=>{x.skip=!!(x.col&&reversal)});
  const used=V.filter(x=>!x.skip),PA=used.filter(x=>x.g==='pa'),CI=used.filter(x=>x.g==='ci');
  let bW=0,sW=0,bN=0,sN=0;used.forEach(x=>{if(x.v>.05){bW+=x.w;bN++}else if(x.v<-.05){sW+=x.w;sN++}});
- const cast=bW+sW,dirS=bW>sW?1:sW>bW?-1:0,share=cast?Math.max(bW,sW)/cast:0,decisive=dirS!==0&&share>=MINSHARE;
+ const cast=bW+sW,dirS=bW>sW?1:sW>bW?-1:0,share=cast?Math.max(bW,sW)/cast:0,decisive=dirS!==0;
  const Spa=scr(PA),Sci=scr(CI),align=Math.round(share*100),sgn=dirS||1,agr=a=>a.filter(x=>x.v*sgn>.05).length;
  return{dir:dirS>0?'b':dirS<0?'s':null,dirS,decisive,share,bW,sW,bN,sN,reversal,cdir,Spa2,Spa,Sci,noPA:false,align,agree:agr(PA)+agr(CI),total:used.length,V,paSh:align,paN:agr(PA),paT:PA.length,ciN:agr(CI),ciT:CI.length,
   ax:A?A.adx:0,chop:!A||A.adx<20,rsi:r,tier:align>=70?'STRONG':align>=55?'GOOD':'WEAK',k,atr,lv:levelsAt(c,n,fr,cl)}}
 
 /* ---------- THE RULE SET ----------
    DIRECTION = the side with more weighted votes. Every price-action factor and every indicator (EMA trend and slope, MACD, ADX/DI, RSI) votes BUY, SELL or abstains.
-   The winner needs at least MINSHARE of the votes cast, otherwise the vote is too close and there is no trade.
+   The side with more votes wins the direction whatever the margin; only an exact tie gives no direction.
    Candle-colour votes are ignored when the rest of price action points the other way, so colour alone never forces a direction.
    Two filters can still veto the vote: a CHOPPY market (no trade), and price sitting on support (no sell) or resistance (no buy).
    Each check carries a plain-English `bad` sentence that the AI analyst quotes when it skips a trade. */
@@ -484,7 +484,7 @@ function ruleAt(c,n,X,sg){
   cast=sg.bW+sg.sW,pc=w=>cast?Math.round(w/cast*100):0,out={k,atr,lv,dir,sg,checks:[],pass:false,n:0},sell=dir==='s',side=sell?'SELL':'BUY';
  /* 1. the vote */
  out.checks.push({ok:sg.decisive,t:'Majority vote',d:'BUY '+pc(sg.bW)+'% ('+sg.bN+') · SELL '+pc(sg.sW)+'% ('+sg.sN+')',
-  bad:!dir?'the vote is tied or nobody voted ('+sg.bN+' BUY vs '+sg.sN+' SELL), so there is no direction':'the vote is too close: '+side+' has only '+Math.round(sg.share*100)+'% of the weighted vote ('+(sell?sg.sN+' v '+sg.bN:sg.bN+' v '+sg.sN)+'), and it needs '+Math.round(MINSHARE*100)+'%'});
+  bad:'the vote is an exact tie or nobody voted ('+sg.bN+' BUY vs '+sg.sN+' SELL), so there is no majority to set a direction'});
  /* information lines (they feed the vote, they do not veto it) */
  const col=sg.cdir>0?'green':sg.cdir<0?'red':'flat';
  out.checks.push({ok:true,info:true,t:'Candle colour votes',d:sg.reversal?'candle '+col+', but price action leans '+(sg.Spa2>0?'BUY':'SELL')+' (reversal): colour votes ignored':'candle '+col+(sg.cdir?': colour votes counted':': no colour vote'),bad:''});
@@ -779,7 +779,7 @@ const INTENTS=[
   let h=(S.ui?'The locked call is '+B(S.ui.verb)+'. ':'No signal is locked. ')+(lean?'Right now the vote leans '+B(lean)+'.':'Right now the vote has no direction.');
   h+=LI(r.checks.map(c=>mark(c)+c.t+' <i>'+esc(c.d)+'</i>'));
   if(lean)h+='Strongest for '+lean+': '+esc(topV(sg,sign,4))+'. Strongest against: '+esc(topV(sg,-sign,3))+'.<br>';
-  h+='Direction goes to the side with more weighted votes from price action and indicators (it needs '+Math.round(MINSHARE*100)+'%+). Candle-colour votes are ignored when the rest of price action points the other way. A choppy market is never traded, and neither is a sell at support or a buy at resistance.';
+  h+='Direction goes to the side with more weighted votes from price action and indicators. Candle-colour votes are ignored when the rest of price action points the other way. A choppy market is never traded, and neither is a sell at support or a buy at resistance.';
   return h}},
  {k:'take',re:/should i|take (it|this)|enter|worth|good (trade|setup)|green light|trade it/,a:S=>{
   if(!S.ui)return'There is no locked signal. The desk only gives a trade when every rule passes at the '+REV+'-second mark, so the answer for now is '+B('no trade')+'. Waiting is a valid position.';
@@ -793,7 +793,7 @@ const INTENTS=[
   if(S.sg&&S.sg.chop)h+='ADX is low, so the market is ranging and the desk will not trade it.<br>';
   return h+'Remember the loss path: each recovery step stakes more, and Step 3 losing triggers the hard stop.'}},
  {k:'checks',re:/confidence|checklist|check list|filter|gate|score|criteria/,a:S=>{
-  if(!S.chk.length)return'The rule check runs on the live candle and the decision is taken '+B(REV+' seconds')+' before the close. The checks: the majority vote (55%+ of the weighted price-action and indicator votes), the market not being choppy, and price not sitting on support (sells) or resistance (buys). Candle colour and MACD show as information lines because they feed the vote rather than veto it.';
+  if(!S.chk.length)return'The rule check runs on the live candle and the decision is taken '+B(REV+' seconds')+' before the close. The checks: the majority vote (the side with more weighted price-action and indicator votes wins, whatever the margin), the market not being choppy, and price not sitting on support (sells) or resistance (buys). Candle colour and MACD show as information lines because they feed the vote rather than veto it.';
   return'Current checklist:'+LI(S.chk.map(c=>(c.s==='pass'?'&#10003; ':'&#10007; ')+c.t+' <i>'+esc(c.d)+'</i>'))}},
  {k:'perf',re:/perform|hit rate|win rate|record|last 15|recent|streak|how.*(doing|going)/,a:S=>{
   if(!S.n)return'The desk has not given any signal for this market and timeframe yet, so there is nothing to judge. Candles with no signal are never counted as wins or losses.';
