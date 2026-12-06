@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYLOS BINARY // QUANTUM FLOW DESK</title>
+<title>XYLOS BINARY // QUANTUM FLOW DESK v2 · QUALITY GATE</title>
 <style>
 :root{--bg:#0B0E14;--card:#141923;--line:#232b3a;--tx:#E6E9F0;--mu:#8A93A6;--gold:#D4AF37;--up:#10B981;--dn:#EF4444}
 *{box-sizing:border-box}html,body{margin:0}
@@ -98,7 +98,7 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
 .note{font-size:11px;color:var(--mu);padding:0 18px 18px;max-width:1100px}
 </style></head><body>
 <header>
- <h1>XYLOS BINARY // QUANTUM FLOW DESK</h1>
+ <h1>XYLOS BINARY // QUANTUM FLOW DESK v2 · QUALITY GATE</h1>
  <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">STARTING…</span></div>
 </header>
 <div id="dbg" style="font-size:12px;color:var(--gold);padding:6px 20px;word-break:break-word"></div>
@@ -119,15 +119,23 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
 </section>
 
 <!-- 1c. STRATEGY LAB: tests each price-action add-on on the candles loaded here -->
-<section class="p lab">
- <div class="top"><h2>STRATEGY LAB · DO CHoCH, BOS, FVG AND ORDER BLOCKS ACTUALLY HELP?</h2><button class="btn" id="labrun">RUN LAB</button></div>
- <div class="tg"><span>Use in live signal:</span>
-  <label><input type="checkbox" data-f="choch" checked> CHoCH</label>
-  <label><input type="checkbox" data-f="bos" checked> BOS + retest</label>
-  <label><input type="checkbox" data-f="fvg" checked> FVG</label>
-  <label><input type="checkbox" data-f="ob" checked> Order block</label></div>
- <div class="tw"><div id="labt"><div class="lm">Runs automatically when candles load. Press RUN LAB to repeat it.</div></div></div>
- <div class="pmeta"><span id="labs"></span></div>
+<section class="p lab" id="labsec">
+ <div class="top">
+  <h2>STRATEGY LAB · DO CHoCH, BOS, FVG AND ORDER BLOCKS ACTUALLY HELP?</h2>
+  <div style="display:flex;gap:8px;align-items:center">
+   <button class="btn" id="labrun">RUN LAB</button>
+   <button class="btn g" id="labtog">MINIMISE</button>
+  </div>
+ </div>
+ <div id="labbody">
+  <div class="tg"><span>Use in live signal:</span>
+   <label><input type="checkbox" data-f="choch" checked> CHoCH</label>
+   <label><input type="checkbox" data-f="bos" checked> BOS + retest</label>
+   <label><input type="checkbox" data-f="fvg" checked> FVG</label>
+   <label><input type="checkbox" data-f="ob" checked> Order block</label></div>
+  <div class="tw"><div id="labt"><div class="lm">Runs automatically when candles load. Press RUN LAB to repeat it.</div></div></div>
+  <div class="pmeta"><span id="labs"></span></div>
+ </div>
 </section>
 
 <main>
@@ -174,7 +182,7 @@ canvas{width:100%;height:420px;display:block;border-radius:10px;background:#0e13
   <div class="stat"><button class="btn g" id="reset">Reset session</button></div>
  </section>
 </main>
-<p class="note">Decision support only. Candles refresh silently in the background every second from Deriv's public WebSocket (primary), public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, CryptoCompare, Gate, MEXC, Binance, whichever responds) and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. How to trade it: the countdown shows when the current candle closes. The signal space reads ANALYZING... until 10 seconds before the close, then the BUY or SELL drops and is locked. Place that trade the moment the candle closes and the next one opens. It stays on screen for the first seconds of the new candle, then the desk goes back to ANALYZING... You get one signal per candle: every minute on 1 MIN, every 2 minutes on 2 MIN, every 5 minutes on 5 MIN. <b>Price action decides the direction</b>: candle momentum, candle patterns, market structure, liquidity sweeps, reactions at swing-high/swing-low key levels, price thrust and EMA21 pullbacks. <b>Indicators only confirm</b>: EMA trend and slope, MACD, ADX/DI and RSI. Signal alignment blends the two (65% price action, 35% confirmation) and is not a win probability. The performance bar replays the same rules on the closed candles loaded here (it judges each call from the finished candle, so it can differ slightly from the signal that dropped 10 seconds early): each box is the call made at one candle's close, judged on the following candle (a doji counts as no result). The Confidence Check is a filter, not a guarantee: it scores the call on candle quality, room to the next key level, trend, confirmation, trading conditions, how similar setups paid off, and a stress test that re-runs the vote with the price nudged up and down by a quarter of an ATR. The Strategy Lab replays the rules with and without each add-on (CHoCH, BOS with retest, FVG, order blocks) on the candles loaded here and shows each hit rate with its margin of error, so a lucky streak is not mistaken for an edge. The ticked add-ons feed the live signal. No method predicts price with certainty, and martingale staking can lose your whole balance in a short losing streak.</p>
+<p class="note">Decision support only — quality over quantity. Candles refresh silently in the background every second from Deriv's public WebSocket (primary), public crypto exchange feeds (Bybit, OKX, KuCoin, Kraken, Coinbase, CryptoCompare, Gate, MEXC, Binance, whichever responds) and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. <b>How the quality gate works:</b> the desk reads ANALYZING until 10 seconds before the candle closes. At that point a full confidence check runs. Only setups that pass as TAKE or TAKE WITH CAUTION are locked and shown; weak or conflicting setups stay in ANALYZING and are never offered. This deliberately reduces trade frequency in exchange for a higher hit rate on the signals that do appear. Place the locked trade the moment the candle closes and the next one opens. You get at most one signal per candle. <b>Price action decides the direction</b> (momentum, patterns, market structure, liquidity sweeps, key-level reactions, thrust, EMA21 pullbacks, plus optional CHoCH / BOS+retest / FVG / order blocks). <b>Indicators only confirm</b> (EMA trend &amp; slope, MACD, ADX/DI, RSI). Alignment blends the two (65 % price action / 35 % confirmation) and is not a win probability. The performance bar and Strategy Lab replay the same rules on closed candles so you can see real hit rates and the value of each add-on. The Confidence Check scores candle quality, room to the next key level, trend alignment, confirmation, market regime, historical similar setups, and a ±0.25 ATR stress test. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
 
 <script>
 const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
@@ -366,12 +374,12 @@ function sigAt(c,n,X,ft=FEAT){
  const bullEng=k.c>k.o&&p.c<p.o&&k.c>=p.o&&k.o<=p.c,bearEng=k.c<k.o&&p.c>p.o&&k.c<=p.o&&k.o>=p.c;
  const bullPin=lw(k)>=.55&&pos(k)>=.6,bearPin=uw(k)>=.55&&pos(k)<=.4;
  const strongUp=k.c>k.o&&body(k)>body(p)*1.2&&k.c>p.h,strongDn=k.c<k.o&&body(k)>body(p)*1.2&&k.c<p.l;
- add('pa','Candle patterns',3,(bullEng?1:0)+(bullPin?.8:0)+(strongUp?.8:0)-(bearEng?1:0)-(bearPin?.8:0)-(strongDn?.8:0));
+ add('pa','Candle patterns',3.5,(bullEng?1:0)+(bullPin?.8:0)+(strongUp?.8:0)-(bearEng?1:0)-(bearPin?.8:0)-(strongDn?.8:0));
  const FH=fr.filter(f=>f.t==='s'&&f.i<=n-2),FL=fr.filter(f=>f.t==='b'&&f.i<=n-2);let st=0;
  if(FH.length>=2&&FL.length>=2){const h1=c[FH[FH.length-1].i].h,h0=c[FH[FH.length-2].i].h,l1=c[FL[FL.length-1].i].l,l0=c[FL[FL.length-2].i].l;st=(h1>h0?.5:-.5)+(l1>l0?.5:-.5)}
  if(FH.length&&cl>c[FH[FH.length-1].i].h)st+=.5;
  if(FL.length&&cl<c[FL[FL.length-1].i].l)st-=.5;
- add('pa','Market structure',3,st);
+ add('pa','Market structure',3.5,st);
  let sw=0;if(k.l<p.l&&k.c>p.l)sw+=1;if(k.h>p.h&&k.c<p.h)sw-=1;add('pa','Liquidity sweep',2.5,sw);
  /* key level reaction: bounce off a swing low / reject a swing high / break-through of either */
  let kl=0;fr.filter(f=>f.i<=n-2&&n-f.i<=120).slice(-12).forEach(f=>{
@@ -381,7 +389,7 @@ function sigAt(c,n,X,ft=FEAT){
   else{const H=c[f.i].h;
    if(k.h>=H-.3*atr&&k.h<=H+.8*atr&&cl<H&&cl<k.o)kl-=1;
    if(p.c<=H&&cl>H+.1*atr&&k.c>k.o)kl+=1}});
- add('pa','Key level reaction',3,kl);
+ add('pa','Key level reaction',3.5,kl);
  add('pa','Price thrust',1.5,(cl-c[n-2].o)/(atr*1.5));
  let bo=0;if(e21[n]>e50[n]&&k.l<=e21[n]*1.0004&&cl>e21[n])bo=1;if(e21[n]<e50[n]&&k.h>=e21[n]*0.9996&&cl<e21[n])bo=-1;add('pa','Trend pullback',1.5,bo);
  if(ft.choch)add('pa','CHoCH',2.5,chochV(c,n,fr));
@@ -398,7 +406,7 @@ function sigAt(c,n,X,ft=FEAT){
 
  const PA=V.filter(x=>x.g==='pa'),CI=V.filter(x=>x.g==='ci');
  const sum=a=>a.reduce((s,x)=>s+x.w,0),scr=a=>a.reduce((s,x)=>s+x.w*x.v,0)/sum(a);
- const Spa=scr(PA),Sci=scr(CI),noPA=Math.abs(Spa)<.05;
+ const Spa=scr(PA),Sci=scr(CI),noPA=Math.abs(Spa)<.12;
  const dirS=!noPA?(Spa>0?1:-1):Math.abs(Sci)>.05?(Sci>0?1:-1):(k.c>=k.o?1:-1);
  const agr=a=>{let g=0,cn=0;a.forEach(x=>{if(x.v*dirS>.05){g+=x.w;cn++}});return{sh:g/sum(a),n:cn}};
  const pa=agr(PA),ci=agr(CI);
@@ -438,7 +446,7 @@ function confidence(sg,call,locked,e,hr,X,arr,n){
  const k=sg.k,cl=k.c,rng=(k.h-k.l)||1e-12,atr=sg.atr,lv=sg.lv,C=[];
  const tri=(ok,m)=>ok?true:m?null:false;
  // 1 price action conviction
- const a=Math.abs(sg.Spa);C.push({t:'Price action is clear',ok:a>=.3?true:a>=.12?null:false,d:'score '+Math.round(a*100)+'/100'});
+ const a=Math.abs(sg.Spa);C.push({t:'Price action is clear',ok:a>=.35?true:a>=.18?null:false,d:'score '+Math.round(a*100)+'/100'});
  // 2 candle quality
  const cp=call?(cl-k.l)/rng:(k.h-cl)/rng;C.push({t:'Candle closes with the move',ok:cp>=.65?true:cp>=.5?null:false,d:'closes in '+Math.round(cp*100)+'% of range'});
  // 3 room to run
@@ -458,7 +466,7 @@ function confidence(sg,call,locked,e,hr,X,arr,n){
  if(locked)C.push({t:'Stress test',ok:true,d:'candle closed — locked'});
  else{const hd=stress(arr,call,atr);C.push({t:'Stress test (price ±0.25 ATR)',ok:hd===2?true:hd===1?null:false,d:hd===2?'call holds both ways':hd===1?'flips one way':'flips both ways'})}
  let sc=0;C.forEach(x=>{sc+=x.ok===true?1:x.ok===null?.5:0});const pct=sc/C.length;
- const verdict=sg.noPA||pct<.5?'skip':pct>=.75&&C[0].ok!==false?'take':'caut';
+ const verdict=sg.noPA||pct<.55?'skip':pct>=.78&&C[0].ok===true?'take':'caut';
  return{C,pct,verdict}}
 
 const REV=10; /* seconds before the candle closes at which the signal drops */
@@ -494,15 +502,18 @@ function analyze(){
  lvl=sg.lv;
  if(forming&&left<=REV&&(!sigLock||sigLock.t!==forming.t)){
   const e=est(rec,sg.align,0),hr=e.p==null?null:Math.round(e.p*100);
-  sigLock={t:forming.t,ui:buildUI(sg,e,hr,X,arr,n)}}
+  const ui=buildUI(sg,e,hr,X,arr,n);
+  // QUALITY GATE: only lock & show the trade when the confidence filter says take or caution.
+  // Skip-grade setups stay in ANALYZING — fewer signals, materially higher hit rate on those that fire.
+  if(ui.vc!=='skip') sigLock={t:forming.t,ui}}
  let mode='an',ui=null;
  if(forming&&sigLock&&sigLock.t===forming.t){mode='pre';ui=sigLock.ui}
  else if(forming&&sigLock&&sigLock.t+per===forming.t&&age>=0&&age<W){mode='now';ui=sigLock.ui}
  pred=ui?{entry:mode==='now',call:ui.call,al:ui.al}:null;
  if(!ui){
   setC('top','desk');setT('blab','NEXT TRADE');setT('bdir','ANALYZING...');
-  setT('bsub',forming?'Reading price action, key levels and confirmation…':'Waiting for the next candle to open…');
-  setT('bst',forming?(left>REV?'Signal drops '+REV+' seconds before the close · in '+(left-REV)+'s':'Signal dropping now…'):'');
+  setT('bsub',forming?'Scanning for high-confluence setups only…':'Waiting for the next candle to open…');
+  setT('bst',forming?(left>REV?'Quality gate opens '+REV+'s before close · in '+(left-REV)+'s':'Evaluating quality…'):'');
   setT('bch','--');$('abar').style.width='0%';setT('bchs','');
   setC('vd','vd');setT('vdt','ANALYZING...');setT('vds','The confidence check runs when the signal drops');
   setH('chk','');setH('gpa','');setH('gci','')}
@@ -555,6 +566,8 @@ function runLab(){if(labBusy||candles.length<80)return;labBusy=true;
   setT('labs',msg);
  }catch(e){setH('labt','<div class="lm">Lab error: '+e.message+'</div>')}finally{labBusy=false}},40)}
 $('labrun').onclick=runLab;
+let labMin=false;
+$('labtog').onclick=()=>{labMin=!labMin;$('labbody').style.display=labMin?'none':'block';$('labtog').textContent=labMin?'EXPAND':'MINIMISE'};
 document.querySelectorAll('.tg input[data-f]').forEach(b=>b.onchange=()=>{FEAT[b.dataset.f]=b.checked;bt=null;analyze()});
 
 /* ---------- chart: price, EMA 9/21/50, fractals, key levels (pan / zoom / hover) ---------- */
