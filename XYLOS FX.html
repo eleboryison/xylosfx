@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xylos FX — Gold (XAU/USD) Execution & Signal Terminal</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter & JetBrains Mono Fonts for clean tabular numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#06080d',
+              900: '#0b0f19',
+              850: '#111726',
+              800: '#182136',
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-obsidian-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-amber-500/30 selection:text-amber-200 overflow-x-hidden">
+
+  <!-- Ambient Top Mesh Glow -->
+  <div class="fixed inset-x-0 top-0 h-80 bg-gradient-to-b from-amber-500/[0.06] via-emerald-500/[0.02] to-transparent pointer-events-none z-0"></div>
+
+  <!-- Toast Notification Banner (Replaces alert() for copy/sync feedback) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-obsidian-800/95 backdrop-blur-xl border border-amber-500/40 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span id="toast-message" class="text-sm font-medium">Copied to clipboard</span>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5">
+
+    <!-- TOP COMMAND BAR: Xylos FX Brand + Live XAU/USD Ticker + Quick Actions -->
+    <header class="bg-obsidian-900/85 backdrop-blur-xl border border-slate-800/90 rounded-2xl px-5 py-4 mb-6 shadow-2xl">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+        <!-- Left: Xylos FX Brand Identity -->
+        <div class="flex items-center justify-between lg:justify-start gap-4">
+          <div class="flex items-center gap-3.5">
+            <!-- Custom Geometric Xylos FX Emblem -->
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 p-[1px] shadow-lg shadow-amber-500/20 shrink-0">
+              <div class="w-full h-full bg-obsidian-950 rounded-[11px] flex items-center justify-center relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-tr from-amber-500/20 to-transparent"></div>
+                <svg class="w-6 h-6 text-amber-400 relative z-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4l16 16M20 4L4 20" />
+                  <circle cx="12" cy="12" r="3" class="fill-amber-400/30 stroke-amber-300" />
+                </svg>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                  XYLOS <span class="text-amber-400">FX</span>
+                </h1>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-widest bg-amber-500/10 text-amber-400 border border-amber-500/25">
+                  XAU/USD PRO
+                </span>
+              </div>
+              <p class="text-xs text-slate-400">Institutional Gold Execution & Signal Confluence Engine</p>
+            </div>
+          </div>
+
+          <!-- Mobile Settings Toggle -->
+          <button id="toggle-api-mobile" type="button" class="lg:hidden p-2 rounded-xl bg-obsidian-800 border border-slate-700 text-slate-300 hover:text-white cursor-pointer" title="Feed Settings">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        <!-- Center/Right: Live Market Ticker + Sync Entry + API Controls -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+
+          <!-- Live XAU/USD Price Pill -->
+          <div class="flex items-center gap-3.5 bg-obsidian-950/90 border border-slate-800 rounded-xl px-4 py-2 shadow-inner">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="feed-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span id="feed-status-text" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">STANDBY — READY TO SCAN</span>
+              </div>
+              <div class="flex items-baseline gap-2 mt-0.5">
+                <span class="text-xs font-bold text-slate-400">XAU/USD</span>
+                <span id="live-price-display" class="font-mono text-xl sm:text-2xl font-bold text-white tracking-tight">----.--</span>
+                <span id="live-price-delta" class="font-mono text-xs font-semibold text-slate-400"></span>
+              </div>
+            </div>
+
+            <!-- Sync Live Price to Entry Button -->
+            <button id="sync-entry-btn" type="button"
+              class="px-3 py-2 rounded-lg bg-obsidian-800 hover:bg-slate-800 active:scale-95 border border-slate-700 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              Sync to Entry
+            </button>
+          </div>
+
+          <!-- Primary On-Demand Scan Market Button & Credit Counter -->
+          <div class="flex items-center gap-2.5">
+            <div class="flex flex-col items-end">
+              <button id="scan-market-btn" type="button"
+                class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-95 text-obsidian-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-2 transition cursor-pointer">
+                <svg id="scan-spinner" class="hidden w-4 h-4 animate-spin text-obsidian-950" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <svg id="scan-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                <span id="scan-btn-label">Scan Market</span>
+              </button>
+              <span id="api-credit-counter" class="text-[10px] font-mono text-slate-400 mt-1">0 / 800 credits used today</span>
+            </div>
+
+            <button id="toggle-api-btn" type="button"
+              class="hidden lg:flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-obsidian-800 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-300 transition cursor-pointer">
+              <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+              <span>API Key</span>
+            </button>
+
+            <button id="reset-btn" type="button"
+              class="px-3.5 py-2.5 rounded-xl bg-obsidian-800 hover:bg-slate-800 active:scale-95 border border-slate-700/80 text-xs font-medium text-slate-300 transition cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible API Key & Credit Guard Drawer -->
+      <div id="api-drawer" class="hidden mt-4 pt-4 border-t border-slate-800/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex-1 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <label for="api-key-input" class="text-xs font-semibold text-slate-400 shrink-0">Twelve Data API Key:</label>
+            <input id="api-key-input" type="password" value="870e550229534cfa8327a020a20a397d"
+              class="w-full sm:max-w-xs px-3 py-1.5 bg-obsidian-950 border border-slate-700 rounded-lg font-mono text-xs text-amber-300 focus:border-amber-500 outline-none" />
+            <button id="save-api-btn" type="button"
+              class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition cursor-pointer shrink-0">
+              Save Key
+            </button>
+          </div>
+          <div id="feed-detail-note" class="text-xs text-slate-400 font-mono">
+            Mode: Manual On-Demand Scan Only (2 credits/scan) • Last scan: Never
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN 12-COLUMN WORKSPACE -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- COLUMN 1 (4 Cols): XYLOS SIGNAL STRENGTH & PROBABILITY ENGINE -->
+      <section class="lg:col-span-4 bg-obsidian-900/90 backdrop-blur-xl border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-amber-400">Signal Probability Engine</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Live 15m XAU/USD Technicals + Setup Rules</p>
+          </div>
+          <span id="timeframe-badge" class="px-2.5 py-1 rounded-lg bg-obsidian-950 border border-slate-800 font-mono text-[11px] font-semibold text-slate-300">
+            M15 LIVE
+          </span>
+        </div>
+
+        <!-- Circular Probability Arc Gauge -->
+        <div class="relative bg-obsidian-950/90 border border-slate-800/90 rounded-2xl p-5 flex flex-col items-center justify-center">
+          <div class="relative w-48 h-48 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 160 160">
+              <!-- Background Track -->
+              <circle cx="80" cy="80" r="66" stroke="currentColor" stroke-width="12" fill="transparent" class="text-slate-800/90" />
+              <!-- Animated Progress Arc -->
+              <circle id="gauge-arc" cx="80" cy="80" r="66" stroke="currentColor" stroke-width="12" fill="transparent"
+                stroke-dasharray="414.69" stroke-dashoffset="103.67" stroke-linecap="round"
+                class="text-emerald-400 transition-all duration-700 ease-out" />
+            </svg>
+
+            <!-- Center Readout -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Win Confluence</span>
+              <span id="signal-score-pct" class="font-mono text-4xl font-extrabold text-white mt-0.5">75%</span>
+              <span id="signal-verdict-badge" class="mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                STRONG SETUP
+              </span>
+            </div>
+          </div>
+
+          <!-- Directional Bias Summary -->
+          <div class="w-full mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+            <span class="text-slate-400">Market Bias (EMA Stack):</span>
+            <span id="market-bias-label" class="font-mono font-bold text-slate-300">Click Scan Market</span>
+          </div>
+        </div>
+
+        <!-- Automated Live Technical Factors -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">On-Demand Market Confluence</span>
+            <span id="auto-score-subtotal" class="font-mono text-xs text-amber-400 font-semibold">-- / 60%</span>
+          </div>
+
+          <!-- Factor 1: 9 / 21 / 50 EMA Trend Alignment -->
+          <div class="bg-obsidian-950/75 border border-slate-800/80 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="ind-ema-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
+              <div>
+                <span class="text-xs font-semibold text-slate-200 block">EMA Trend Stack (9/21/50)</span>
+                <span id="ind-ema-desc" class="text-[11px] text-slate-400 font-mono">Click Scan Market to evaluate</span>
+              </div>
+            </div>
+            <span id="ind-ema-pts" class="font-mono text-xs font-bold text-slate-400">+0%</span>
+          </div>
+
+          <!-- Factor 2: RSI (14) Momentum Check -->
+          <div class="bg-obsidian-950/75 border border-slate-800/80 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="ind-rsi-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
+              <div>
+                <span class="text-xs font-semibold text-slate-200 block">RSI (14) Momentum Zone</span>
+                <span id="ind-rsi-desc" class="text-[11px] text-slate-400 font-mono">Awaiting on-demand scan</span>
+              </div>
+            </div>
+            <span id="ind-rsi-pts" class="font-mono text-xs font-bold text-slate-400">+0%</span>
+          </div>
+
+          <!-- Factor 3: Risk-to-Reward & Risk Cap Validation -->
+          <div class="bg-obsidian-950/75 border border-slate-800/80 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="ind-rr-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+              <div>
+                <span class="text-xs font-semibold text-slate-200 block">R:R ≥ 1:2 & Risk ≤ 2%</span>
+                <span id="ind-rr-desc" class="text-[11px] text-emerald-400 font-mono">1:2.0 R:R at 1.0% Risk</span>
+              </div>
+            </div>
+            <span id="ind-rr-pts" class="font-mono text-xs font-bold text-emerald-400">+15%</span>
+          </div>
+        </div>
+
+        <!-- Interactive Price-Action Checklist (Trader Confirmation +40%) -->
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Chart Confirmation (+40%)</span>
+            <span class="text-[11px] text-slate-500">Click to toggle</span>
+          </div>
+
+          <label class="flex items-center justify-between p-3 rounded-xl bg-obsidian-950/75 border border-slate-800/80 hover:border-amber-500/40 transition cursor-pointer select-none">
+            <div class="flex items-center gap-2.5">
+              <input id="chk-structure" type="checkbox" checked class="w-4 h-4 rounded accent-amber-500 cursor-pointer" />
+              <span class="text-xs font-medium text-slate-200">Key S/R or Liquidity Sweep Confirmed</span>
+            </div>
+            <span class="font-mono text-xs font-semibold text-amber-400">+15%</span>
+          </label>
+
+          <label class="flex items-center justify-between p-3 rounded-xl bg-obsidian-950/75 border border-slate-800/80 hover:border-amber-500/40 transition cursor-pointer select-none">
+            <div class="flex items-center gap-2.5">
+              <input id="chk-session" type="checkbox" checked class="w-4 h-4 rounded accent-amber-500 cursor-pointer" />
+              <span class="text-xs font-medium text-slate-200">London / NY Killzone Session Active</span>
+            </div>
+            <span class="font-mono text-xs font-semibold text-amber-400">+15%</span>
+          </label>
+
+          <label class="flex items-center justify-between p-3 rounded-xl bg-obsidian-950/75 border border-slate-800/80 hover:border-amber-500/40 transition cursor-pointer select-none">
+            <div class="flex items-center gap-2.5">
+              <input id="chk-news" type="checkbox" checked class="w-4 h-4 rounded accent-amber-500 cursor-pointer" />
+              <span class="text-xs font-medium text-slate-200">No High-Impact Red News</span>
+            </div>
+            <span class="font-mono text-xs font-semibold text-amber-400">+10%</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- COLUMN 2 (4 Cols): TRADE PARAMETERS & RISK CONTROLS -->
+      <section class="lg:col-span-4 bg-obsidian-900/90 backdrop-blur-xl border border-slate-800/90 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-amber-400">Trade Setup Controls</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">1% Capital Preservation & 1:2 R:R</p>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">1 Pip = $0.10</span>
+        </div>
+
+        <!-- BUY / SELL Direction Switch -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-2">Order Direction</label>
+          <div class="grid grid-cols-2 gap-2 p-1 bg-obsidian-950 rounded-xl border border-slate-800">
+            <button id="btn-buy" type="button"
+              class="py-2.5 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+              BUY LONG
+            </button>
+            <button id="btn-sell" type="button"
+              class="py-2.5 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-400 hover:text-slate-200 border border-transparent">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+              SELL SHORT
+            </button>
+          </div>
+        </div>
+
+        <!-- Account Balance & Contract Size -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="account-balance" class="block text-xs font-medium text-slate-300 mb-1.5">Account Balance ($)</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono text-sm">$</span>
+              <input id="account-balance" type="number" step="any" min="1" value="1000"
+                class="w-full pl-8 pr-3 py-2.5 bg-obsidian-950 border border-slate-700/80 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl font-mono text-base font-bold text-white outline-none transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="contract-size" class="block text-xs font-medium text-slate-300 mb-1.5">Gold Contract Size</label>
+            <select id="contract-size"
+              class="w-full px-3 py-2.5 bg-obsidian-950 border border-slate-700/80 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl text-xs font-semibold text-white outline-none transition cursor-pointer">
+              <option value="100" selected>100 oz (Standard Lot)</option>
+              <option value="10">10 oz (Mini / Micro)</option>
+            </select>
+          <!-- Two-Way Synced Stop Loss Pips & Optional Broker Spread Offset -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-pips" class="text-xs font-medium text-slate-300">Stop Loss (Pips)</label>
+                <span class="text-[11px] text-slate-400">50 pips = $5</span>
+              </div>
+              <div class="relative">
+                <input id="sl-pips" type="number" step="1" min="1" value="50"
+                  class="w-full pl-3.5 pr-12 py-2.5 bg-obsidian-950 border border-slate-700/80 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl font-mono text-base font-bold text-white outline-none transition" />
+                <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 text-[11px] font-bold uppercase">Pips</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="spread-offset" class="text-xs font-medium text-slate-300">Broker Spread Offset</label>
+                <span class="text-[11px] text-slate-400">± Pips</span>
+              </div>
+              <div class="relative">
+                <input id="spread-offset" type="number" step="0.5" value="0"
+                  class="w-full pl-3.5 pr-12 py-2.5 bg-obsidian-950 border border-slate-700/80 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl font-mono text-base font-bold text-amber-300 outline-none transition" />
+                <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 text-[11px] font-bold uppercase">Pips</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Entry Price, Stop Loss Price & Synced Stop Loss Pips -->
+        <div class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="entry-price" class="block text-xs font-medium text-slate-300 mb-1.5">Entry Price</label>
+              <input id="entry-price" type="number" step="0.01" min="1" value="3790.00"
+                class="w-full px-3.5 py-2.5 bg-obsidian-950 border border-slate-700/80 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl font-mono text-base font-bold text-white outline-none transition" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-price" class="text-xs font-medium text-rose-400">Stop Loss</label>
+                <span id="sl-direction-hint" class="text-[11px] text-slate-500">Below Entry</span>
+              </div>
+              <input id="sl-price" type="number" step="0.01" min="0.01" value="3785.00"
+                class="w-full px-3.5 py-2.5 bg-obsidian-950 border border-rose-500/40 focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 rounded-xl font-mono text-base font-bold text-rose-300 outline-none transition" />
+            </div>
+          </div>
+
+          <!-- Two-Way Synced Stop Loss Pips -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="sl-pips" class="text-xs font-medium text-slate-300">Stop Loss Distance (Pips)</label>
+              <span class="text-[11px] text-slate-400">50 pips = $5.00 Gold move</span>
+            </div>
+            <div class="relative">
+              <input id="sl-pips" type="number" step="1" min="1" value="50"
+                class="w-full pl-3.5 pr-14 py-2.5 bg-obsidian-950 border border-slate-700/80 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl font-mono text-base font-bold text-white outline-none transition" />
+              <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 text-xs font-bold uppercase">Pips</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Risk-to-Reward Ratio Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="rr-ratio" class="text-xs font-medium text-slate-300">Risk-to-Reward Ratio</label>
+            <span class="text-xs text-emerald-400 font-semibold">1 : 2 Standard</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="relative w-28 shrink-0">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-mono text-xs">1 :</span>
+              <input id="rr-ratio" type="number" step="0.1" min="0.5" max="20" value="2.0"
+                class="w-full pl-8 pr-2.5 py-2 bg-obsidian-950 border border-slate-700 focus:border-emerald-500 rounded-xl font-mono text-base font-bold text-emerald-400 outline-none transition" />
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 flex-1">
+              <button type="button" data-rr="1.5" class="rr-pill py-2 rounded-lg text-xs font-mono font-medium bg-obsidian-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer">1:1.5</button>
+              <button type="button" data-rr="2.0" class="rr-pill py-2 rounded-lg text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition cursor-pointer">1:2.0</button>
+              <button type="button" data-rr="3.0" class="rr-pill py-2 rounded-lg text-xs font-mono font-medium bg-obsidian-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer">1:3.0</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMN 3 (4 Cols): MT4/MT5 EXECUTION DESK & PAYOUT READOUT -->
+      <section class="lg:col-span-4 space-y-5">
+
+        <!-- Validation Error Banner -->
+        <div id="validation-banner" class="hidden bg-rose-500/10 border border-rose-500/40 rounded-2xl p-4 flex items-start gap-3">
+          <svg class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <div>
+            <h3 class="text-sm font-bold text-rose-300">Invalid Stop Loss Placement</h3>
+            <p id="validation-text" class="text-xs text-rose-200/80 mt-0.5">Stop Loss must be below Entry Price for a BUY trade.</p>
+          </div>
+        </div>
+
+        <!-- HERO CARD: Recommended Lot Size -->
+        <div class="relative overflow-hidden bg-gradient-to-br from-obsidian-900 via-obsidian-900 to-obsidian-800 border border-amber-500/40 rounded-2xl p-6 shadow-2xl">
+          <div class="absolute -top-20 -right-20 w-48 h-48 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-widest text-amber-400">MT4 / MT5 Lot Size</span>
+              <span id="direction-badge" class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                BUY XAUUSD
+              </span>
+            </div>
+
+            <div class="mt-3 flex items-baseline justify-between gap-3">
+              <div class="flex items-baseline gap-2.5">
+                <span id="out-lot-size" class="font-mono text-5xl font-extrabold tracking-tight text-white">0.02</span>
+                <span class="text-base font-semibold text-slate-400">Lots</span>
+              </div>
+
+              <button id="copy-lot-btn" type="button"
+                class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-obsidian-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Copy Lot
+              </button>
+            </div>
+
+            <p id="out-units-subtitle" class="text-xs text-slate-400 mt-2 font-mono">
+              2.00 oz Gold • $0.20/pip ($2.00 per $1 move)
+            </p>
+          </div>
+        </div>
+
+        <!-- Risk vs Reward Cash Cards -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <!-- Dollar Risk Card -->
+          <div class="bg-obsidian-900/90 border border-slate-800/90 rounded-2xl p-4">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Max Risk (1%)</span>
+            <span id="out-dollar-risk" class="font-mono text-2xl font-extrabold text-rose-400 mt-1 block">-$10.00</span>
+            <span id="out-sl-distance" class="text-[11px] text-slate-400 font-mono mt-1 block">50 pips ($5.00)</span>
+          </div>
+
+          <!-- Target Reward Card -->
+          <div class="bg-obsidian-900/90 border border-emerald-500/25 rounded-2xl p-4">
+            <span id="out-reward-label" class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 block">Target (1:2)</span>
+            <span id="out-dollar-profit" class="font-mono text-2xl font-extrabold text-emerald-400 mt-1 block">+$20.00</span>
+            <span id="out-tp-distance" class="text-[11px] text-slate-400 font-mono mt-1 block">100 pips ($10.00)</span>
+          </div>
+        </div>
+
+        <!-- Exact SL & TP Execution Levels with Copy Buttons -->
+        <div class="bg-obsidian-900/90 border border-slate-800/90 rounded-2xl p-5 space-y-3">
+          <span class="text-xs font-bold uppercase tracking-widest text-slate-400 block">Order Ticket Levels</span>
+
+          <!-- Entry Price Row -->
+          <div class="bg-obsidian-950/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-medium text-amber-400 block">Entry Price</span>
+              <span id="out-entry-price" class="font-mono text-base font-bold text-white">3790.00</span>
+            </div>
+            <button id="copy-entry-btn" type="button"
+              class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-slate-800 active:scale-95 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copy Entry
+            </button>
+          </div>
+
+          <!-- Stop Loss Row -->
+          <div class="bg-obsidian-950/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-medium text-rose-400 block">Stop Loss (SL)</span>
+              <span id="out-sl-price" class="font-mono text-base font-bold text-white">3785.00</span>
+            </div>
+            <button id="copy-sl-btn" type="button"
+              class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-slate-800 active:scale-95 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copy SL
+            </button>
+          </div>
+
+          <!-- Take Profit Row -->
+          <div class="bg-obsidian-950/90 border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <span id="out-tp-header" class="text-[11px] font-medium text-emerald-400 block">Take Profit (1:2 TP)</span>
+              <span id="out-tp-price" class="font-mono text-base font-bold text-emerald-300">3800.00</span>
+            </div>
+            <button id="copy-tp-btn" type="button"
+              class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 border border-emerald-500/40 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              Copy TP
+            </button>
+          </div>
+
+          <!-- Visual R:R Proportion Bar -->
+          <div class="pt-2 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-400">Risk vs Reward Map</span>
+              <span id="bar-ratio-text" class="font-mono font-bold text-amber-400">1R : 2.0R</span>
+            </div>
+            <div class="w-full h-3 bg-obsidian-950 rounded-full overflow-hidden flex border border-slate-800 p-0.5">
+              <div id="bar-risk-segment" style="width: 33.33%;" class="h-full bg-rose-500 rounded-l-full transition-all duration-300"></div>
+              <div class="w-1 h-full bg-white shrink-0"></div>
+              <div id="bar-reward-segment" style="width: 66.67%;" class="h-full bg-emerald-500 rounded-r-full transition-all duration-300"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Partial Scale-Out Helper (50% at 1:1, 50% at 1:2) -->
+        <div class="bg-obsidian-900/90 border border-slate-800/90 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400">50/50 Partial Scale-Out</h3>
+            <span class="text-[11px] text-slate-500">Secure BE at 1:1</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-obsidian-950/90 border border-slate-800 rounded-xl p-3">
+              <span class="text-[11px] text-slate-400 block">TP1 (1:1 Level)</span>
+              <span id="partial-tp1-price" class="font-mono text-sm font-bold text-white mt-0.5 block">3795.00</span>
+              <span id="partial-lot-1" class="font-mono text-[11px] text-amber-400 mt-1 block">Close 0.01 lot (+$5)</span>
+            </div>
+
+            <div class="bg-obsidian-950/90 border border-slate-800 rounded-xl p-3">
+              <span id="partial-tp2-label" class="text-[11px] text-slate-400 block">TP2 (1:2 Final)</span>
+              <span id="partial-tp2-price" class="font-mono text-sm font-bold text-emerald-300 mt-0.5 block">3800.00</span>
+              <span id="partial-lot-2" class="font-mono text-[11px] text-emerald-400 mt-1 block">Runner 0.01 lot (+$10)</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // XYLOS FX — STATE, CREDIT GUARD & ON-DEMAND MARKET CONFIGURATION
+    // =========================================================================
+    const DEFAULT_API_KEY = '870e550229534cfa8327a020a20a397d';
+    const STORAGE_KEY_API = 'xylos_fx_api_key';
+    const STORAGE_KEY_CREDITS = 'xylos_fx_daily_credits';
+    const DAILY_CREDIT_LIMIT = 800;
+
+    const state = {
+      apiKey: localStorage.getItem(STORAGE_KEY_API) || DEFAULT_API_KEY,
+      livePrice: null,
+      prevPrice: null,
+      isScanning: false,
+      creditsUsedToday: 0,
+
+      // Technical Indicators from On-Demand 15m XAU/USD Candles
+      technicals: {
+        loaded: false,
+        ema9: null,
+        ema21: null,
+        ema50: null,
+        rsi14: null,
+        lastClose: null
+      },
+
+      // Trade Parameters
+      direction: 'BUY',
+      balance: 1000,
+      contractSize: 100, // 100 oz per 1.00 standard Gold lot
+      riskPercent: 1.0,
+      entryPrice: 3790.00,
+      slPrice: 3785.00,
+      slPips: 50, // 1 pip = $0.10 move on XAU/USD
+      spreadOffsetPips: 0, // Optional broker spread offset in pips
+      rrRatio: 2.0,
+
+      // Manual Chart Confirmations (+40% total)
+      checkStructure: true,
+      checkSession: true,
+      checkNews: true
+    };
+
+    // DOM References
+    const el = {
+      // Header & Live Ticker
+      feedDot: document.getElementById('feed-dot'),
+      feedStatusText: document.getElementById('feed-status-text'),
+      livePriceDisplay: document.getElementById('live-price-display'),
+      livePriceDelta: document.getElementById('live-price-delta'),
+      syncEntryBtn: document.getElementById('sync-entry-btn'),
+      scanMarketBtn: document.getElementById('scan-market-btn'),
+      scanSpinner: document.getElementById('scan-spinner'),
+      scanIcon: document.getElementById('scan-icon'),
+      scanBtnLabel: document.getElementById('scan-btn-label'),
+      apiCreditCounter: document.getElementById('api-credit-counter'),
+      toggleApiBtn: document.getElementById('toggle-api-btn'),
+      toggleApiMobile: document.getElementById('toggle-api-mobile'),
+      apiDrawer: document.getElementById('api-drawer'),
+      apiKeyInput: document.getElementById('api-key-input'),
+      saveApiBtn: document.getElementById('save-api-btn'),
+      feedDetailNote: document.getElementById('feed-detail-note'),
+      resetBtn: document.getElementById('reset-btn'),
+
+      // Signal Engine
+      gaugeArc: document.getElementById('gauge-arc'),
+      signalScorePct: document.getElementById('signal-score-pct'),
+      signalVerdictBadge: document.getElementById('signal-verdict-badge'),
+      marketBiasLabel: document.getElementById('market-bias-label'),
+      autoScoreSubtotal: document.getElementById('auto-score-subtotal'),
+      indEmaDot: document.getElementById('ind-ema-dot'),
+      indEmaDesc: document.getElementById('ind-ema-desc'),
+      indEmaPts: document.getElementById('ind-ema-pts'),
+      indRsiDot: document.getElementById('ind-rsi-dot'),
+      indRsiDesc: document.getElementById('ind-rsi-desc'),
+      indRsiPts: document.getElementById('ind-rsi-pts'),
+      indRrDot: document.getElementById('ind-rr-dot'),
+      indRrDesc: document.getElementById('ind-rr-desc'),
+      indRrPts: document.getElementById('ind-rr-pts'),
+      chkStructure: document.getElementById('chk-structure'),
+      chkSession: document.getElementById('chk-session'),
+      chkNews: document.getElementById('chk-news'),
+
+      // Calculator Inputs
+      btnBuy: document.getElementById('btn-buy'),
+      btnSell: document.getElementById('btn-sell'),
+      balance: document.getElementById('account-balance'),
+      contractSize: document.getElementById('contract-size'),
+      riskPercent: document.getElementById('risk-percent'),
+      riskWarning: document.getElementById('risk-warning'),
+      riskPills: document.querySelectorAll('.risk-pill'),
+      entryPrice: document.getElementById('entry-price'),
+      slPrice: document.getElementById('sl-price'),
+      slDirectionHint: document.getElementById('sl-direction-hint'),
+      slPips: document.getElementById('sl-pips'),
+      spreadOffset: document.getElementById('spread-offset'),
+      rrRatio: document.getElementById('rr-ratio'),
+      rrPills: document.querySelectorAll('.rr-pill'),
+
+      // Outputs
+      validationBanner: document.getElementById('validation-banner'),
+      validationText: document.getElementById('validation-text'),
+      directionBadge: document.getElementById('direction-badge'),
+      outLotSize: document.getElementById('out-lot-size'),
+      outUnitsSubtitle: document.getElementById('out-units-subtitle'),
+      outDollarRisk: document.getElementById('out-dollar-risk'),
+      outSlDistance: document.getElementById('out-sl-distance'),
+      outRewardLabel: document.getElementById('out-reward-label'),
+      outDollarProfit: document.getElementById('out-dollar-profit'),
+      outTpDistance: document.getElementById('out-tp-distance'),
+      outEntryPrice: document.getElementById('out-entry-price'),
+      outSlPrice: document.getElementById('out-sl-price'),
+      outTpHeader: document.getElementById('out-tp-header'),
+      outTpPrice: document.getElementById('out-tp-price'),
+      barRatioText: document.getElementById('bar-ratio-text'),
+      barRiskSegment: document.getElementById('bar-risk-segment'),
+      barRewardSegment: document.getElementById('bar-reward-segment'),
+      partialTp1Price: document.getElementById('partial-tp1-price'),
+      partialLot1: document.getElementById('partial-lot-1'),
+      partialTp2Label: document.getElementById('partial-tp2-label'),
+      partialTp2Price: document.getElementById('partial-tp2-price'),
+      partialLot2: document.getElementById('partial-lot-2'),
+
+      // Actions & Toast
+      copyLotBtn: document.getElementById('copy-lot-btn'),
+      copyEntryBtn: document.getElementById('copy-entry-btn'),
+      copySlBtn: document.getElementById('copy-sl-btn'),
+      copyTpBtn: document.getElementById('copy-tp-btn'),
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toast-message')
+    };
+
+    // =========================================================================
+    // DAILY API CREDIT GUARD (LOCALSTORAGE KEYED BY TODAY'S DATE)
+    // =========================================================================
+    function getTodayKey() {
+      return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+    }
+
+    function loadDailyCredits() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CREDITS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.date === getTodayKey()) {
+            state.creditsUsedToday = Number(parsed.used) || 0;
+          } else {
+            state.creditsUsedToday = 0;
+            saveDailyCredits();
+          }
+        }
+      } catch (e) {
+        state.creditsUsedToday = 0;
+      }
+      renderCreditCounter();
+    }
+
+    function incrementDailyCredits(amount) {
+      state.creditsUsedToday += amount;
+      saveDailyCredits();
+      renderCreditCounter();
+    }
+
+    function saveDailyCredits() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CREDITS, JSON.stringify({
+          date: getTodayKey(),
+          used: state.creditsUsedToday
+        }));
+      } catch (e) {}
+    }
+
+    function renderCreditCounter() {
+      el.apiCreditCounter.textContent = `${state.creditsUsedToday} / ${DAILY_CREDIT_LIMIT} credits used today`;
+      if (state.creditsUsedToday >= 700) {
+        el.apiCreditCounter.className = 'text-[10px] font-mono text-rose-400 font-bold mt-1';
+      } else if (state.creditsUsedToday >= 500) {
+        el.apiCreditCounter.className = 'text-[10px] font-mono text-amber-400 mt-1';
+      } else {
+        el.apiCreditCounter.className = 'text-[10px] font-mono text-slate-400 mt-1';
+      }
+    }
+
+    // =========================================================================
+    // TOAST & CLIPBOARD HELPERS (WITH VISUAL "COPIED!" BUTTON FEEDBACK)
+    // =========================================================================
+    let toastTimeout;
+    function showToast(message) {
+      el.toastMessage.textContent = message;
+      el.toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2400);
+    }
+
+    function copyToClipboard(text, label, buttonEl) {
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} (${text}) copied for MT4/MT5`);
+        if (buttonEl) {
+          const originalHTML = buttonEl.innerHTML;
+          buttonEl.innerHTML = `<span class="text-emerald-300 font-bold">Copied!</span>`;
+          setTimeout(() => {
+            buttonEl.innerHTML = originalHTML;
+          }, 1300);
+        }
+      } catch (err) {
+        showToast(`Could not copy ${label}`);
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // =========================================================================
+    // ON-DEMAND "SCAN MARKET" ENGINE (ZERO BACKGROUND POLLING)
+    // =========================================================================
+    function getAdjustedMarketPrice(rawPrice) {
+      const offsetDollars = state.spreadOffsetPips * 0.10;
+      return Number((rawPrice + offsetDollars).toFixed(2));
+    }
+
+    function setScanningUI(scanning) {
+      state.isScanning = scanning;
+      el.scanMarketBtn.disabled = scanning;
+      if (scanning) {
+        el.scanSpinner.classList.remove('hidden');
+        el.scanIcon.classList.add('hidden');
+        el.scanBtnLabel.textContent = 'Scanning...';
+        el.feedDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+        el.feedStatusText.textContent = 'SCANNING XAU/USD...';
+        el.feedStatusText.className = 'text-[11px] font-bold uppercase tracking-wider text-amber-400';
+      } else {
+        el.scanSpinner.classList.add('hidden');
+        el.scanIcon.classList.remove('hidden');
+        el.scanBtnLabel.textContent = 'Scan Market';
+      }
+    }
+
+    async function scanMarketOnDemand() {
+      if (state.isScanning) return;
+      if (!state.apiKey) {
+        showToast('Please enter a valid Twelve Data API Key first.');
+        el.apiDrawer.classList.remove('hidden');
+        return;
+      }
+
+      setScanningUI(true);
+      let creditsSpentThisScan = 0;
+
+      try {
+        // Single parallel fetch: 1 credit for /price + 1 credit for /time_series (15min, 60 bars)
+        const priceUrl = `https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${encodeURIComponent(state.apiKey)}`;
+        const seriesUrl = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=15min&outputsize=60&apikey=${encodeURIComponent(state.apiKey)}`;
+
+        const [priceRes, seriesRes] = await Promise.all([
+          fetch(priceUrl),
+          fetch(seriesUrl)
+        ]);
+
+        const priceData = await priceRes.json();
+        const seriesData = await seriesRes.json();
+
+        let gotPrice = false;
+        let gotSeries = false;
+
+        if (priceData && priceData.price) {
+          creditsSpentThisScan += 1;
+          gotPrice = true;
+          const rawSpot = parseFloat(priceData.price);
+          state.prevPrice = state.livePrice;
+          state.livePrice = rawSpot;
+
+          const adjustedDisplay = getAdjustedMarketPrice(rawSpot);
+          el.livePriceDisplay.textContent = adjustedDisplay.toFixed(2);
+
+          if (state.prevPrice !== null && state.livePrice !== state.prevPrice) {
+            const diff = state.livePrice - state.prevPrice;
+            const sign = diff > 0 ? '+' : '';
+            el.livePriceDelta.textContent = `${sign}${diff.toFixed(2)}`;
+            el.livePriceDelta.className = diff > 0
+              ? 'font-mono text-xs font-bold text-emerald-400'
+              : 'font-mono text-xs font-bold text-rose-400';
+          }
+        }
+
+        if (seriesData && Array.isArray(seriesData.values) && seriesData.values.length >= 50) {
+          creditsSpentThisScan += 1;
+          gotSeries = true;
+          const closes = seriesData.values.map(c => parseFloat(c.close)).reverse();
+          state.technicals.ema9 = computeEMA(closes, 9);
+          state.technicals.ema21 = computeEMA(closes, 21);
+          state.technicals.ema50 = computeEMA(closes, 50);
+          state.technicals.rsi14 = computeRSI(closes, 14);
+          state.technicals.lastClose = closes[closes.length - 1];
+          state.technicals.loaded = true;
+        }
+
+        if (creditsSpentThisScan > 0) {
+          incrementDailyCredits(creditsSpentThisScan);
+        }
+
+        if (gotPrice || gotSeries) {
+          const nowStr = new Date().toLocaleTimeString();
+          el.feedDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          el.feedStatusText.textContent = `SCANNED • ${nowStr}`;
+          el.feedStatusText.className = 'text-[11px] font-bold uppercase tracking-wider text-emerald-400';
+          el.feedDetailNote.textContent = `Mode: On-Demand Scan (${creditsSpentThisScan} credits) • Last scan: ${nowStr}`;
+          evaluateSignalProbability();
+          showToast(`XAU/USD scanned (${creditsSpentThisScan} API credits used)`);
+        } else {
+          const errMsg = (priceData && priceData.message) || (seriesData && seriesData.message) || 'API limit or network error';
+          el.feedDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+          el.feedStatusText.textContent = 'SCAN ERROR';
+          el.feedStatusText.className = 'text-[11px] font-bold uppercase tracking-wider text-rose-400';
+          el.feedDetailNote.textContent = errMsg;
+          showToast('Scan failed — check API Key drawer for details');
+        }
+      } catch (err) {
+        el.feedDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        el.feedStatusText.textContent = 'OFFLINE / RETRY';
+        el.feedStatusText.className = 'text-[11px] font-bold uppercase tracking-wider text-rose-400';
+        showToast('Network error while scanning Twelve Data');
+      } finally {
+        setScanningUI(false);
+      }
+    }
+
+    // Standard Exponential Moving Average Helper
+    function computeEMA(prices, period) {
+      const k = 2 / (period + 1);
+      let ema = prices.slice(0, period).reduce((sum, val) => sum + val, 0) / period;
+      for (let i = period; i < prices.length; i++) {
+        ema = prices[i] * k + ema * (1 - k);
+      }
+      return ema;
+    }
+
+    // Standard Wilder's RSI (14) Helper
+    function computeRSI(prices, period = 14) {
+      let gains = 0;
+      let losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = prices[i] - prices[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+
+      for (let i = period + 1; i < prices.length; i++) {
+        const diff = prices[i] - prices[i - 1];
+        const gain = diff > 0 ? diff : 0;
+        const loss = diff < 0 ? -diff : 0;
+        avgGain = (avgGain * (period - 1) + gain) / period;
+        avgLoss = (avgLoss * (period - 1) + loss) / period;
+      }
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return 100 - (100 / (1 + rs));
+    }
+
+    // =========================================================================
+    // TRADE SIGNAL STRENGTH & PROBABILITY SCORING ENGINE (0% - 100%)
+    // =========================================================================
+    function evaluateSignalProbability() {
+      let score = 0;
+      const isBuy = state.direction === 'BUY';
+
+      // 1. EMA Trend Stack Alignment (Max +25%)
+      let emaPts = 0;
+      if (state.technicals.loaded) {
+        const { ema9, ema21, ema50, lastClose } = state.technicals;
+        const bullishStack = ema9 > ema21 && ema21 > ema50;
+        const bearishStack = ema9 < ema21 && ema21 < ema50;
+
+        if (bullishStack) {
+          el.marketBiasLabel.textContent = 'BULLISH STACK (9>21>50)';
+          el.marketBiasLabel.className = 'font-mono font-bold text-emerald-400';
+        } else if (bearishStack) {
+          el.marketBiasLabel.textContent = 'BEARISH STACK (9<21<50)';
+          el.marketBiasLabel.className = 'font-mono font-bold text-rose-400';
+        } else {
+          el.marketBiasLabel.textContent = 'CONSOLIDATION / MIXED';
+          el.marketBiasLabel.className = 'font-mono font-bold text-amber-400';
+        }
+
+        if (isBuy) {
+          if (bullishStack && lastClose > ema21) {
+            emaPts = 25;
+            el.indEmaDesc.textContent = `Aligned Bullish • 21 EMA: ${ema21.toFixed(1)}`;
+            el.indEmaDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+          } else if (lastClose > ema50) {
+            emaPts = 12;
+            el.indEmaDesc.textContent = `Above 50 EMA (${ema50.toFixed(1)}), mixed short EMAs`;
+            el.indEmaDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+          } else {
+            emaPts = 0;
+            el.indEmaDesc.textContent = `Counter-trend BUY below 50 EMA (${ema50.toFixed(1)})`;
+            el.indEmaDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+          }
+        } else {
+          if (bearishStack && lastClose < ema21) {
+            emaPts = 25;
+            el.indEmaDesc.textContent = `Aligned Bearish • 21 EMA: ${ema21.toFixed(1)}`;
+            el.indEmaDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+          } else if (lastClose < ema50) {
+            emaPts = 12;
+            el.indEmaDesc.textContent = `Below 50 EMA (${ema50.toFixed(1)}), mixed short EMAs`;
+            el.indEmaDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+          } else {
+            emaPts = 0;
+            el.indEmaDesc.textContent = `Counter-trend SELL above 50 EMA (${ema50.toFixed(1)})`;
+            el.indEmaDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+          }
+        }
+      } else {
+        emaPts = 10;
+        el.indEmaDesc.textContent = 'Click Scan Market for M15 EMA check';
+      }
+      score += emaPts;
+      el.indEmaPts.textContent = `+${emaPts}%`;
+      el.indEmaPts.className = emaPts >= 20 ? 'font-mono text-xs font-bold text-emerald-400' : (emaPts > 0 ? 'font-mono text-xs font-bold text-amber-400' : 'font-mono text-xs font-bold text-rose-400');
+
+      // 2. RSI (14) Momentum Check (Max +20%)
+      let rsiPts = 0;
+      if (state.technicals.loaded && state.technicals.rsi14 !== null) {
+        const rsi = state.technicals.rsi14;
+        if (isBuy) {
+          if (rsi >= 45 && rsi <= 68) {
+            rsiPts = 20;
+            el.indRsiDesc.textContent = `RSI ${rsi.toFixed(1)} — Healthy bullish momentum`;
+            el.indRsiDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+          } else if (rsi > 68) {
+            rsiPts = 5;
+            el.indRsiDesc.textContent = `RSI ${rsi.toFixed(1)} — Overbought, watch pullback`;
+            el.indRsiDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+          } else {
+            rsiPts = 5;
+            el.indRsiDesc.textContent = `RSI ${rsi.toFixed(1)} — Weak upside momentum`;
+            el.indRsiDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+          }
+        } else {
+          if (rsi >= 32 && rsi <= 55) {
+            rsiPts = 20;
+            el.indRsiDesc.textContent = `RSI ${rsi.toFixed(1)} — Healthy bearish momentum`;
+            el.indRsiDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+          } else if (rsi < 32) {
+            rsiPts = 5;
+            el.indRsiDesc.textContent = `RSI ${rsi.toFixed(1)} — Oversold, watch bounce`;
+            el.indRsiDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+          } else {
+            rsiPts = 5;
+            el.indRsiDesc.textContent = `RSI ${rsi.toFixed(1)} — Weak downside momentum`;
+            el.indRsiDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+          }
+        }
+      } else {
+        rsiPts = 10;
+        el.indRsiDesc.textContent = 'Awaiting on-demand M15 RSI scan';
+      }
+      score += rsiPts;
+      el.indRsiPts.textContent = `+${rsiPts}%`;
+      el.indRsiPts.className = rsiPts >= 15 ? 'font-mono text-xs font-bold text-emerald-400' : 'font-mono text-xs font-bold text-amber-400';
+
+      // 3. Risk Management Discipline Check (Max +15%)
+      let rrPts = 0;
+      if (state.rrRatio >= 2.0 && state.riskPercent <= 2.0) {
+        rrPts = 15;
+        el.indRrDesc.textContent = `1:${state.rrRatio.toFixed(1)} R:R • ${state.riskPercent.toFixed(1)}% disciplined risk`;
+        el.indRrDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+      } else if (state.rrRatio >= 1.5 && state.riskPercent <= 2.5) {
+        rrPts = 8;
+        el.indRrDesc.textContent = `1:${state.rrRatio.toFixed(1)} R:R • Moderate asymmetry`;
+        el.indRrDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+      } else {
+        rrPts = 0;
+        el.indRrDesc.textContent = `Suboptimal R:R (<1:1.5) or Risk > 2.5%`;
+        el.indRrDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+      }
+      score += rrPts;
+      el.indRrPts.textContent = `+${rrPts}%`;
+      el.indRrPts.className = rrPts === 15 ? 'font-mono text-xs font-bold text-emerald-400' : (rrPts > 0 ? 'font-mono text-xs font-bold text-amber-400' : 'font-mono text-xs font-bold text-rose-400');
+
+      const autoSubtotal = emaPts + rsiPts + rrPts;
+      el.autoScoreSubtotal.textContent = `${autoSubtotal} / 60%`;
+
+      // 4. Manual Price-Action Checkboxes (+15% + 15% + 10% = +40% max)
+      if (state.checkStructure) score += 15;
+      if (state.checkSession) score += 15;
+      if (state.checkNews) score += 10;
+
+      // Clamp 0 - 100
+      score = Math.max(0, Math.min(100, Math.round(score)));
+
+      // Animate Circular Arc Gauge (Circumference = 2 * PI * 66 = 414.69)
+      const circumference = 414.69;
+      const offset = circumference - (score / 100) * circumference;
+      el.gaugeArc.style.strokeDashoffset = offset.toFixed(2);
+      el.signalScorePct.textContent = `${score}%`;
+
+      // Update Gauge Color & Verdict Badge (75–100% A+ HIGH PROBABILITY, 50–74% MODERATE / WAIT, <50% WEAK / AVOID)
+      if (score >= 75) {
+        el.gaugeArc.setAttribute('class', 'text-emerald-400 transition-all duration-700 ease-out');
+        el.signalVerdictBadge.textContent = 'A+ HIGH PROBABILITY';
+        el.signalVerdictBadge.className = 'mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else if (score >= 50) {
+        el.gaugeArc.setAttribute('class', 'text-amber-400 transition-all duration-700 ease-out');
+        el.signalVerdictBadge.textContent = 'MODERATE / WAIT';
+        el.signalVerdictBadge.className = 'mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else {
+        el.gaugeArc.setAttribute('class', 'text-rose-500 transition-all duration-700 ease-out');
+        el.signalVerdictBadge.textContent = 'WEAK / AVOID';
+        el.signalVerdictBadge.className = 'mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      }
+    }
+
+    // =========================================================================
+    // GOLD POSITION SIZING & RISK CALCULATOR ENGINE
+    // =========================================================================
+    function setDirection(dir) {
+      state.direction = dir;
+
+      if (dir === 'BUY') {
+        el.btnBuy.className = 'py-2.5 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 shadow-sm';
+        el.btnSell.className = 'py-2.5 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-400 hover:text-slate-200 border border-transparent';
+        el.slDirectionHint.textContent = 'Below Entry';
+        el.directionBadge.textContent = 'BUY XAUUSD';
+        el.directionBadge.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      } else {
+        el.btnSell.className = 'py-2.5 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer bg-rose-500/15 text-rose-400 border border-rose-500/40 shadow-sm';
+        el.btnBuy.className = 'py-2.5 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-400 hover:text-slate-200 border border-transparent';
+        el.slDirectionHint.textContent = 'Above Entry';
+        el.directionBadge.textContent = 'SELL XAUUSD';
+        el.directionBadge.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30';
+      }
+
+      syncSlPriceFromPips();
+      calculateAll();
+    }
+
+    function syncSlPriceFromPips() {
+      const dollarMove = state.slPips * 0.10;
+      const newSl = state.direction === 'BUY'
+        ? state.entryPrice - dollarMove
+        : state.entryPrice + dollarMove;
+
+      state.slPrice = Math.max(0.01, Number(newSl.toFixed(2)));
+      el.slPrice.value = state.slPrice.toFixed(2);
+    }
+
+    function syncSlPipsFromPrice() {
+      const dollarMove = Math.abs(state.entryPrice - state.slPrice);
+      const pips = dollarMove / 0.10;
+      state.slPips = Math.max(0.1, Number(pips.toFixed(1)));
+      el.slPips.value = Number.isInteger(state.slPips) ? state.slPips : state.slPips.toFixed(1);
+    }
+
+    function updatePresetHighlights() {
+      el.riskPills.forEach(btn => {
+        const val = parseFloat(btn.dataset.risk);
+        if (Math.abs(val - state.riskPercent) < 0.001) {
+          btn.className = 'risk-pill py-2 rounded-lg text-xs font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 transition cursor-pointer';
+        } else {
+          btn.className = 'risk-pill py-2 rounded-lg text-xs font-mono font-medium bg-obsidian-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer';
+        }
+      });
+
+      el.rrPills.forEach(btn => {
+        const val = parseFloat(btn.dataset.rr);
+        if (Math.abs(val - state.rrRatio) < 0.001) {
+          btn.className = 'rr-pill py-2 rounded-lg text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition cursor-pointer';
+        } else {
+          btn.className = 'rr-pill py-2 rounded-lg text-xs font-mono font-medium bg-obsidian-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer';
+        }
+      });
+
+      if (state.riskPercent > 2.0) {
+        el.riskWarning.classList.remove('hidden');
+      } else {
+        el.riskWarning.classList.add('hidden');
+      }
+    }
+
+    function calculateAll() {
+      updatePresetHighlights();
+      evaluateSignalProbability();
+
+      let isValid = true;
+      if (state.direction === 'BUY' && state.slPrice >= state.entryPrice) {
+        isValid = false;
+        el.validationText.textContent = 'For a BUY trade, Stop Loss must be lower than Entry Price.';
+      } else if (state.direction === 'SELL' && state.slPrice <= state.entryPrice) {
+        isValid = false;
+        el.validationText.textContent = 'For a SELL trade, Stop Loss must be higher than Entry Price.';
+      } else if (state.balance <= 0 || state.riskPercent <= 0 || state.entryPrice <= 0) {
+        isValid = false;
+        el.validationText.textContent = 'Enter positive values for Balance, Risk %, and Entry Price.';
+      }
+
+      if (!isValid) {
+        el.validationBanner.classList.remove('hidden');
+        el.outLotSize.textContent = '0.00';
+        return;
+      } else {
+        el.validationBanner.classList.add('hidden');
+      }
+
+      const dollarRisk = state.balance * (state.riskPercent / 100);
+      const slDollarMove = Math.abs(state.entryPrice - state.slPrice);
+      const slPips = slDollarMove / 0.10;
+
+      const rawLots = dollarRisk / (state.contractSize * slDollarMove);
+      const exactDisplayLots = rawLots < 0.01 ? rawLots.toFixed(3) : rawLots.toFixed(2);
+
+      const actualDollarRisk = rawLots * state.contractSize * slDollarMove;
+      const ouncesTraded = rawLots * state.contractSize;
+      const valuePerDollarMove = ouncesTraded;
+      const valuePerPip = valuePerDollarMove * 0.10;
+
+      const tpDollarMove = slDollarMove * state.rrRatio;
+      const tpPips = slPips * state.rrRatio;
+      const tpPrice = state.direction === 'BUY'
+        ? state.entryPrice + tpDollarMove
+        : state.entryPrice - tpDollarMove;
+
+      const dollarProfit = actualDollarRisk * state.rrRatio;
+
+      el.outLotSize.textContent = exactDisplayLots;
+      el.outUnitsSubtitle.textContent = `${ouncesTraded.toFixed(2)} oz Gold • $${valuePerPip.toFixed(2)}/pip ($${valuePerDollarMove.toFixed(2)} per $1)`;
+
+      el.outDollarRisk.textContent = `-$${actualDollarRisk.toFixed(2)}`;
+      el.outSlDistance.textContent = `${slPips.toFixed(1).replace(/\.0$/, '')} pips ($${slDollarMove.toFixed(2)})`;
+
+      el.outRewardLabel.textContent = `Target (1:${state.rrRatio})`;
+      el.outDollarProfit.textContent = `+$${dollarProfit.toFixed(2)}`;
+      el.outTpDistance.textContent = `${tpPips.toFixed(1).replace(/\.0$/, '')} pips ($${tpDollarMove.toFixed(2)})`;
+
+      el.outSlPrice.textContent = state.slPrice.toFixed(2);
+      el.outEntryPrice.textContent = state.entryPrice.toFixed(2);
+      el.outTpHeader.textContent = `Take Profit (1:${state.rrRatio} TP)`;
+      el.outTpPrice.textContent = tpPrice.toFixed(2);
+
+      const totalParts = 1 + state.rrRatio;
+      el.barRatioText.textContent = `1R : ${state.rrRatio.toFixed(1).replace(/\.0$/, '')}R`;
+      el.barRiskSegment.style.width = `${(1 / totalParts) * 100}%`;
+      el.barRewardSegment.style.width = `${(state.rrRatio / totalParts) * 100}%`;
+
+      // Partial 50/50 Scale-Out
+      const halfLots = (rawLots / 2).toFixed(2);
+      const tp1Price = state.direction === 'BUY'
+        ? state.entryPrice + slDollarMove
+        : state.entryPrice - slDollarMove;
+      const tp1Profit = actualDollarRisk * 0.5;
+      const tp2Profit = dollarProfit * 0.5;
+
+      el.partialTp1Price.textContent = tp1Price.toFixed(2);
+      el.partialLot1.textContent = `Close ${halfLots} lot (+$${tp1Profit.toFixed(2)})`;
+      el.partialTp2Label.textContent = `TP2 (1:${state.rrRatio} Final)`;
+      el.partialTp2Price.textContent = tpPrice.toFixed(2);
+      el.partialLot2.textContent = `Runner ${halfLots} lot (+$${tp2Profit.toFixed(2)})`;
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    el.btnBuy.addEventListener('click', () => setDirection('BUY'));
+    el.btnSell.addEventListener('click', () => setDirection('SELL'));
+
+    el.balance.addEventListener('input', (e) => {
+      state.balance = parseFloat(e.target.value) || 0;
+      calculateAll();
+    });
+
+    el.contractSize.addEventListener('change', (e) => {
+      state.contractSize = parseFloat(e.target.value) || 100;
+      calculateAll();
+    });
+
+    el.riskPercent.addEventListener('input', (e) => {
+      state.riskPercent = parseFloat(e.target.value) || 0;
+      calculateAll();
+    });
+
+    el.riskPills.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.riskPercent = parseFloat(btn.dataset.risk);
+        el.riskPercent.value = state.riskPercent.toFixed(1);
+        calculateAll();
+      });
+    });
+
+    el.entryPrice.addEventListener('input', (e) => {
+      state.entryPrice = parseFloat(e.target.value) || 0;
+      if (state.entryPrice > 0) syncSlPriceFromPips();
+      calculateAll();
+    });
+
+    el.slPrice.addEventListener('input', (e) => {
+      state.slPrice = parseFloat(e.target.value) || 0;
+      if (state.slPrice > 0 && state.entryPrice > 0) syncSlPipsFromPrice();
+      calculateAll();
+    });
+
+    el.slPips.addEventListener('input', (e) => {
+      state.slPips = parseFloat(e.target.value) || 0;
+      if (state.slPips > 0 && state.entryPrice > 0) syncSlPriceFromPips();
+      calculateAll();
+    });
+
+    el.spreadOffset.addEventListener('input', (e) => {
+      state.spreadOffsetPips = parseFloat(e.target.value) || 0;
+      if (state.livePrice !== null) {
+        el.livePriceDisplay.textContent = getAdjustedMarketPrice(state.livePrice).toFixed(2);
+      }
+    });
+
+    el.rrRatio.addEventListener('input', (e) => {
+      state.rrRatio = parseFloat(e.target.value) || 1;
+      calculateAll();
+    });
+
+    el.rrPills.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.rrRatio = parseFloat(btn.dataset.rr);
+        el.rrRatio.value = state.rrRatio.toFixed(1);
+        calculateAll();
+      });
+    });
+
+    // Signal Checklist Listeners
+    el.chkStructure.addEventListener('change', (e) => {
+      state.checkStructure = e.target.checked;
+      evaluateSignalProbability();
+    });
+
+    el.chkSession.addEventListener('change', (e) => {
+      state.checkSession = e.target.checked;
+      evaluateSignalProbability();
+    });
+
+    el.chkNews.addEventListener('change', (e) => {
+      state.checkNews = e.target.checked;
+      evaluateSignalProbability();
+    });
+
+    // Sync Live Price (with Broker Spread Offset) to Entry Button
+    el.syncEntryBtn.addEventListener('click', () => {
+      if (state.livePrice !== null) {
+        state.entryPrice = getAdjustedMarketPrice(state.livePrice);
+        el.entryPrice.value = state.entryPrice.toFixed(2);
+        syncSlPriceFromPips();
+        calculateAll();
+        showToast(`Entry synced to ${state.entryPrice.toFixed(2)}`);
+      } else {
+        showToast('Click "Scan Market" first to fetch XAU/USD price.');
+      }
+    });
+
+    // Primary On-Demand Scan Market Button
+    el.scanMarketBtn.addEventListener('click', scanMarketOnDemand);
+
+    // Toggle API Settings Drawer
+    el.toggleApiBtn.addEventListener('click', () => el.apiDrawer.classList.toggle('hidden'));
+    el.toggleApiMobile.addEventListener('click', () => el.apiDrawer.classList.toggle('hidden'));
+
+    el.saveApiBtn.addEventListener('click', () => {
+      const key = el.apiKeyInput.value.trim();
+      if (key) {
+        state.apiKey = key;
+        try { localStorage.setItem(STORAGE_KEY_API, key); } catch (e) {}
+        showToast('Twelve Data API Key saved locally');
+      }
+    });
+
+    // Copy Execution Buttons with "Copied!" feedback
+    el.copyLotBtn.addEventListener('click', () => copyToClipboard(el.outLotSize.textContent, 'Lot Size', el.copyLotBtn));
+    el.copyEntryBtn.addEventListener('click', () => copyToClipboard(el.outEntryPrice.textContent, 'Entry Price', el.copyEntryBtn));
+    el.copySlBtn.addEventListener('click', () => copyToClipboard(el.outSlPrice.textContent, 'Stop Loss', el.copySlBtn));
+    el.copyTpBtn.addEventListener('click', () => copyToClipboard(el.outTpPrice.textContent, 'Take Profit', el.copyTpBtn));
+
+    // Reset Defaults (Zero API Credits Used)
+    el.resetBtn.addEventListener('click', () => {
+      state.direction = 'BUY';
+      state.balance = 1000;
+      state.contractSize = 100;
+      state.riskPercent = 1.0;
+      state.entryPrice = state.livePrice !== null ? getAdjustedMarketPrice(state.livePrice) : 3790.00;
+      state.slPips = 50;
+      state.spreadOffsetPips = 0;
+      state.rrRatio = 2.0;
+
+      el.balance.value = '1000';
+      el.contractSize.value = '100';
+      el.riskPercent.value = '1.0';
+      el.entryPrice.value = state.entryPrice.toFixed(2);
+      el.slPips.value = '50';
+      el.spreadOffset.value = '0';
+      el.rrRatio.value = '2.0';
+
+      setDirection('BUY');
+      showToast('Xylos FX reset to 1% Risk & 1:2 R:R');
+    });
+
+    // Boot Xylos FX in Zero-Credit Standby Mode on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      el.apiKeyInput.value = state.apiKey;
+      loadDailyCredits();
+      syncSlPriceFromPips();
+      calculateAll();
+    });
+  </script>
+</body>
+</html>
