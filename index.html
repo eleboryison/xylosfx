@@ -513,81 +513,168 @@ $('#account').onclick=()=>panel('profile');
 nav();paperUI();chatUI();draw();accountUI();restore();xyInit();$('#boot').hidden=true;loadList().then(ok=>{if(ok)scan()});
 </script></body></html>
 <script>
-/* XYLOS price action + candlestick psychology add-on.
-   Paste this whole block just above </body></html>, after the main script. */
+   <script>
+/* XYLOS 100-pattern add-on. Paste just above </body></html>, after any earlier add-on. */
 (()=>{
-const PA=[
- ['pin bar rejection','hammer (sellers rejected)','shooting star (buyers rejected)'],
- ['engulfing candle','bullish engulfing','bearish engulfing'],
- ['inside bar','inside bar in bullish context','inside bar in bearish context'],
- ['tweezer','tweezer bottom','tweezer top'],
- ['star reversal','morning star','evening star'],
- ['three-candle drive','three white soldiers','three black crows'],
- ['indecision after a move','doji: sellers tiring','doji: buyers tiring'],
- ['exhaustion candle','selling climax','buying climax'],
- ['swing structure','higher highs and higher lows','lower highs and lower lows'],
- ['support/resistance rejection','support held','resistance held'],
- ['buyer/seller pressure','buyers in control','sellers in control']
-];
-/* Positive = bullish, negative = bearish. Uses only candles 0..i. */
-function read(c,i){
- const k=c[i],p=c[i-1],q=c[i-2];
- let at=0;for(let j=i-13;j<=i;j++)at+=(c[j].h-c[j].l)/14;
- at=at||1e-9;
- const body=x=>Math.abs(x.c-x.o),col=x=>Math.sign(x.c-x.o),rng=k.h-k.l||1e-9;
- const up=k.h-Math.max(k.o,k.c),low=Math.min(k.o,k.c)-k.l;
- const move=Math.sign(p.c-c[i-5].c);
- const pin=rng<.6*at?0:low>=.6*rng&&up<=.2*rng?1:up>=.6*rng&&low<=.2*rng?-1:0;
- const engulf=col(k)&&col(k)===-col(p)&&body(k)>body(p)&&Math.max(k.o,k.c)>=Math.max(p.o,p.c)&&Math.min(k.o,k.c)<=Math.min(p.o,p.c)?col(k):0;
- const inside=k.h<p.h&&k.l>p.l?col(p):0;
- const tweezer=Math.abs(k.l-p.l)<.1*at&&col(p)<0&&col(k)>0?1:Math.abs(k.h-p.h)<.1*at&&col(p)>0&&col(k)<0?-1:0;
- const star=body(q)>.6*at&&body(p)<.3*at&&col(k)===-col(q)&&(k.c-(q.o+q.c)/2)*col(k)>0?col(k):0;
- const drive=col(k)&&col(p)===col(k)&&col(q)===col(k)&&[k,p,q].every(x=>body(x)>.4*at)&&(k.c-p.c)*col(k)>0&&(p.c-q.c)*col(k)>0?col(k):0;
- const doji=body(k)<=.1*rng?-move:0;
- const climax=body(k)>1.8*at&&col(k)===move?-col(k):0;
- /* Swing points count only once two later candles confirm them. */
- const H=[],L=[];
- for(let j=i-2;j>=Math.max(2,i-60)&&(H.length<2||L.length<2);j--){
-  const n=[c[j-2],c[j-1],c[j+1],c[j+2]];
-  if(H.length<2&&n.every(x=>c[j].h>x.h))H.push(c[j].h);
-  if(L.length<2&&n.every(x=>c[j].l<x.l))L.push(c[j].l);
- }
- const structure=H.length<2||L.length<2?0:H[0]>H[1]&&L[0]>L[1]?1:H[0]<H[1]&&L[0]<L[1]?-1:0;
- const level=L.length&&k.l<=L[0]+.2*at&&k.c>L[0]&&low>body(k)?1:H.length&&k.h>=H[0]-.2*at&&k.c<H[0]&&up>body(k)?-1:0;
- let pressure=0;for(let j=i-4;j<=i;j++){const x=c[j],r=x.h-x.l;if(r)pressure+=((x.c-x.l)/r*2-1)/5}
- return[pin,engulf,inside,tweezer,star,drive,doji,climax,structure,level,pressure];
+function read(data,i){
+ let av=0;for(let j=i-14;j<i;j++)av+=Math.abs(data[j].c-data[j].o)/14;
+ av=av||1e-9;
+ const M=k=>{const b=Math.abs(k.c-k.o),r=k.h-k.l||1e-9,top=Math.max(k.o,k.c),bot=Math.min(k.o,k.c),u=k.h-top,d=bot-k.l,dj=b<=.1*r;
+  return{...k,b,r,u,d,top,bot,mid:(k.o+k.c)/2,dj,g:k.c>k.o&&!dj,x:k.c<k.o&&!dj,L:b>1.3*av&&!dj,S:b<.6*av}};
+ const[q,p,z,w,v]=[0,1,2,3,4].map(n=>M(data[i-n]));
+ const e=.1*av,eq=(a,b)=>Math.abs(a-b)<=e,no=s=>s<=.05*q.r;
+ const T=n=>Math.sign(data[i-n].c-data[i-n-5].c),U=n=>T(n)>0,D=n=>T(n)<0;
+ const gu=(a,b)=>b.l>a.h,gd=(a,b)=>b.h<a.l,bu=(a,b)=>b.bot>a.top,bd=(a,b)=>b.top<a.bot;
+ const ins=(a,b)=>b.top<=a.top&&b.bot>=a.bot&&b.b<a.b,eng=(a,b)=>b.top>=a.top&&b.bot<=a.bot&&b.b>a.b;
+ const ham=k=>!k.dj&&k.d>=2*k.b&&k.u<=.15*k.r,inv=k=>!k.dj&&k.u>=2*k.b&&k.d<=.15*k.r;
+ const maru=k=>k.L&&k.u+k.d<=.05*k.r,spin=k=>!k.dj&&k.b<=.35*k.r&&k.u>k.b&&k.d>k.b;
+ const wave=q.b<=.2*q.r&&q.u>=.35*q.r&&q.d>=.35*q.r&&q.r>2*av;
+ const G=[z,p,q].every(k=>k.g),X=[z,p,q].every(k=>k.x),up3=q.c>p.c&&p.c>z.c,dn3=q.c<p.c&&p.c<z.c;
+ const harB=p.x&&p.L&&ins(p,q)&&D(2),harS=p.g&&p.L&&ins(p,q)&&U(2);
+ const engB=p.x&&q.g&&eng(p,q),engS=p.g&&q.x&&eng(p,q);
+ const morn=z.x&&z.L&&p.S&&p.top<z.mid&&q.g&&q.c>z.mid&&D(3);
+ const eve=z.g&&z.L&&p.S&&p.bot>z.mid&&q.x&&q.c<z.mid&&U(3);
+ const small=[w,z,p],run=s=>{for(let j=i-7;j<=i;j++)if((data[j].c-data[j-1].c)*s<=0)return false;return true};
+ const R=[];let n=0;
+ const A=(name,bias,hit)=>{n++;if(hit)R.push({n,name,bias})};
+ /* single candles 1-28 */
+ A('Doji',0,q.dj);
+ A('Long-legged doji',0,q.dj&&q.u>.3*q.r&&q.d>.3*q.r&&q.r>av);
+ A('Dragonfly doji',1,q.dj&&q.d>=.7*q.r);
+ A('Gravestone doji',-1,q.dj&&q.u>=.7*q.r);
+ A('Four-price doji',0,q.h===q.l);
+ A('Northern doji',0,q.dj&&U(1));
+ A('Southern doji',0,q.dj&&D(1));
+ A('Hammer',1,ham(q)&&D(1));
+ A('Hanging man',-1,ham(q)&&U(1));
+ A('Inverted hammer',1,inv(q)&&D(1));
+ A('Shooting star',-1,inv(q)&&U(1));
+ A('Takuri line',1,q.d>=3*q.b&&q.d>=.7*q.r&&no(q.u)&&D(1));
+ A('White marubozu',1,q.g&&maru(q));
+ A('Black marubozu',-1,q.x&&maru(q));
+ A('Opening white marubozu',1,q.g&&q.L&&no(q.d)&&!no(q.u));
+ A('Opening black marubozu',-1,q.x&&q.L&&no(q.u)&&!no(q.d));
+ A('Closing white marubozu',1,q.g&&q.L&&no(q.u)&&!no(q.d));
+ A('Closing black marubozu',-1,q.x&&q.L&&no(q.d)&&!no(q.u));
+ A('Long white day',1,q.g&&q.L);
+ A('Long black day',-1,q.x&&q.L);
+ A('Short white candle',0,q.g&&q.S);
+ A('Short black candle',0,q.x&&q.S);
+ A('White spinning top',0,q.g&&spin(q));
+ A('Black spinning top',0,q.x&&spin(q));
+ A('High wave',0,wave);
+ A('Rickshaw man',0,q.dj&&q.r>av&&Math.abs(q.mid-(q.h+q.l)/2)<=.1*q.r);
+ A('Bullish belt hold',1,q.g&&q.L&&no(q.d)&&D(1));
+ A('Bearish belt hold',-1,q.x&&q.L&&no(q.u)&&U(1));
+ /* two candles 29-60 */
+ A('Bullish engulfing',1,engB&&D(2));
+ A('Bearish engulfing',-1,engS&&U(2));
+ A('Bullish harami',1,harB&&q.g);
+ A('Bearish harami',-1,harS&&q.x);
+ A('Bullish harami cross',1,harB&&q.dj);
+ A('Bearish harami cross',-1,harS&&q.dj);
+ A('Piercing line',1,p.x&&p.L&&q.g&&q.o<p.c&&q.c>p.mid&&q.c<p.o&&D(2));
+ A('Dark cloud cover',-1,p.g&&p.L&&q.x&&q.o>p.c&&q.c<p.mid&&q.c>p.o&&U(2));
+ A('Tweezer bottom',1,eq(p.l,q.l)&&p.x&&q.g&&D(2));
+ A('Tweezer top',-1,eq(p.h,q.h)&&p.g&&q.x&&U(2));
+ A('Bullish kicking',1,p.x&&q.g&&maru(p)&&maru(q)&&gu(p,q));
+ A('Bearish kicking',-1,p.g&&q.x&&maru(p)&&maru(q)&&gd(p,q));
+ A('Bullish meeting lines',1,p.x&&p.L&&q.g&&q.L&&eq(p.c,q.c)&&D(2));
+ A('Bearish meeting lines',-1,p.g&&p.L&&q.x&&q.L&&eq(p.c,q.c)&&U(2));
+ A('Bullish separating lines',1,p.x&&q.g&&eq(p.o,q.o)&&U(2));
+ A('Bearish separating lines',-1,p.g&&q.x&&eq(p.o,q.o)&&D(2));
+ A('Homing pigeon',1,p.x&&q.x&&p.L&&ins(p,q)&&D(2));
+ A('Descending hawk',-1,p.g&&q.g&&p.L&&ins(p,q)&&U(2));
+ A('Matching low',1,p.x&&q.x&&eq(p.c,q.c)&&D(2));
+ A('Matching high',-1,p.g&&q.g&&eq(p.c,q.c)&&U(2));
+ A('Bullish doji star',1,p.x&&p.L&&q.dj&&bd(p,q)&&D(2));
+ A('Bearish doji star',-1,p.g&&p.L&&q.dj&&bu(p,q)&&U(2));
+ const neck=p.x&&p.L&&q.g&&q.o<p.l&&D(2);
+ A('On neck',-1,neck&&eq(q.c,p.l));
+ A('In neck',-1,neck&&q.c>=p.c&&q.c<=p.c+.15*p.b);
+ A('Thrusting',-1,neck&&q.c>p.c+.15*p.b&&q.c<p.mid);
+ A('Rising window',1,gu(p,q));
+ A('Falling window',-1,gd(p,q));
+ A('Last engulfing bottom',1,p.g&&q.x&&eng(p,q)&&D(2));
+ A('Last engulfing top',-1,p.x&&q.g&&eng(p,q)&&U(2));
+ A('Above the stomach',1,p.x&&q.g&&q.o>=p.mid&&q.c>=p.mid&&D(2));
+ A('Below the stomach',-1,p.g&&q.x&&q.o<=p.mid&&q.c<=p.mid&&U(2));
+ A('Inside bar',0,q.h<p.h&&q.l>p.l);
+ /* three candles 61-88 */
+ A('Morning star',1,morn);
+ A('Evening star',-1,eve);
+ A('Morning doji star',1,morn&&p.dj);
+ A('Evening doji star',-1,eve&&p.dj);
+ A('Bullish abandoned baby',1,morn&&p.dj&&gd(z,p)&&gu(p,q));
+ A('Bearish abandoned baby',-1,eve&&p.dj&&gu(z,p)&&gd(p,q));
+ A('Three white soldiers',1,G&&up3&&[z,p,q].every(k=>!k.S&&k.u<.3*k.r));
+ A('Three black crows',-1,X&&dn3&&[z,p,q].every(k=>!k.S&&k.d<.3*k.r));
+ A('Identical three crows',-1,X&&dn3&&eq(p.o,z.c)&&eq(q.o,p.c));
+ A('Three inside up',1,z.x&&z.L&&ins(z,p)&&q.g&&q.c>z.o&&D(3));
+ A('Three inside down',-1,z.g&&z.L&&ins(z,p)&&q.x&&q.c<z.o&&U(3));
+ A('Three outside up',1,z.x&&p.g&&eng(z,p)&&q.g&&q.c>p.c&&D(3));
+ A('Three outside down',-1,z.g&&p.x&&eng(z,p)&&q.x&&q.c<p.c&&U(3));
+ A('Bullish tri-star',1,z.dj&&p.dj&&q.dj&&p.mid<z.mid&&p.mid<q.mid&&D(3));
+ A('Bearish tri-star',-1,z.dj&&p.dj&&q.dj&&p.mid>z.mid&&p.mid>q.mid&&U(3));
+ A('Advance block',0,G&&up3&&q.b<p.b&&p.b<z.b&&q.u>z.u&&U(3));
+ A('Deliberation',0,G&&up3&&z.L&&p.L&&q.S);
+ A('Two crows',-1,z.g&&z.L&&p.x&&bu(z,p)&&q.x&&q.o<p.o&&q.o>p.c&&q.c<z.c&&q.c>z.o);
+ A('Upside gap two crows',-1,z.g&&z.L&&p.x&&bu(z,p)&&q.x&&eng(p,q)&&q.c>z.c);
+ A('Unique three river bottom',1,z.x&&z.L&&p.x&&ins(z,p)&&p.l<z.l&&q.g&&q.S&&q.c<p.c&&D(3));
+ A('Three stars in the south',1,X&&z.d>z.b&&p.b<z.b&&p.l>z.l&&q.S&&q.h<=p.h&&q.l>=p.l);
+ A('Stick sandwich',1,z.x&&p.g&&p.l>z.c&&q.x&&eq(q.c,z.c)&&D(3));
+ A('Upside tasuki gap',1,z.g&&p.g&&gu(z,p)&&q.x&&q.o<p.c&&q.o>p.o&&q.c<p.o&&q.c>z.h);
+ A('Downside tasuki gap',-1,z.x&&p.x&&gd(z,p)&&q.g&&q.o>p.c&&q.o<p.o&&q.c>p.o&&q.c<z.l);
+ A('Bullish side-by-side white lines',1,z.g&&p.g&&q.g&&bu(z,p)&&bu(z,q)&&eq(p.o,q.o));
+ A('Bearish side-by-side white lines',-1,z.x&&p.g&&q.g&&bd(z,p)&&bd(z,q)&&eq(p.o,q.o));
+ A('Upside gap three methods',1,z.g&&p.g&&gu(z,p)&&q.x&&q.o>p.o&&q.o<p.c&&q.c<z.c&&q.c>z.o);
+ A('Collapsing doji star',-1,z.g&&p.dj&&gd(z,p)&&q.x&&gd(p,q)&&U(3));
+ /* four or more 89-100 */
+ const x3=[w,z,p].every(k=>k.x)&&p.c<z.c&&z.c<w.c,g3=[w,z,p].every(k=>k.g)&&p.c>z.c&&z.c>w.c;
+ A('Bullish three-line strike',1,g3&&q.x&&q.o>=p.c&&q.c<=w.o);
+ A('Bearish three-line strike',-1,x3&&q.g&&q.o<=p.c&&q.c>=w.o);
+ A('Concealing baby swallow',1,[w,z,p,q].every(k=>k.x)&&maru(w)&&maru(z)&&p.o<z.c&&p.h>z.c&&eng(p,q));
+ A('Rising three methods',1,v.g&&v.L&&small.every(k=>k.S&&k.top<v.h&&k.bot>v.l)&&p.c<w.c&&q.g&&q.c>v.c);
+ A('Falling three methods',-1,v.x&&v.L&&small.every(k=>k.S&&k.top<v.h&&k.bot>v.l)&&p.c>w.c&&q.x&&q.c<v.c);
+ A('Mat hold',1,v.g&&v.L&&bu(v,w)&&small.every(k=>k.S&&k.bot>v.mid)&&q.g&&q.c>Math.max(w.h,z.h,p.h));
+ A('Ladder bottom',1,[v,w,z,p].every(k=>k.x)&&w.c<v.c&&z.c<w.c&&p.u>p.b&&q.g&&q.o>p.o);
+ A('Bullish breakaway',1,v.x&&v.L&&w.x&&bd(v,w)&&z.c<w.c&&p.c<z.c&&q.g&&q.c>w.o&&q.c<v.c);
+ A('Bearish breakaway',-1,v.g&&v.L&&w.g&&bu(v,w)&&z.c>w.c&&p.c>z.c&&q.x&&q.c<w.o&&q.c>v.c);
+ A('Eight new price lines',0,run(1)||run(-1));
+ const base=[z,p].every(k=>k.S),w5=M(data[i-5]);
+ A('Tower bottom',1,(w5.x&&w5.L||v.x&&v.L)&&w.S&&base&&q.g&&q.L);
+ A('Tower top',-1,(w5.g&&w5.L||v.g&&v.L)&&w.S&&base&&q.x&&q.L);
+ return R;
 }
-const labels=v=>v.map((x,j)=>Math.abs(x)>=(j===10?.3:.5)?PA[j][x>0?1:2]:null).filter(Boolean);
+/* Net bias per group: +1 all bullish, -1 all bearish. */
+const GROUPS=[[1,28],[29,60],[61,88],[89,100]];
+const vote=hits=>GROUPS.map(([a,b])=>{const s=hits.filter(h=>h.n>=a&&h.n<=b&&h.bias);return s.length?s.reduce((t,h)=>t+h.bias,0)/s.length:0});
 
-/* 1. Feed the new inputs into training, replay and live calls. */
 const baseFeatures=xyFeatures;
-xyFeatures=(c,h,sec)=>baseFeatures(c,h,sec).map((row,i)=>row&&row.concat(read(c,i)));
-XY_NAMES.push(...PA.map(x=>x[0]));
+xyFeatures=(c,h,sec)=>baseFeatures(c,h,sec).map((row,i)=>row&&row.concat(vote(read(c,i))));
+XY_NAMES.push('single-candle patterns','two-candle patterns','three-candle patterns','multi-candle patterns');
 
-/* 2. Record what the candles showed when each call was made. */
 const basePredict=xyPredict;
 xyPredict=target=>{
  basePredict(target);
  if(!XY.sig||XY.sig.target!==target)return;
  const c=merge(XY.deep,S.m).filter(k=>k.t<target);
- XY.sig.pa=labels(read(c,c.length-1));
+ XY.sig.patterns=read(c,c.length-1).map(h=>h.name+(h.bias>0?' ▲':h.bias<0?' ▼':' •'));
  xyUI();
 };
-
-/* 3. Show it on the signal card. */
 const baseUI=xyUI;
 xyUI=()=>{
  baseUI();
  const g=XY.sig,card=document.querySelector('#xycard');
- if(!g||!g.pa||!card)return;
+ if(!g||!g.patterns||!card)return;
  const el=document.createElement('small');
  el.style.marginTop='6px';
- el.textContent='Candle reading: '+(g.pa.join(', ')||'no clear pattern');
+ el.textContent='Patterns: '+(g.patterns.join(', ')||'none');
  card.appendChild(el);
 };
-
-/* 4. Let Onenu see it. */
 const baseSnapshot=snapshot;
-snapshot=()=>baseSnapshot()+'\nXYLOS candle reading at last call: '+(XY.sig?.pa?.join(', ')||'none');
+snapshot=()=>baseSnapshot()+'\nCandle patterns at last XYLOS call: '+(XY.sig?.patterns?.join(', ')||'none');
 })();
 </script>
+
+/
