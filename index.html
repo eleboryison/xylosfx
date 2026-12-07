@@ -511,7 +511,8 @@ $('#aisave').onclick=()=>{AI.provider=$('#provider').value;AI.key=$('#key').valu
 $('#clear').onclick=()=>{AI.log=[];store.set('ox.chat',null);chatUI()};
 $('#account').onclick=()=>panel('profile');
 nav();paperUI();chatUI();draw();accountUI();restore();xyInit();$('#boot').hidden=true;loadList().then(ok=>{if(ok)scan()});
-</script></body></html>
+</script>
+<script>
 /* XYLOS 100-pattern add-on. Paste just above </body></html>, after any earlier add-on. */
 (()=>{
 function read(data,i){
@@ -674,5 +675,4 @@ const baseSnapshot=snapshot;
 snapshot=()=>baseSnapshot()+'\nCandle patterns at last XYLOS call: '+(XY.sig?.patterns?.join(', ')||'none');
 })();
 </script>
-
-/
+</body></html>
