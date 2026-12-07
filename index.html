@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYLOS BINARY // QUANTUM FLOW DESK v6</title>
+<title>XYLOS BINARY // QUANTUM FLOW DESK v7</title>
 <style>
 :root{--bg:#090C11;--pane:#10151D;--raise:#161D28;--line:#212A37;--tx:#E8ECF2;--mu:#8B95A7;--gold:#D4AF37;--up:#10B981;--dn:#EF4444;--r:12px}
 *{box-sizing:border-box}html,body{margin:0}
@@ -141,7 +141,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  .cells{gap:3px}.cells div{min-height:40px;font-size:13px}.cells small{font-size:9px}}
 </style></head><body>
 <header>
- <h1>XYLOS BINARY<span>Quantum Flow Desk v6</span></h1>
+ <h1>XYLOS BINARY<span>Quantum Flow Desk v7</span></h1>
  <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">STARTING…</span></div>
 </header>
 <div id="dbg"></div>
@@ -150,7 +150,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  <section class="desk" id="top">
   <div><small>Current candle closes in</small><span id="cd">--:--</span><small id="cdn">Waiting for live candles</small></div>
   <div class="sig"><small id="blab">NEXT TRADE</small><div id="bdir">STANDBY</div><small id="bsub">Waiting for live candles</small><small id="bst"></small></div>
-  <div><small>Points (15 seats × 10 max)</small><b id="bch">--</b><div class="abar"><i id="abar"></i></div><small id="bchs"></small></div>
+  <div><small>Chance of the lead colour (candle 1)</small><b id="bch">--</b><div class="abar"><i id="abar"></i></div><small id="bchs"></small></div>
  </section>
 
  <section class="p">
@@ -172,7 +172,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
 
  <div class="lower">
   <section class="p">
-   <div class="ph"><h2>The vote</h2><small>5 teams · 3 seats · up to 10 points each · total decides</small></div>
+   <div class="ph"><h2>The vote</h2><small>probability decides · points describe the market</small></div>
    <div class="pb">
     <div class="vd" id="vd"><b id="vdt">STANDBY</b><small id="vds">Waiting for live candles</small></div>
     <div id="chk"></div>
@@ -202,6 +202,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
   <p><b>How the call is made:</b> 15 seats in 5 teams look at every closed candle. Each seat gives 1 to 10 points to BUY or SELL according to how confident it is, and the points are added up. Trend: EMA 9/21, EMA 21/50, higher timeframe (15m for 1 and 2 min charts, 1h for 5 min). Momentum: RSI, Stochastic, MACD. Chart indicators: Bollinger Bands, ZigZag (2.5 ATR reversal), Fractals. Candlesticks: reversal pattern, continuation pattern, candle pressure. Price action: market structure, support and resistance, 20-candle breakout.</p>
   <p>Confidence is not fixed. A seat gives its full points only when the market is behaving the way that seat expects. If price crosses back through an average, momentum fades, a leg is retraced, a breakout fails or a band is being walked, the seat drops to a minimal vote of 1 to 3 points. Candle patterns score by location: an engulfing candle or shooting star at resistance, or a hammer or pin bar at support, scores high; the same pattern in open space scores low. In a ranging market RSI, Stochastic and Bollinger fade extremes (more points if they are turning back); in a trending market they follow the move (fewer points if exhausted).</p>
   <p>After the points are added, the desk grades the call by strength and alignment: STRONG needs a net lead of 45+ points with 70%+ of all points on the winning side; GOOD needs 25+ and 62%+; anything lower is WEAK. The side with more points makes the call; the grade tells you how much agreement stands behind it.</p>
+  <p><b>The final verdict is a probability.</b> The 15 seats still read the market, but their points are only a description of the situation. The desk then looks back through the loaded candles for the past moments that looked most like now (same team-by-team point picture and market type), and counts how often the next three candles after each of them were green and how often red. Those frequencies, pulled slightly toward the overall green/red rate, are the chance of GREEN or RED for candle 1, 2 and 3. Candle 1 is the one that opens when the current candle closes, the trade candle. A call is only given when the lead colour is at least 1 point above break-even at your payout and its lower confidence bound is above 50%, so a random wobble in a coin-flip market does not produce a call; otherwise the verdict is NO TRADE. EDGE means even the lower bound beats break-even; LEAN means the estimate does but the lower bound does not. Dojis are left out of the counts.</p>
   <p>The call locks 10 seconds before the candle closes and is for the next candle. Points show agreement and confidence, not win probability. No method predicts price with certainty. Trade only what you can afford to lose.</p>
   <p>Optional Polygon key (stored only in this browser, never in the code): <input type="text" id="pk" placeholder="Polygon API key" autocomplete="off" style="width:260px"></p>
  </details>
@@ -256,7 +257,7 @@ const API='https://api.polygon.io';
 let KEY='';try{KEY=localStorage.getItem('xylosPolyKey')||''}catch(e){}
 const $=id=>document.getElementById(id);
 let liveSrc=null,pend=null,rid=0,ws=null,stop=false,exp=1,forming=null,candles=[],price=null,busy=false,step=0,pnl=0,wc=0,lc=0,ind=null,pred=null,lvl=null,lastTick=0,lastLoad=0,lastData=0,loadId=0;
-let off=0,NV=60,ySc=1,yOff=0,anchorT=null,hoverI=null,unread=0,curV=null,decKey=null;const geo={L:8,step:0,N:0};
+let off=0,NV=60,ySc=1,yOff=0,anchorT=null,hoverI=null,unread=0,curV=null,curP=null,decKey=null;const geo={L:8,step:0,N:0};
 
 /* ---------- tiny DOM helpers: only touch the page when a value really changed (no flicker) ---------- */
 const cache={};
@@ -603,6 +604,63 @@ function voteAt(c,m,X){
  let cnt=0,tt=0;for(let i=Math.max(0,m-200);i<=m;i++)if(X.AT[i]!=null){tt++;if(X.AT[i]<=X.AT[m])cnt++}
  return{dir,nb,ns,net,al,seatsAgree:agree,strong,grade,V,reg,adx,er,pct:X.AT[m]!=null&&tt?Math.round(cnt/tt*100):50,hb,pt,L,lv:nearLv(L.filter(x=>x.w>=.8),cl),atr,k,rsi:X.R[m]}}
 
+
+/* ====================================================================================
+   PROBABILITY MODEL (the final verdict). For the current situation, find the past candles whose
+   indicator picture (5 team point totals, net points, market type) was most alike, and count how often
+   the 3 candles that opened after each of them were green / red. HZ = candle offsets from the last closed
+   candle: +1 is the candle still forming, so the trade candle is +2, then +3 and +4.
+   ==================================================================================== */
+const HZ=[2,3,4];
+let hist=null,histBusy=false,histReq=null,probMemo=null;
+function featOf(sg){const f=TEAMS.map(t=>teamPts(sg,t)/30);f.push(sg.net/150*2);f.push(sg.reg==='trending'?.5:0);return f}
+function buildHist(C,keep){const X=mkCtx(C),F=[],O=[],SG=[];
+ for(let i=60;i<C.length-4;i++){const sg=voteAt(C,i,X);F.push(featOf(sg));if(keep)SG.push(sg);
+  O.push(HZ.map(h=>{const q=C[i+h];return q.c>q.o?1:q.c<q.o?-1:0}))}
+ return{F,O,SG}}
+/* limit = only the first `limit` history rows may be used (the lab uses this to stay strictly out-of-sample) */
+function estimate(F,O,f,limit){
+ const n=Math.min(limit,F.length);if(n<150)return null;
+ const d=new Array(n);for(let i=0;i<n;i++){let s=0;const r=F[i];for(let j=0;j<f.length;j++){const x=r[j]-f[j];s+=x*x}d[i]=[s,i]}
+ d.sort((a,b)=>a[0]-b[0]);
+ const k=Math.min(150,Math.max(40,Math.floor(n*.15))),nb=d.slice(0,k),PRIOR=20;
+ const h=HZ.map((_,z)=>{let gA=0,rA=0,g=0,r=0;
+  for(let i=0;i<n;i++){const o=O[i][z];if(o>0)gA++;else if(o<0)rA++}
+  nb.forEach(([,i])=>{const o=O[i][z];if(o>0)g++;else if(o<0)r++});
+  const base=gA/((gA+rA)||1),m=g+r,ci=wil(g,m);
+  return{g,r,m,base,p:(g+PRIOR*base)/(m+PRIOR),lo:ci.lo==null?0:ci.lo,hi:ci.hi==null?1:ci.hi}});
+ const cnt={};let g2=0,r2=0;
+ nb.forEach(([,i])=>{const s=O[i].map(o=>o>0?'G':o<0?'R':'-').join('');cnt[s]=(cnt[s]||0)+1;
+  if(O[i].filter(o=>o>0).length>=2)g2++;if(O[i].filter(o=>o<0).length>=2)r2++});
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+ return{h,k,n,seq:top?{s:top[0],p:top[1]/k}:null,g2:g2/k,r2:r2/k}}
+/* A call needs BOTH: the estimate clears break-even by 1 point, AND the lead colour's 95% lower bound is above 50%
+   (so random wobble in a coin-flip market rarely produces a call). EDGE = even the lower bound clears break-even. */
+function callOf(e,be){const lead=e.p>=.5?'b':'s',pl=lead==='b'?e.p:1-e.p,leadLo=lead==='b'?e.lo:1-e.hi;
+ const trade=pl>=be+.01&&leadLo>.5;return{lead,pl,leadLo,trade,grade:!trade?'NO EDGE':leadLo>be?'EDGE':'LEAN'}}
+function verdictOf(E,be){return Object.assign({E,be},callOf(E.h[0],be))}
+function probFrom(H,sg){const be=1/(1+((+$('pay').value||85)/100)),E=estimate(H.F,H.O,featOf(sg),H.F.length);
+ if(!E)return{short:true,have:H.F.length,need:150};return verdictOf(E,be)}
+/* the history table is rebuilt once per new closed candle (in the background), the verdict is cached per candle */
+function getProb(sg){
+ if(!candles.length)return null;
+ const k=$('sym').value+'|'+exp+'|'+candles[candles.length-1].t+'|'+candles.length+'|'+($('pay').value||'');
+ const hk=$('sym').value+'|'+exp+'|'+candles[candles.length-1].t+'|'+candles.length;
+ if(!hist||hist.key!==hk){
+  if(!histBusy&&histReq!==hk){histBusy=true;histReq=hk;const C=candles.slice();
+   setTimeout(()=>{try{hist=buildHist(C,false);hist.key=hk}catch(e){hist=null}histBusy=false},30)}
+  return null}
+ if(probMemo&&probMemo.key===k)return probMemo.v;
+ const v=probFrom(hist,sg);probMemo={key:k,v};return v}
+function probHtml(pr){
+ if(!pr)return'<div class="lm">Building the probability model from the loaded candles…</div>';
+ if(pr.short)return'<div class="lm">Not enough history for a probability yet ('+pr.have+' usable past situations, 150 needed).</div>';
+ const E=pr.E,pc=x=>Math.round(x*100);
+ const rows=E.h.map((e,i)=>{const g=pc(e.p),lead=g>=50;
+  return`<div class="ck ${lead?'y':'n'}"><i>${lead?'▲':'▼'}</i><span>Candle ${i+1}${i===0?' (trade candle)':''}</span><em>GREEN ${g}% · RED ${100-g}% · green range ${pc(e.lo)}–${pc(e.hi)}%</em></div>`}).join('');
+ return'<h3>Chance of the next 3 candles (final verdict)</h3>'+rows
+  +'<div class="lm">'+(E.seq?'Most common sequence in similar situations: <b>'+E.seq.s.split('').join(' ')+'</b> ('+pc(E.seq.p)+'%). ':'')+'At least 2 of 3 green: '+pc(E.g2)+'% · at least 2 of 3 red: '+pc(E.r2)+'%.<br>Built from the '+E.k+' most similar past situations out of '+E.n+'. Break-even at your payout: '+pc(pr.be)+'%. A call needs the lead colour at '+pc(pr.be+.01)+'% or more and a statistically reliable lead over 50%.</div>'}
+
 const score=sg=>Math.max(sg.nb,sg.ns)+'–'+Math.min(sg.nb,sg.ns);
 const teamPts=(sg,t)=>sg.V.filter(x=>x.team===t).reduce((a,x)=>a+x.v,0);
 function names(sg,sign){return sg.V.filter(x=>sgn(x.v)===sign).map(x=>x.name+' '+Math.abs(x.v)).join(', ')||'none'}
@@ -615,7 +673,7 @@ function hms(t){return new Date(t*1000).toLocaleTimeString([],{hour12:false})}
 function mmss(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 
 /* ---------- SIGNAL LOG: every locked call is judged win/loss (a doji counts as a loss). New storage key so results from older vote systems are not mixed in. ---------- */
-const LOGKEY='xylosSigLogV6';
+const LOGKEY='xylosSigLogV7';
 let sigLog=[];try{sigLog=JSON.parse(localStorage.getItem(LOGKEY)||'[]')}catch(e){}
 function logSig(t,ui){const s=$('sym').value,per=exp*60;
  if(sigLog.some(e=>e.s===s&&e.per===per&&e.t===t))return;
@@ -637,7 +695,7 @@ function perf(){
  const cells=L.slice(-15).map(r=>`<div class="${clsOf(r.o)}" title="${fdt(r.t+r.per)} · ${r.d==='b'?'BUY':'SELL'} · ${r.o==='p'?'waiting for the trade candle to close':r.o==='x'?'result unknown (candle no longer loaded)':r.o?'WIN':'LOSS (a doji counts as a loss)'}">${r.d==='b'?'▲':'▼'}<small>${txtOf(r.o)}</small></div>`).join('');
  setH('pcells',cells||'<div class="lm">No calls yet on this market and timeframe.</div>');
  const rows=L.slice().reverse().map(r=>`<div class="sr"><span>${fdt(r.t+r.per)}</span><span class="${r.d==='b'?'sb':'ss'}">${r.d==='b'?'▲ BUY':'▼ SELL'}</span><span>${r.sc}</span><span class="${r.o==='p'||r.o==='x'?'rp':r.o?'rw':'rl'}">${txtOf(r.o)}</span></div>`).join('');
- setH('plist',L.length?'<div class="sr h"><span>TRADE CANDLE</span><span>SIDE</span><span>POINTS</span><span>RESULT</span></div>'+rows:'<div class="lm" style="padding:10px">Nothing saved yet for this market and timeframe.</div>');
+ setH('plist',L.length?'<div class="sr h"><span>TRADE CANDLE</span><span>SIDE</span><span>CHANCE</span><span>RESULT</span></div>'+rows:'<div class="lm" style="padding:10px">Nothing saved yet for this market and timeframe.</div>');
  setT('pst',S.rate==null?(S.n?S.n+' given · no result yet':'No signals yet'):S.w+' W · '+S.l+' L'+(S.p?' · '+S.p+' pending':'')+' → '+S.rate+'%');
  setT('rb',S.rate==null?'--':S.rate+'%');
  $('pbar').style.width=(S.rate==null?0:S.rate)+'%';$('pbar').style.background=S.rate==null?'#8A93A6':S.rate>=be?'#10B981':S.rate>=be-8?'#D4AF37':'#EF4444';
@@ -648,20 +706,23 @@ let sigLock=null;
 function empty(){pred=null;lvl=null;sigLock=null;curV=null;setC('top','desk');setT('blab','NEXT TRADE');setT('bdir','STANDBY');setT('bsub','Waiting for live candles');setT('bst','');setT('bch','--');setT('bchs','');$('abar').style.width='0%';
  setH('pills','');setH('chk','');setC('vd','vd');setT('vdt','STANDBY');setT('vds','Waiting for live candles');
  ind=null;draw()}
-function buildUI(sg){const call=sg.dir==='b',verb=call?'BUY':'SELL',al=Math.round(sg.al*100);
- return{call,verb,word:call?'BUY ▲':'SELL ▼',sc:score(sg),n:Math.max(sg.nb,sg.ns),grade:sg.grade,
-  bchs:verb+' · '+sg.grade+' · '+al+'% aligned · '+sg.reg+' market',
-  vdt:verb+' '+score(sg)+' pts · '+sg.grade,
-  vds:'net '+Math.abs(sg.net)+' of 150 points · '+al+'% on the winning side · '+sg.seatsAgree+'/15 seats agree',
-  chk:voteHtml(sg),abarCol:call?'#10B981':'#EF4444'}}
+function buildUI(sg,pr){const call=pr.lead==='b',verb=call?'BUY':'SELL',pc=Math.round(pr.pl*100),g=pr.E.h.map(e=>Math.round(e.p*100));
+ return{call,verb,word:call?'BUY ▲':'SELL ▼',sc:pc+'%',w:pc,grade:pr.grade,
+  bchs:verb+' · '+pr.grade+' · green chance, next 3 candles: '+g.join(' / ')+'%',
+  vdt:verb+' · '+pc+'% '+(call?'GREEN':'RED')+' · '+pr.grade,
+  vds:'break-even '+Math.round(pr.be*100)+'% · '+pr.E.k+' similar past situations · points '+score(sg)+' only describe the market',
+  chk:probHtml(pr)+voteHtml(sg),abarCol:call?'#10B981':'#EF4444'}}
 
 /* ---------- chat explanations ---------- */
 function symName(){return($('sym').value.split(':')[1]||'').replace('_','/')}
 function teamLines(sg){return LI(TEAMS.map(t=>{const p=teamPts(sg,t);return t+': '+(p>0?'+':'')+p+' pts'}))}
-function explainSig(t,ui,sg){const me=ui.call?1:-1;
- autoMsg(B(ui.verb+' '+ui.sc+' pts')+' on '+B(symName())+' ('+exp+' min), '+B(sg.grade)+', '+Math.round(sg.al*100)+'% of points aligned, '+sg.reg+' market.'+teamLines(sg)
+function explainSig(t,ui,sg,pr){const me=ui.call?1:-1,g=pr.E.h.map(e=>Math.round(e.p*100));
+ autoMsg(B(ui.verb+' '+ui.sc+' '+(ui.call?'green':'red'))+' on '+B(symName())+' ('+exp+' min), '+B(pr.grade)+', '+sg.reg+' market.'
+  +'<br>Chance of GREEN for the next 3 candles: '+B(g.join('% / ')+'%')+'.'
+  +(pr.E.seq?'<br>Most common sequence in similar situations: '+B(pr.E.seq.s.split('').join(' '))+'.':'')
+  +'<br>The indicators that describe the situation:'+teamLines(sg)
   +'For '+ui.verb+': '+esc(names(sg,me))+'.<br>Against: '+esc(names(sg,-me))+'.'
-  +'<br>Entry is at '+B(hms(t+exp*60))+' when the next candle opens.<span class="t">Points show agreement and confidence, not probability. This trade can still lose.</span>')}
+  +'<br>Entry is at '+B(hms(t+exp*60))+' when the next candle opens.<span class="t">A probability above 50% is still a probability: this trade can lose.</span>')}
 
 /* TIMING: the vote is read from CLOSED candles only and locked once, within REV seconds of the close. */
 function analyze(){
@@ -673,22 +734,25 @@ function analyze(){
  const m=forming?arr.length-2:arr.length-1,sg=voteAt(arr,m,X);curV=sg;
  const left=forming?Math.max(0,Math.ceil(forming.t+per-nowS)):null,age=forming?nowS-forming.t:999,fmt=v=>v.toFixed(v>100?2:5);
  lvl=sg.lv;
+ const pr=getProb(sg);curP=pr;
  const dk=$('sym').value+exp+(forming?forming.t:'');
- if(forming&&left<=REV&&decKey!==dk){decKey=dk;
+ if(forming&&left<=REV&&decKey!==dk&&(pr||left<=3)){decKey=dk;
   if(left<REV-3)autoMsg(B('Missed this candle')+': the desk was not watching at the '+REV+'-second mark (page just loaded or reconnected), so it will not give a late call. It votes again on the next candle.');
-  else if(sg.dir){const ui=buildUI(sg);sigLock={t:forming.t,ui};logSig(forming.t,ui);explainSig(forming.t,ui,sg)}}
+  else if(pr&&pr.trade){const ui=buildUI(sg,pr);sigLock={t:forming.t,ui};logSig(forming.t,ui);explainSig(forming.t,ui,sg,pr)}
+  else autoMsg(B('NO TRADE')+' on this candle: '+(pr&&!pr.short?'the lead colour ('+(pr.lead==='b'?'green':'red')+') is only '+Math.round(pr.pl*100)+'% likely, and the statistics do not show a reliable lead above break-even ('+Math.round(pr.be*100)+'%) at your payout. Treat it as a coin flip.':'the probability model was not ready.'))}
  let mode='an',ui=null;
  if(forming&&sigLock&&sigLock.t===forming.t){mode='pre';ui=sigLock.ui}
  else if(forming&&sigLock&&sigLock.t+per===forming.t&&age>=0&&age<W){mode='now';ui=sigLock.ui}
  pred=ui?{entry:mode==='now',call:ui.call}:null;
  if(!ui){
-  const done=forming&&decKey===dk,lean=sg.dir?(sg.dir==='s'?'SELL':'BUY')+' '+score(sg)+' · '+sg.grade:'no movement';
-  setC('top','desk');setT('blab','NEXT TRADE');setT('bdir',done?'WAIT':'COUNTING...');
-  setT('bsub',forming?'Current points: '+lean:'Waiting for the next candle to open…');
+  const done=forming&&decKey===dk,ok=pr&&!pr.short,pcl=ok?Math.round(pr.pl*100):null,
+   lean=ok?(pr.lead==='b'?'BUY ':'SELL ')+pcl+'%'+(pr.trade?' · '+pr.grade:' · no reliable edge'):pr&&pr.short?'not enough history':'building model…';
+  setC('top','desk');setT('blab','NEXT TRADE');setT('bdir',done?'NO TRADE':'COUNTING...');
+  setT('bsub',forming?'Current probability: '+lean:'Waiting for the next candle to open…');
   setT('bst',forming?(left>REV?'Call locks in '+(left-REV)+'s':'Next call on the next candle'):'');
-  setT('bch',sg.dir?score(sg):'--');$('abar').style.width=sg.dir?(Math.max(sg.nb,sg.ns)/150*100)+'%':'0%';$('abar').style.background='#D4AF37';setT('bchs',lean+' · not locked yet');
-  setC('vd','vd');setT('vdt',sg.dir?lean:'NO MOVEMENT');setT('vds','Points on the last closed candle · locks '+REV+'s before the close');
-  setH('chk',voteHtml(sg))}
+  setT('bch',ok?pcl+'%':'--');$('abar').style.width=ok?pcl+'%':'0%';$('abar').style.background='#D4AF37';setT('bchs',lean+' · not locked yet');
+  setC('vd','vd');setT('vdt',ok?lean:'STANDBY');setT('vds','Probability from similar past situations · locks '+REV+'s before the close');
+  setH('chk',probHtml(pr)+voteHtml(sg))}
  else{
   const verb=ui.verb;
   setC('top','desk '+(ui.call?'call':'put')+(mode==='now'?' now':''));
@@ -699,7 +763,7 @@ function analyze(){
   else{setT('blab','SIGNAL — ENTRY WHEN THIS CANDLE CLOSES');
    setT('bsub',verb+' at '+hms(forming.t+per)+', when the next candle opens · '+exp+' min expiry');
    setT('bst','LOCKED — closes in '+left+'s')}
-  setT('bch',ui.sc);$('abar').style.width=(ui.n/150*100)+'%';$('abar').style.background=ui.abarCol;setT('bchs',ui.bchs);
+  setT('bch',ui.sc);$('abar').style.width=ui.w+'%';$('abar').style.background=ui.abarCol;setT('bchs',ui.bchs);
   setC('vd','vd '+(ui.call?'take':'skip'));setT('vdt',ui.vdt);setT('vds',ui.vds);
   setH('chk',ui.chk)}
  const cl=sg.k.c,atr=sg.atr,lv=sg.lv,hn=sg.hb>0?'up':sg.hb<0?'down':'neutral';
@@ -726,11 +790,16 @@ let labKey=null,labBusy=false;
 function runLab(){if(labBusy||candles.length<80)return;labBusy=true;
  setH('labt','<div class="lm">Running on '+candles.length+' loaded candles…</div>');
  setTimeout(()=>{try{
-  const C=candles.slice(),X=mkCtx(C),be=1/(1+((+$('pay').value||85)/100)),all=[];
-  for(let i=60;i<C.length-2;i++){const sg=voteAt(C,i,X),q=C[i+2];all.push({sg,up:sgn(q.c-q.o)})}
+  const C=candles.slice(),H=buildHist(C,true),be=1/(1+((+$('pay').value||85)/100)),all=H.SG.map((sg,i)=>({sg,up:H.O[i][0]}));
   const res=LABS.map(cf=>{const rows=[];all.forEach(a=>{const d=cf.f(a.sg);if(d)rows.push({d,w:a.up===(d==='b'?1:-1)?1:0})});
    const N=rows.length,W=rows.reduce((a,r)=>a+r.w,0),te=rows.slice(Math.floor(N*.6)),tw=te.reduce((a,r)=>a+r.w,0);
    return{n:cf.n,N,ci:wil(W,N),tn:te.length,tw,nb:rows.filter(r=>r.d==='b').length}});
+  /* walk-forward test of the probability verdict: each decision uses ONLY earlier history */
+  {const wf=[[],[],[]],F=H.F,Oo=H.O;
+   for(let j=Math.max(150,Math.floor(F.length*.4))+3;j<F.length;j++){const E=estimate(F,Oo,F[j],j-3);if(!E)continue;
+    E.h.forEach((e,h)=>{const c=callOf(e,be);if(c.trade)wf[h].push({d:c.lead,w:Oo[j][h]===(c.lead==='b'?1:-1)?1:0})})}
+   wf.forEach((rows,h)=>{const N=rows.length,W=rows.reduce((a,r)=>a+r.w,0),te=rows.slice(Math.floor(N*.6)),tw=te.reduce((a,r)=>a+r.w,0);
+    res.push({n:'PROBABILITY verdict, candle '+(h+1)+' (walk-forward)',N,ci:wil(W,N),tn:te.length,tw,nb:rows.filter(r=>r.d==='b').length})})}
   const f=x=>x==null?'--':Math.round(x*100)+'%';
   const body=res.map(r=>{const ci=r.ci,cls=ci.p==null?'':ci.lo>be?'y':ci.p>be?'m':'n',
    txt=ci.p==null?'no calls':ci.lo>be?'Above break-even on this sample':ci.p>be?'Above break-even, not proven':'At or below break-even';
@@ -738,7 +807,7 @@ function runLab(){if(labBusy||candles.length<80)return;labBusy=true;
   setH('labt','<div class="lr h"><span>WHO DECIDES</span><span>CALLS</span><span>HIT RATE (95% RANGE)</span><span>NEWEST 40%</span><span>BUY / SELL</span><span>VERDICT AT YOUR PAYOUT</span></div>'+body);
   let msg='Break-even at your payout: '+Math.round(be*100)+'%. Dojis count as losses. The BUY / SELL split follows the market, so a falling sample gives more SELL calls.';
   if(!res.some(r=>r.ci.lo>be))msg+=' Nothing here clears break-even with confidence.';
-  msg+=' Comparing '+LABS.length+' rows on the same data invites picking a lucky one: trust a gap only if it repeats on other markets and days.';
+  msg+=' The PROBABILITY rows are the honest test of the final verdict: every decision there used only candles that came before it. Comparing '+res.length+' rows on the same data invites picking a lucky one: trust a gap only if it repeats on other markets and days.';
   setT('labs',msg);
  }catch(e){setH('labt','<div class="lm">Lab error: '+e.message+'</div>')}finally{labBusy=false}},40)}
 $('labrun').onclick=runLab;
@@ -874,18 +943,23 @@ function snap(){
  S.left=forming?Math.max(0,Math.ceil(forming.t+per-now)):null;
  S.ui=forming&&sigLock&&(sigLock.t===forming.t||sigLock.t+per===forming.t)?sigLock.ui:null;
  S.entry=!!(pred&&pred.entry);
- S.sg=curV;
+ S.sg=curV;S.pr=curP;
  S.be=Math.round(100/(1+((+$('pay').value||85)/100)));
  Object.assign(S,sigStats());
  return S}
 
 const INTENTS=[
+ {k:'prob',re:/chance|probab|percent|likel|odds|next (3|three)|three candle|green|red\b/,a:S=>{
+  const pr=S.pr;if(!pr)return'The probability model is still building from the loaded candles. Ask again in a moment.';
+  if(pr.short)return'There are only '+pr.have+' usable past situations, 150 are needed for a probability.';
+  const E=pr.E,pc=x=>Math.round(x*100);
+  return'Chance of green / red for the next three candles:'+LI(E.h.map((e,i)=>'Candle '+(i+1)+(i===0?' (trade candle)':'')+': '+B(pc(e.p)+'% green')+' / '+pc(1-e.p)+'% red'))+(E.seq?'Most common sequence in similar situations: '+B(E.seq.s.split('').join(' '))+'. ':'')+'At least 2 green: '+pc(E.g2)+'%, at least 2 red: '+pc(E.r2)+'%.<br>Verdict: '+B(pr.trade?(pr.lead==='b'?'BUY':'SELL')+' ('+pr.grade+')':'NO TRADE')+'. Break-even at your payout is '+pc(pr.be)+'%. Based on '+E.k+' similar past situations; later candles are less certain than candle 1.'}},
  {k:'why',re:/why|reason|driv|behind|explain|how.*(decid|pick)|rules?\b|vote|count|seat|team|checklist|point/,a:S=>{
   const sg=S.sg;if(!sg||!sg.dir)return'There is no vote yet.';
   return(S.ui?'The locked call is '+B(S.ui.verb+' '+S.ui.sc+' pts')+'.':'Current points: '+B((sg.dir==='b'?'BUY ':'SELL ')+score(sg))+'.')+' Grade '+B(sg.grade)+', '+Math.round(sg.al*100)+'% aligned. By team:'+teamLines(sg)+'BUY points from: '+esc(names(sg,1))+'.<br>SELL points from: '+esc(names(sg,-1))+'.<br>Each seat gives 1 to 10 points by confidence and drops to a minimal vote when the market stops agreeing with it. The higher total wins.'}},
  {k:'take',re:/should i|take (it|this)|enter|worth|good (trade|setup)|green light|trade it/,a:S=>{
   if(!S.ui)return'No call is locked yet. It locks '+REV+'s before the candle closes.';
-  return'The points say '+B(S.ui.verb+' '+S.ui.sc)+', graded '+B(S.ui.grade)+'. Whether to stake on it is your decision. '+(S.rate!=null?'Recent calls hit '+S.rate+'% against a break-even of '+S.be+'%. ':'There is no track record yet. ')+'The desk calls every candle, so a call on its own is not a reason to trade; a WEAK grade means the seats were poorly aligned.'}},
+  return'The points say '+B(S.ui.verb+' '+S.ui.sc)+', graded '+B(S.ui.grade)+'. Whether to stake on it is your decision. '+(S.rate!=null?'Recent calls hit '+S.rate+'% against a break-even of '+S.be+'%. ':'There is no track record yet. ')+'The desk only calls when the lead colour beats break-even, and LEAN means it barely does.'}},
  {k:'risk',re:/wrong|risk|fail|lose|losing|danger|flip|invalid|against|weak|worry/,a:S=>{
   const sg=S.sg;if(!sg||!sg.dir)return'Nothing to stress yet.';const me=sg.dir==='b'?1:-1;
   return'Points against the call: '+B(esc(names(sg,-me)))+'. Score is '+score(sg)+' ('+sg.grade+', '+Math.round(sg.al*100)+'% aligned), market is '+sg.reg+', ATR percentile '+sg.pct+(sg.pt.doji?', and the last candle is a doji':'')+'. The vote reads closed candles only, so it does not see the candle still forming. '+(flat()?'On flat stakes a loss costs one stake.':'Recovery steps raise the stake after each loss, and a call every candle can run through all three quickly.')}},
@@ -935,7 +1009,7 @@ function askBot(q){q=(q||'').trim();if(!q)return;addMsg('user',esc(q));$('chin')
 $('chsend').onclick=()=>askBot($('chin').value);
 $('chin').addEventListener('keydown',e=>{if(e.key==='Enter')askBot($('chin').value)});
 document.querySelectorAll('#qsugs button').forEach(b=>b.onclick=()=>askBot(b.dataset.q));
-addMsg('bot','15 seats give up to '+B('10 points each')+' on every candle by how confident they are, and the higher total makes the call, locked '+B(REV+' seconds before the close')+'. I post each call here with the team-by-team points and a STRONG / GOOD / WEAK grade for alignment.');
+addMsg('bot','15 seats read the market with up to '+B('10 points each')+', but the final verdict is a '+B('probability')+': how often the next 3 candles were green or red in the most similar past situations. A call is locked '+B(REV+' seconds before the close')+' only when it beats break-even at your payout. Ask me for the chance of the next 3 candles.');
 
 window.addEventListener('resize',draw);
 setInterval(tick,250);tick();renderRisk();analyze();setInterval(bg,1000);load(false);
