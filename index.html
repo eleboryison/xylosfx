@@ -512,3 +512,82 @@ $('#clear').onclick=()=>{AI.log=[];store.set('ox.chat',null);chatUI()};
 $('#account').onclick=()=>panel('profile');
 nav();paperUI();chatUI();draw();accountUI();restore();xyInit();$('#boot').hidden=true;loadList().then(ok=>{if(ok)scan()});
 </script></body></html>
+<script>
+/* XYLOS price action + candlestick psychology add-on.
+   Paste this whole block just above </body></html>, after the main script. */
+(()=>{
+const PA=[
+ ['pin bar rejection','hammer (sellers rejected)','shooting star (buyers rejected)'],
+ ['engulfing candle','bullish engulfing','bearish engulfing'],
+ ['inside bar','inside bar in bullish context','inside bar in bearish context'],
+ ['tweezer','tweezer bottom','tweezer top'],
+ ['star reversal','morning star','evening star'],
+ ['three-candle drive','three white soldiers','three black crows'],
+ ['indecision after a move','doji: sellers tiring','doji: buyers tiring'],
+ ['exhaustion candle','selling climax','buying climax'],
+ ['swing structure','higher highs and higher lows','lower highs and lower lows'],
+ ['support/resistance rejection','support held','resistance held'],
+ ['buyer/seller pressure','buyers in control','sellers in control']
+];
+/* Positive = bullish, negative = bearish. Uses only candles 0..i. */
+function read(c,i){
+ const k=c[i],p=c[i-1],q=c[i-2];
+ let at=0;for(let j=i-13;j<=i;j++)at+=(c[j].h-c[j].l)/14;
+ at=at||1e-9;
+ const body=x=>Math.abs(x.c-x.o),col=x=>Math.sign(x.c-x.o),rng=k.h-k.l||1e-9;
+ const up=k.h-Math.max(k.o,k.c),low=Math.min(k.o,k.c)-k.l;
+ const move=Math.sign(p.c-c[i-5].c);
+ const pin=rng<.6*at?0:low>=.6*rng&&up<=.2*rng?1:up>=.6*rng&&low<=.2*rng?-1:0;
+ const engulf=col(k)&&col(k)===-col(p)&&body(k)>body(p)&&Math.max(k.o,k.c)>=Math.max(p.o,p.c)&&Math.min(k.o,k.c)<=Math.min(p.o,p.c)?col(k):0;
+ const inside=k.h<p.h&&k.l>p.l?col(p):0;
+ const tweezer=Math.abs(k.l-p.l)<.1*at&&col(p)<0&&col(k)>0?1:Math.abs(k.h-p.h)<.1*at&&col(p)>0&&col(k)<0?-1:0;
+ const star=body(q)>.6*at&&body(p)<.3*at&&col(k)===-col(q)&&(k.c-(q.o+q.c)/2)*col(k)>0?col(k):0;
+ const drive=col(k)&&col(p)===col(k)&&col(q)===col(k)&&[k,p,q].every(x=>body(x)>.4*at)&&(k.c-p.c)*col(k)>0&&(p.c-q.c)*col(k)>0?col(k):0;
+ const doji=body(k)<=.1*rng?-move:0;
+ const climax=body(k)>1.8*at&&col(k)===move?-col(k):0;
+ /* Swing points count only once two later candles confirm them. */
+ const H=[],L=[];
+ for(let j=i-2;j>=Math.max(2,i-60)&&(H.length<2||L.length<2);j--){
+  const n=[c[j-2],c[j-1],c[j+1],c[j+2]];
+  if(H.length<2&&n.every(x=>c[j].h>x.h))H.push(c[j].h);
+  if(L.length<2&&n.every(x=>c[j].l<x.l))L.push(c[j].l);
+ }
+ const structure=H.length<2||L.length<2?0:H[0]>H[1]&&L[0]>L[1]?1:H[0]<H[1]&&L[0]<L[1]?-1:0;
+ const level=L.length&&k.l<=L[0]+.2*at&&k.c>L[0]&&low>body(k)?1:H.length&&k.h>=H[0]-.2*at&&k.c<H[0]&&up>body(k)?-1:0;
+ let pressure=0;for(let j=i-4;j<=i;j++){const x=c[j],r=x.h-x.l;if(r)pressure+=((x.c-x.l)/r*2-1)/5}
+ return[pin,engulf,inside,tweezer,star,drive,doji,climax,structure,level,pressure];
+}
+const labels=v=>v.map((x,j)=>Math.abs(x)>=(j===10?.3:.5)?PA[j][x>0?1:2]:null).filter(Boolean);
+
+/* 1. Feed the new inputs into training, replay and live calls. */
+const baseFeatures=xyFeatures;
+xyFeatures=(c,h,sec)=>baseFeatures(c,h,sec).map((row,i)=>row&&row.concat(read(c,i)));
+XY_NAMES.push(...PA.map(x=>x[0]));
+
+/* 2. Record what the candles showed when each call was made. */
+const basePredict=xyPredict;
+xyPredict=target=>{
+ basePredict(target);
+ if(!XY.sig||XY.sig.target!==target)return;
+ const c=merge(XY.deep,S.m).filter(k=>k.t<target);
+ XY.sig.pa=labels(read(c,c.length-1));
+ xyUI();
+};
+
+/* 3. Show it on the signal card. */
+const baseUI=xyUI;
+xyUI=()=>{
+ baseUI();
+ const g=XY.sig,card=document.querySelector('#xycard');
+ if(!g||!g.pa||!card)return;
+ const el=document.createElement('small');
+ el.style.marginTop='6px';
+ el.textContent='Candle reading: '+(g.pa.join(', ')||'no clear pattern');
+ card.appendChild(el);
+};
+
+/* 4. Let Onenu see it. */
+const baseSnapshot=snapshot;
+snapshot=()=>baseSnapshot()+'\nXYLOS candle reading at last call: '+(XY.sig?.pa?.join(', ')||'none');
+})();
+</script>
