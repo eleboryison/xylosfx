@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYLOS BINARY // QUANTUM FLOW DESK v3.2</title>
+<title>XYLOS BINARY // QUANTUM FLOW DESK v4.1</title>
 <style>
 :root{--bg:#090C11;--pane:#10151D;--raise:#161D28;--line:#212A37;--tx:#E8ECF2;--mu:#8B95A7;--gold:#D4AF37;--up:#10B981;--dn:#EF4444;--r:12px}
 *{box-sizing:border-box}html,body{margin:0}
@@ -44,7 +44,7 @@ h3:first-child{margin-top:0}
 @media(max-width:900px){.desk{grid-template-columns:1fr}.desk>div+div{border-left:0;border-top:1px solid var(--line)}}
 
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-select,input[type=number]{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+select,input[type=number],input[type=text]{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:var(--bg);color:var(--mu);border:0;padding:7px 14px;cursor:pointer;font-weight:600}
 .seg button.on{background:var(--gold);color:#111}
@@ -64,7 +64,9 @@ canvas{width:100%;height:min(64vh,620px);min-height:420px;display:block;border-r
 .pbar{height:8px;border-radius:99px;background:#202838;overflow:hidden}.pbar i{display:block;height:100%;width:0;transition:width .4s}
 .pmeta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--mu);margin-top:8px}
 
-.tg{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--mu)}.tg label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.sl{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.sr{display:grid;grid-template-columns:1.4fr .8fr .6fr .7fr;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12px}.sr.h{position:sticky;top:0;background:var(--raise);color:var(--mu);font-weight:600}.sr .sb,.sr .rw{color:var(--up)}.sr .ss,.sr .rl{color:var(--dn)}.sr .rp{color:var(--mu)}
+.tg{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--mu);align-items:center}.tg label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.tg input[type=number]{width:64px;padding:4px 6px}.tg select{padding:4px 6px}
 .tw{overflow-x:auto}
 .lr{display:grid;grid-template-columns:1.5fr .6fr 1.4fr .8fr 1fr 1.6fr;gap:8px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:12px;min-width:660px;align-items:center}
 .lr.h{color:var(--mu);font-weight:600}.lr em{font-style:normal;color:var(--mu);font-size:11px}
@@ -135,7 +137,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  .cells{gap:3px}.cells div{min-height:40px;font-size:13px}.cells small{font-size:9px}}
 </style></head><body>
 <header>
- <h1>XYLOS BINARY<span>Quantum Flow Desk v3.2</span></h1>
+ <h1>XYLOS BINARY<span>Quantum Flow Desk v4.1</span></h1>
  <div class="hr"><span id="clk">--</span><span class="pill wait" id="st">STARTING…</span></div>
 </header>
 <div id="dbg"></div>
@@ -159,31 +161,45 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
   </div>
   <div class="pb">
    <canvas id="cv"></canvas>
-   <div class="nav"><button class="btn g" id="bk" title="Back in time">◀</button><button class="btn g" id="fw" title="Forward">▶</button><button class="btn g" id="zo" title="Zoom out">−</button><button class="btn g" id="zi" title="Zoom in">+</button><button class="btn" id="live">⟲ LIVE</button><span>Drag or scroll to move · Ctrl+scroll to zoom</span></div>
-   <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Bullish fractal</span><span style="color:var(--dn)">▼ Bearish fractal</span><span>- - Key levels</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
+   <div class="nav"><button class="btn g" id="bk" title="Back in time">◀</button><button class="btn g" id="fw" title="Forward">▶</button><button class="btn g" id="zo" title="Zoom out">−</button><button class="btn g" id="zi" title="Zoom in">+</button><button class="btn g" id="yo" title="Zoom out vertically">↕−</button><button class="btn g" id="yi" title="Zoom in vertically">↕+</button><button class="btn g" id="yu" title="Show higher prices">▲</button><button class="btn g" id="yd" title="Show lower prices">▼</button><button class="btn g" id="ya" title="Auto-fit price range">Auto Y</button><button class="btn" id="live">⟲ LIVE</button><span>Drag to pan in any direction · Ctrl+scroll zooms time · Shift+scroll or drag the price axis zooms price</span></div>
+   <div class="leg"><span><i style="background:#fff"></i>EMA 50</span><span><i style="background:#3B82F6"></i>EMA 21</span><span><i style="background:#F59E0B"></i>EMA 9</span><span style="color:var(--up)">▲ Swing low</span><span style="color:var(--dn)">▼ Swing high</span><span>- - Key levels</span><span id="px" style="margin-left:auto;color:var(--tx)"></span></div>
   </div>
  </section>
 
  <div class="lower">
   <section class="p">
-   <div class="ph"><h2>Rule check</h2><small>Vote · trend · levels</small></div>
+   <div class="ph"><h2>Rule check</h2><small>Regime · vote · filters</small></div>
    <div class="pb">
     <div class="vd" id="vd"><b id="vdt">STANDBY</b><small id="vds">Waiting for live candles</small></div>
     <div id="chk"></div>
-    <details class="more"><summary>Price action, indicators and market read</summary>
-     <h3>Price action</h3><div class="pills" id="gpa"></div>
-     <h3>Indicator confirmation</h3><div class="pills" id="gci"></div>
+    <details class="more"><summary>Rule settings</summary>
+     <div class="tg" style="margin-top:10px">
+      <label><input type="checkbox" id="c_htf" checked> Higher-timeframe veto</label>
+      <label><input type="checkbox" id="c_sess" checked> Session filter (forex/gold)</label>
+      <label><input type="checkbox" id="c_pat" checked> Candle-pattern vote</label>
+      <label><input type="checkbox" id="c_lvl" checked> Level votes</label>
+     </div>
+     <div class="tg">
+      <label>Mode <select id="c_mode"><option value="both">Trend + Range</option><option value="trend">Trend only</option><option value="range">Range only</option></select></label>
+      <label>Min alignment % <input type="number" id="c_min" value="65" min="50" max="95" step="1"></label>
+      <label>Session UTC <input type="number" id="c_s0" value="7" min="0" max="23"> to <input type="number" id="c_s1" value="16" min="1" max="24"></label>
+     </div>
+    </details>
+    <details class="more"><summary>Votes and market read</summary>
+     <h3>Price action votes</h3><div class="pills" id="gpa"></div>
+     <h3>Indicator votes</h3><div class="pills" id="gci"></div>
      <h3>Market read</h3><div class="pills" id="pills"></div>
     </details>
    </div>
   </section>
   <section class="p">
-   <div class="ph"><h2>Capital &amp; 3-step recovery</h2></div>
+   <div class="ph"><h2>Capital &amp; staking</h2></div>
    <div class="pb">
     <div class="rows">
      <span>Balance ($)</span><input type="number" id="bal" value="1000" min="1" step="any">
      <span>Base stake %</span><input type="number" id="pct" value="2" min="0.1" step="0.1">
      <span>Payout %</span><input type="number" id="pay" value="85" min="1" max="100" step="1">
+     <span>Staking</span><select id="stk"><option value="flat">Flat stake (recommended)</option><option value="rec">3-step recovery</option></select>
     </div>
     <div id="ladder"></div>
     <div class="warn" id="risk"></div>
@@ -195,7 +211,8 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  </div>
 
  <details class="note"><summary>How this desk works, and its limits</summary>
-  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (forex and gold). It never invents prices; when data is missing or stale the signal stays on STANDBY. <b>One decision per candle, taken 10 seconds before the close.</b> Direction comes from a vote: every price-action factor and every indicator (EMA trend and slope, MACD, ADX/DI, RSI) votes BUY, SELL or abstains, and the side with more weighted votes wins (whatever the margin). Candle-colour votes only count when the rest of price action does not point the other way, so a red candle alone never forces a SELL. The desk gives a trade on every candle. A choppy market (ADX below 20 or EMAs tangled), or a sell at support or a buy at resistance, no longer cancels the trade: it is shown as a warning and the signal is marked TAKE WITH CAUTION. An exact tie is broken by price action, then indicators, then candle colour. The only candles without a trade are ones where live data is missing, or where the page was not watching at the 10-second mark. If any rule fails, no trade is given and the AI analyst explains which rule failed. Only given signals are counted in Signal performance. Alignment is not a win probability. The Strategy Lab replays the rules on every loaded candle as a rules test, using each candle's final shape as a stand-in for its 10-second mark. No method predicts price with certainty, and martingale staking can lose the entire balance in a short losing streak. Trade only what you can afford to lose.</p>
+  <p>Decision support only. Candles refresh every second from Deriv's public WebSocket (primary), public crypto exchange feeds and Polygon.io (optional forex/gold fallback). It never invents prices; when data is missing or stale the signal stays on STANDBY. <b>One decision per candle, taken 10 seconds before the close, using closed candles only</b> (the forming candle can only veto). A trade is given only when every filter passes: (1) inside the session window (forex/gold), (2) volatility is normal (ATR percentile 10 to 95), (3) the regime is clear: TREND (ADX 22+ and efficiency ratio 0.30+) or RANGE (ADX under 20 and efficiency under 0.25), anything in between is skipped, (4) the vote clears your minimum alignment with at least 3 independent factors, (5) the higher-timeframe trend (15m EMA 21/50 for 1 and 2 min charts, 1h for 5 min) does not oppose the trade, (6) price is not sitting on an opposing key level, (7) no doji in chop, (8) the forming candle is not already a full ATR against the trade. The regime decides which votes count: in TREND mode EMA trend, higher-timeframe bias, market structure (HH/HL, LH/LL, BOS), trend pullbacks, level reaction and one pattern vote; in RANGE mode Bollinger %B, RSI and Stochastic extremes, level reaction and one pattern vote. Momentum and mean-reversion votes are never mixed. Key levels are previous-day high/low, day open, day high/low, 4-bar swing points and round numbers. The pattern vote takes the single strongest qualifying candlestick (shooting star, hammer, pin bar, engulfing, morning/evening star, tweezer, three soldiers/crows, inside-bar breakout, harami) and only counts it in context: after a move, at a level, or with the trend, and only if the candle is at least half an ATR in size. A doji never votes; at a level it lowers alignment. Only given signals are counted in Signal performance, and a doji counts as a loss. Alignment is not a win probability. The Strategy Lab replays the exact live rule on every loaded candle using only data available at the decision point, judging the candle two bars later; dojis count as losses; the forming-candle veto cannot be replayed. No method predicts price with certainty. Trade only what you can afford to lose.</p>
+  <p>Optional Polygon key (stored only in this browser, never in the code): <input type="text" id="pk" placeholder="Polygon API key" autocomplete="off" style="width:260px"></p>
  </details>
 </div>
 
@@ -206,11 +223,13 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
 </nav>
 <aside class="drawer" id="drw">
  <section class="dp" data-p="perf">
-  <div class="ph"><h2>Signal performance · last 15 signals given</h2><span><span id="pst"></span> <button class="dclose" data-close aria-label="Close">&times;</button></span></div>
+  <div class="ph"><h2>Signal performance · history</h2><span><span id="pst"></span> <button class="dclose" data-close aria-label="Close">&times;</button></span></div>
   <div class="pb">
+   <div class="tg"><label>Show <select id="pfn"><option value="15">Last 15</option><option value="50">Last 50</option><option value="100">Last 100</option><option value="0">All saved</option></select></label><button class="btn g" id="pclr">Clear history</button></div>
    <div class="cells" id="pcells"></div>
    <div class="pbar"><i id="pbar"></i></div>
-   <div class="pmeta"><span id="pm1">Only signals the desk actually gave are judged, on the candle after the signal. Candles with no signal are not counted.</span><span id="pm2"></span></div>
+   <div class="pmeta"><span id="pm1">Only signals the desk actually gave are judged, on the candle after the signal. A doji counts as a loss. Candles with no signal are not counted.</span><span id="pm2"></span></div>
+   <h3>History · newest first (scroll)</h3><div class="sl" id="plist"></div>
   </div>
  </section>
 
@@ -221,6 +240,7 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
    <button data-q="Why this signal?">Why this signal?</button>
    <button data-q="Should I take it?">Should I take it?</button>
    <button data-q="What could go wrong?">What could go wrong?</button>
+   <button data-q="What pattern is on the chart?">Pattern</button>
    <button data-q="What is the stake now?">Stake now</button>
    <button data-q="How is recent performance?">Performance</button>
    <button data-q="Does the lab show an edge?">Lab verdict</button>
@@ -231,14 +251,9 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
  </section>
 
  <section class="dp" data-p="lab" id="labsec">
-  <div class="ph"><h2>Strategy lab · does the vote rule have an edge?</h2>
+  <div class="ph"><h2>Strategy lab · does the filtered vote have an edge?</h2>
    <span style="display:flex;gap:8px;align-items:center"><button class="btn" id="labrun">Run lab</button><button class="btn g" id="labtog" style="display:none">MINIMISE</button><button class="dclose" data-close aria-label="Close">&times;</button></span></div>
   <div class="pb" id="labbody">
-   <div class="tg"><span>Use in alignment score:</span>
-    <label><input type="checkbox" data-f="choch" checked> CHoCH</label>
-    <label><input type="checkbox" data-f="bos" checked> BOS + retest</label>
-    <label><input type="checkbox" data-f="fvg" checked> FVG</label>
-    <label><input type="checkbox" data-f="ob" checked> Order block</label></div>
    <div class="tw"><div id="labt"><div class="lm">Runs automatically when candles load. Press Run lab to repeat it.</div></div></div>
    <div class="pmeta"><span id="labs"></span></div>
   </div>
@@ -246,10 +261,11 @@ details.more summary{cursor:pointer;color:var(--mu);font-size:12px;font-weight:6
 </aside>
 
 <script>
-const KEY='BSjQR3bo_7Z67qEvbqTl696lCxyWguQQ',API='https://api.polygon.io';
+const API='https://api.polygon.io';
+let KEY='';try{KEY=localStorage.getItem('xylosPolyKey')||''}catch(e){}
 const $=id=>document.getElementById(id);
 let liveSrc=null,pend=null,rid=0,ws=null,stop=false,exp=1,forming=null,candles=[],price=null,busy=false,step=0,pnl=0,wc=0,lc=0,ind=null,pred=null,lvl=null,lastTick=0,lastLoad=0,lastData=0,loadId=0;
-let off=0,NV=60,anchorT=null,hoverI=null,unread=0,curRule=null,decKey=null;const geo={L:8,step:0,N:0};
+let off=0,NV=60,ySc=1,yOff=0,anchorT=null,hoverI=null,unread=0,curRule=null,decKey=null;const geo={L:8,step:0,N:0};
 
 /* ---------- tiny DOM helpers: only touch the page when a value really changed (no flicker) ---------- */
 const cache={};
@@ -259,7 +275,6 @@ function setC(id,v){if(cache['c'+id]!==v){cache['c'+id]=v;$(id).className=v}}
 
 /* ---------- indicators ---------- */
 function ema(a,p){const k=2/(p+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[0];o.push(e)}return o}
-function macd(c){const f=ema(c,12),s=ema(c,26),l=f.map((v,i)=>v-s[i]),sg=ema(l,9);return{l,sg,h:l.map((v,i)=>v-sg[i])}}
 function adxS(c,p=14){const n=c.length,out=new Array(n).fill(null);if(n<p*2+2)return out;
  const tr=[],pd=[],md=[];
  for(let i=1;i<n;i++){const u=c[i].h-c[i-1].h,d=c[i-1].l-c[i].l;pd.push(u>d&&u>0?u:0);md.push(d>u&&d>0?d:0);tr.push(Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)))}
@@ -277,10 +292,25 @@ function atrS(c,p=14){const n=c.length,o=new Array(n).fill(null);let a=0;
  for(let i=1;i<n;i++){const t=Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c));
   if(i<=p){a+=t;if(i===p){a/=p;o[i]=a}}else{a=(a*(p-1)+t)/p;o[i]=a}}
  return o}
-function fractals(c){const f=[];for(let i=2;i<c.length-2;i++){
- const lo=c[i].l<c[i-1].l&&c[i].l<c[i-2].l&&c[i].l<c[i+1].l&&c[i].l<c[i+2].l;
- const hi=c[i].h>c[i-1].h&&c[i].h>c[i-2].h&&c[i].h>c[i+1].h&&c[i].h>c[i+2].h;
- if(lo)f.push({i,t:'b'});if(hi)f.push({i,t:'s'})}return f}
+/* Kaufman efficiency ratio: 1 = straight line, 0 = pure noise */
+function erS(a,p){const o=new Array(a.length).fill(null);for(let i=p;i<a.length;i++){let s=0;for(let j=i-p+1;j<=i;j++)s+=Math.abs(a[j]-a[j-1]);o[i]=s?Math.abs(a[i]-a[i-p])/s:0}return o}
+function bbS(a,p=20){const o=new Array(a.length).fill(null);for(let i=p-1;i<a.length;i++){let m=0;for(let j=i-p+1;j<=i;j++)m+=a[j];m/=p;let v=0;for(let j=i-p+1;j<=i;j++)v+=(a[j]-m)*(a[j]-m);o[i]={m,s:Math.sqrt(v/p)}}return o}
+/* swing points: a pivot at i is only usable once K bars after it have closed */
+function pivots(c,K){const o=[];for(let i=K;i<c.length-K;i++){let hi=true,lo=true;
+ for(let j=1;j<=K&&(hi||lo);j++){if(!(c[i].h>c[i-j].h&&c[i].h>c[i+j].h))hi=false;if(!(c[i].l<c[i-j].l&&c[i].l<c[i+j].l))lo=false}
+ if(hi)o.push({i,t:'s'});if(lo)o.push({i,t:'b'})}return o}
+/* UTC-day levels seen BEFORE each candle: previous day high/low, day open, day high/low so far */
+function dayLv(c){const D=[];let dk=null,dh=-Infinity,dl=Infinity,dop=null,pdh=null,pdl=null,partial=false;
+ for(let i=0;i<c.length;i++){const d=Math.floor(c[i].t/86400);
+  if(d!==dk){const starts=(c[i].t-d*86400)<600;
+   if(dk===null){pdh=null;pdl=null}else{pdh=partial?null:dh;pdl=partial?null:dl}
+   partial=!starts;dk=d;dh=-Infinity;dl=Infinity;dop=starts?c[i].o:null}
+  D.push({pdh,pdl,dop,dh:dh===-Infinity?null:dh,dl:dl===Infinity?null:dl});dh=Math.max(dh,c[i].h);dl=Math.min(dl,c[i].l)}
+ return D}
+/* higher-timeframe bars (15m for 1/2 min charts, 1h for 5 min). Only bars fully closed by the end of candle i are visible to candle i. */
+function htfBars(c){const bars=[];let cur=null;const HP=exp<=2?900:3600;
+ c.forEach(x=>{const b=Math.floor(x.t/HP)*HP;if(!cur||cur.b!==b){cur={b,end:b+HP,c:x.c};bars.push(cur)}else cur.c=x.c});
+ const cl=bars.map(b=>b.c),e21=ema(cl,21),e50=ema(cl,50);bars.forEach((b,i)=>{b.e21=e21[i];b.e50=e50[i]});return bars}
 
 /* ---------- data feeds ---------- */
 function status(t,c){setT('st',t);setC('st','pill '+c)}
@@ -348,6 +378,7 @@ async function load(silent){
   if(all){}
   else if(crypto){const r=await getCrypto();all=r.all;srcN=PV[r.k].n}
   else{
+   if(!KEY){fail('FOREX FEED UNAVAILABLE (Deriv blocked) — add a Polygon key under "How this desk works" or use crypto');return}
    const j=await getJSON(`${API}/v2/aggs/ticker/${encodeURIComponent(tkr(sym))}/range/${exp}/minute/${now-6*864e5}/${now}?adjusted=true&sort=desc&limit=300&apiKey=${KEY}`);
    const rs=(j&&j.results)||[];delayed=j&&j.status==='DELAYED';
    if(!rs.length){fail('MARKET CLOSED / NO CANDLE FEED — SWITCH TO 24/7 CRYPTO');return}
@@ -380,157 +411,143 @@ function bg(){const now=Date.now();
  if(!dOk&&now-lastLoad>=(liveSrc==='deriv'?30000:60000)){load(true);return}
  analyze();liveTick()}
 
-/* ---------- engine: PRICE ACTION decides the call, indicators only CONFIRM it (always BUY or SELL) ---------- */
+/* ====================================================================================
+   ENGINE v4. Everything is computed at index m = the LAST CLOSED candle. The forming candle is never used for votes.
+   Regime (TREND / RANGE / mixed) decides which independent votes count. Hard filters can cancel the trade.
+   The same function runs live and in the lab, so the lab tests what the desk really does.
+   ==================================================================================== */
 const clamp=(v,a=-1,b=1)=>Math.max(a,Math.min(b,v));
-function mkCtx(c){const cl=c.map(x=>x.c);return{e9:ema(cl,9),e21:ema(cl,21),e50:ema(cl,50),m:macd(cl),A:adxS(c),fr:fractals(c),R:rsiS(c),AT:atrS(c)}}
-function levelsAt(c,n,fr,cl){let res=null,sup=null;
- for(let j=fr.length-1;j>=0;j--){const f=fr[j];if(f.i>n-2)continue;if(n-f.i>150)break;
-  if(f.t==='s'){const v=c[f.i].h;if(v>cl&&(res==null||v<res))res=v}
-  else{const v=c[f.i].l;if(v<cl&&(sup==null||v>sup))sup=v}}
- return{res,sup}}
-const FEAT={choch:true,bos:true,fvg:true,ob:true}; /* the side with more weighted votes always wins the direction, whatever the margin */
-const swings=(c,n,fr,t,max)=>fr.filter(f=>f.t===t&&f.i<=n-2&&n-f.i<=max);
-function bosV(c,n,fr,atr){
- const FH=swings(c,n,fr,'s',90),FL=swings(c,n,fr,'b',90);if(!FH.length||!FL.length)return 0;
- const k=c[n],hi=FH[FH.length-1].i,H=c[hi].h,li=FL[FL.length-1].i,L=c[li].l;let v=0,bj=-1;
- for(let j=hi+1;j<=n;j++)if(c[j].c>H){bj=j;break}
- if(bj>=0&&bj>=n-10&&k.c>H){if(bj===n)v+=.5;else{let rt=false;for(let m=bj+1;m<=n;m++)if(c[m].l<=H+.3*atr){rt=true;break}if(rt&&k.c>k.o)v+=1}}
- bj=-1;for(let j=li+1;j<=n;j++)if(c[j].c<L){bj=j;break}
- if(bj>=0&&bj>=n-10&&k.c<L){if(bj===n)v-=.5;else{let rt=false;for(let m=bj+1;m<=n;m++)if(c[m].h>=L-.3*atr){rt=true;break}if(rt&&k.c<k.o)v-=1}}
- return v}
-function chochV(c,n,fr){
- const FH=swings(c,n,fr,'s',120),FL=swings(c,n,fr,'b',120);if(FH.length<2||FL.length<2)return 0;
- const h1=FH[FH.length-1].i,h0=FH[FH.length-2].i,l1=FL[FL.length-1].i,l0=FL[FL.length-2].i,k=c[n];let v=0;
- if(c[h1].h<c[h0].h&&c[l1].l<c[l0].l){const lv=c[h1].h;let bj=-1;for(let j=h1+1;j<=n;j++)if(c[j].c>lv){bj=j;break}if(bj>=0&&bj>=n-6&&k.c>lv)v+=bj===n?1:.7}
- if(c[h1].h>c[h0].h&&c[l1].l>c[l0].l){const lv=c[l1].l;let bj=-1;for(let j=l1+1;j<=n;j++)if(c[j].c<lv){bj=j;break}if(bj>=0&&bj>=n-6&&k.c<lv)v-=bj===n?1:.7}
- return v}
-function fvgV(c,n,atr){const k=c[n];let v=0,bull=false,bear=false;
- for(let i=n-1;i>=Math.max(2,n-30)&&!(bull&&bear);i--){const a=c[i-2],b=c[i];
-  if(!bull&&b.l-a.h>=.2*atr){const top=b.l,bot=a.h;let ok=true;for(let m=i+1;m<n;m++)if(c[m].c<bot){ok=false;break}
-   if(ok){bull=true;if(k.l<=top&&k.l>=bot-.3*atr&&k.c>k.o&&k.c>(top+bot)/2)v+=1}}
-  if(!bear&&a.l-b.h>=.2*atr){const top=a.l,bot=b.h;let ok=true;for(let m=i+1;m<n;m++)if(c[m].c>top){ok=false;break}
-   if(ok){bear=true;if(k.h>=bot&&k.h<=top+.3*atr&&k.c<k.o&&k.c<(top+bot)/2)v-=1}}}
- return v}
-function obV(c,n,atr){const k=c[n];let v=0,bull=false,bear=false;
- for(let i=n-3;i>=Math.max(1,n-40)&&!(bull&&bear);i--){const o=c[i];
-  if(!bull&&o.c<o.o){let d=false;for(let m=i+1;m<=i+3&&m<n;m++)if(c[m].c>o.h+atr){d=true;break}
-   if(d){let ok=true;for(let m=i+4;m<n;m++)if(c[m].c<o.l){ok=false;break}
-    if(ok){bull=true;if(k.l<=o.h&&k.l>=o.l-.3*atr&&k.c>k.o&&k.c>(o.h+o.l)/2)v+=1}}}
-  if(!bear&&o.c>o.o){let d=false;for(let m=i+1;m<=i+3&&m<n;m++)if(c[m].c<o.l-atr){d=true;break}
-   if(d){let ok=true;for(let m=i+4;m<n;m++)if(c[m].c>o.h){ok=false;break}
-    if(ok){bear=true;if(k.h>=o.l&&k.h<=o.h+.3*atr&&k.c<k.o&&k.c<(o.h+o.l)/2)v-=1}}}}
- return v}
-/* VOTE: every price-action factor and every indicator casts one weighted vote; the side with more weight takes the direction */
-function sigAt(c,n,X,ft=FEAT){
- const{e9,e21,e50,m,fr,R,AT}=X,A=X.A[n],k=c[n],p=c[n-1],cl=k.c,h=m.h;
- const rg=x=>(x.h-x.l)||1e-12,pos=x=>(x.c-x.l)/rg(x),body=x=>Math.abs(x.c-x.o),lw=x=>(Math.min(x.o,x.c)-x.l)/rg(x),uw=x=>(x.h-Math.max(x.o,x.c))/rg(x);
- const atr=AT[n]||rg(k),V=[],add=(g,name,w,v,col)=>V.push({g,name,w,v:clamp(v),col:!!col});
+const CFG={htf:true,sess:true,pat:true,lvl:true,mode:'both',min:65,s0:7,s1:16};
+function mkCtx(c){const cl=c.map(x=>x.c),X={e9:ema(cl,9),e21:ema(cl,21),e50:ema(cl,50),A:adxS(c),R:rsiS(c),AT:atrS(c),ER:erS(cl,20),BB:bbS(cl,20),pv:pivots(c,4),D:dayLv(c),per:exp*60,fx:!$('sym').value.startsWith('BINANCE:')};
+ X.fr=X.pv;X.hbars=htfBars(c);X.hb=new Array(c.length);let j=-1;
+ for(let i=0;i<c.length;i++){while(j+1<X.hbars.length&&X.hbars[j+1].end<=c[i].t+X.per)j++;X.hb[i]=j}
+ return X}
+function rstep(p){return Math.pow(10,Math.floor(Math.log10(p)))/100}
+/* key levels visible at candle m: prev-day H/L, day open, day H/L so far, 4-bar swings, round numbers (w = importance) */
+function levelList(c,m,X){const cl=c[m].c,D=X.D[m],L=[],add=(p,n,w)=>{if(p!=null&&isFinite(p))L.push({p,n,w})};
+ add(D.pdh,'Prev day high',1);add(D.pdl,'Prev day low',1);add(D.dop,'Day open',1);add(D.dh,'Day high',.9);add(D.dl,'Day low',.9);
+ for(let j=X.pv.length-1;j>=0;j--){const f=X.pv[j];if(f.i>m-4)continue;if(m-f.i>200)break;add(f.t==='s'?c[f.i].h:c[f.i].l,'Swing '+(f.t==='s'?'high':'low'),.8)}
+ const st=rstep(cl),lo=Math.floor(cl/st)*st;add(lo,'Round number',.6);add(lo+st,'Round number',.6);
+ return L}
+function nearLv(L,cl){let res=null,sup=null;L.forEach(x=>{if(x.p>cl&&(!res||x.p<res.p))res=x;if(x.p<cl&&(!sup||x.p>sup.p))sup=x});
+ return{res:res?res.p:null,sup:sup?sup.p:null,resN:res?res.n:'',supN:sup?sup.n:''}}
+function lastPv(X,m,t,n){const o=[];for(let j=X.pv.length-1;j>=0&&o.length<n;j--){const f=X.pv[j];if(f.t!==t||f.i>m-4)continue;if(m-f.i>150)break;o.push(f.i)}return o}
+function lvlRx(c,m,L,atr){const k=c[m];let s=0;L.forEach(x=>{const P=x.p;
+ if(k.l<=P+.3*atr&&k.l>=P-.6*atr&&k.c>P&&k.c>k.o)s+=x.w;
+ if(k.h>=P-.3*atr&&k.h<=P+.6*atr&&k.c<P&&k.c<k.o)s-=x.w});return clamp(s)}
+/* ONE capped pattern vote: the strongest candlestick that qualifies IN CONTEXT. Doji never votes. */
+function patAt(c,m,X,L,atr,reg){
+ const k=c[m],p=c[m-1],q=c[m-2],rg=x=>(x.h-x.l)||1e-12,bd=x=>Math.abs(x.c-x.o),uw=x=>(x.h-Math.max(x.o,x.c))/rg(x),lw=x=>(Math.min(x.o,x.c)-x.l)/rg(x),g=x=>x.c>x.o,r=x=>x.c<x.o;
+ const mv=(p.c-c[m-5].c)/atr,pUp=mv>=1,pDn=mv<=-1,up=X.e21[m]>X.e50[m],dn=X.e21[m]<X.e50[m],e21=X.e21[m];
+ const nearS=L.some(x=>x.w>=.6&&k.l<=x.p+.4*atr&&k.l>=x.p-.8*atr),nearR=L.some(x=>x.w>=.6&&k.h>=x.p-.4*atr&&k.h<=x.p+.8*atr);
+ const doji=bd(k)<=.1*rg(k)&&rg(k)>=.3*atr,nearAny=nearS||nearR||L.some(x=>Math.abs(k.c-x.p)<=.5*atr&&x.w>=.8);
+ const cands=[],push=(n,v)=>cands.push({n,v});
+ if(rg(k)>=.5*atr){
+  if(uw(k)>=.6&&bd(k)<=.3*rg(k)&&lw(k)<=.25){if(pUp&&nearR)push('Shooting star',-1);else if(dn&&k.h>=e21-.2*atr&&k.c<e21)push('Bearish pin bar at EMA 21',-.8)}
+  if(lw(k)>=.6&&bd(k)<=.3*rg(k)&&uw(k)<=.25){if(pDn&&nearS)push('Hammer',1);else if(up&&k.l<=e21+.2*atr&&k.c>e21)push('Bullish pin bar at EMA 21',.8)}
+  if(bd(k)>=.6*atr){
+   if(g(k)&&r(p)&&k.c>=p.o&&k.o<=p.c&&pDn&&(nearS||up))push('Bullish engulfing',1);
+   if(r(k)&&g(p)&&k.c<=p.o&&k.o>=p.c&&pUp&&(nearR||dn))push('Bearish engulfing',-1)}
+  if(bd(q)>=.6*atr&&bd(p)<=.35*bd(q)){
+   if(r(q)&&g(k)&&k.c>(q.o+q.c)/2&&pDn&&(nearS||up))push('Morning star',1);
+   if(g(q)&&r(k)&&k.c<(q.o+q.c)/2&&pUp&&(nearR||dn))push('Evening star',-1)}
+  if(Math.abs(p.l-k.l)<=.1*atr&&r(p)&&g(k)&&pDn&&nearS)push('Tweezer bottom',.8);
+  if(Math.abs(p.h-k.h)<=.1*atr&&g(p)&&r(k)&&pUp&&nearR)push('Tweezer top',-.8);
+  if(reg==='trend'){
+   if(g(k)&&g(p)&&g(q)&&k.c>p.c&&p.c>q.c&&bd(k)>=.4*atr&&bd(p)>=.4*atr&&bd(q)>=.4*atr&&uw(k)<=.3&&up)push('Three white soldiers',.8);
+   if(r(k)&&r(p)&&r(q)&&k.c<p.c&&p.c<q.c&&bd(k)>=.4*atr&&bd(p)>=.4*atr&&bd(q)>=.4*atr&&lw(k)<=.3&&dn)push('Three black crows',-.8);
+   if(p.h<q.h&&p.l>q.l&&g(k)&&k.c>q.h&&up)push('Inside-bar breakout up',.8);
+   if(p.h<q.h&&p.l>q.l&&r(k)&&k.c<q.l&&dn)push('Inside-bar breakout down',-.8)}
+  if(bd(p)>=.6*atr&&bd(k)<=.4*bd(p)&&Math.max(k.o,k.c)<=Math.max(p.o,p.c)&&Math.min(k.o,k.c)>=Math.min(p.o,p.c)){
+   if(r(p)&&g(k)&&pDn&&nearS)push('Bullish harami',.6);
+   if(g(p)&&r(k)&&pUp&&nearR)push('Bearish harami',-.6)}}
+ let best={n:null,v:0};cands.forEach(x=>{if(Math.abs(x.v)>Math.abs(best.v))best=x});
+ return{n:best.n,v:best.v,doji,nearAny}}
 
- /* ===== PRICE ACTION ===== */
- add('pa','Candle momentum',3,(pos(k)-.5)*1.2+(k.c>k.o?.4:k.c<k.o?-.4:0),1);
- const bullEng=k.c>k.o&&p.c<p.o&&k.c>=p.o&&k.o<=p.c,bearEng=k.c<k.o&&p.c>p.o&&k.c<=p.o&&k.o>=p.c;
- const bullPin=lw(k)>=.55&&pos(k)>=.6,bearPin=uw(k)>=.55&&pos(k)<=.4;
- const strongUp=k.c>k.o&&body(k)>body(p)*1.2&&k.c>p.h,strongDn=k.c<k.o&&body(k)>body(p)*1.2&&k.c<p.l;
- add('pa','Candle patterns',3.5,(bullEng?1:0)+(bullPin?.8:0)+(strongUp?.8:0)-(bearEng?1:0)-(bearPin?.8:0)-(strongDn?.8:0),1);
- const FH=fr.filter(f=>f.t==='s'&&f.i<=n-2),FL=fr.filter(f=>f.t==='b'&&f.i<=n-2);let st=0;
- if(FH.length>=2&&FL.length>=2){const h1=c[FH[FH.length-1].i].h,h0=c[FH[FH.length-2].i].h,l1=c[FL[FL.length-1].i].l,l0=c[FL[FL.length-2].i].l;st=(h1>h0?.5:-.5)+(l1>l0?.5:-.5)}
- if(FH.length&&cl>c[FH[FH.length-1].i].h)st+=.5;
- if(FL.length&&cl<c[FL[FL.length-1].i].l)st-=.5;
- add('pa','Market structure',3.5,st);
- let sw=0;if(k.l<p.l&&k.c>p.l)sw+=1;if(k.h>p.h&&k.c<p.h)sw-=1;add('pa','Liquidity sweep',2.5,sw);
- let kl=0;fr.filter(f=>f.i<=n-2&&n-f.i<=120).slice(-12).forEach(f=>{
-  if(f.t==='b'){const L=c[f.i].l;
-   if(k.l<=L+.3*atr&&k.l>=L-.8*atr&&cl>L&&cl>k.o)kl+=1;
-   if(p.c>=L&&cl<L-.1*atr&&k.c<k.o)kl-=1}
-  else{const H=c[f.i].h;
-   if(k.h>=H-.3*atr&&k.h<=H+.8*atr&&cl<H&&cl<k.o)kl-=1;
-   if(p.c<=H&&cl>H+.1*atr&&k.c>k.o)kl+=1}});
- add('pa','Key level reaction',3.5,kl);
- add('pa','Price thrust',1.5,(cl-c[n-2].o)/(atr*1.5),1);
- let bo=0;if(e21[n]>e50[n]&&k.l<=e21[n]*1.0004&&cl>e21[n])bo=1;if(e21[n]<e50[n]&&k.h>=e21[n]*0.9996&&cl<e21[n])bo=-1;add('pa','Trend pullback',1.5,bo);
- if(ft.choch)add('pa','CHoCH',2.5,chochV(c,n,fr));
- if(ft.bos)add('pa','BOS + retest',2.5,bosV(c,n,fr,atr));
- if(ft.fvg)add('pa','FVG reaction',2,fvgV(c,n,atr));
- if(ft.ob)add('pa','Order block',2,obV(c,n,atr));
+function sigAt(c,m,X,cfg){cfg=cfg||CFG;
+ const k=c[m],cl=k.c,atr=X.AT[m]||((k.h-k.l)||1e-12),A=X.A[m],er=X.ER[m]==null?0:X.ER[m],adx=A?A.adx:0,e9=X.e9[m],e21=X.e21[m],e50=X.e50[m];
+ const reg=A&&adx>=22&&er>=.3?'trend':A&&adx<20&&er<.25?'range':'mixed';
+ let cnt=0,tot=0;for(let i=Math.max(0,m-200);i<=m;i++)if(X.AT[i]!=null){tot++;if(X.AT[i]<=X.AT[m])cnt++}
+ const pct=X.AT[m]!=null&&tot?Math.round(cnt/tot*100):50;
+ const hj=X.hb[m],hbr=hj>=25?X.hbars[hj]:null,hb=hbr?(hbr.e21>hbr.e50&&hbr.c>hbr.e50?1:hbr.e21<hbr.e50&&hbr.c<hbr.e50?-1:0):0;
+ const L=levelList(c,m,X),lv=nearLv(L.filter(x=>x.w>=.8),cl),pt=patAt(c,m,X,L,atr,reg);
+ const V=[],add=(g,name,w,v)=>V.push({g,name,w,v:clamp(v)});
+ if(reg==='trend'&&(cfg.mode==='both'||cfg.mode==='trend')){
+  add('ci','EMA trend',3,((e9>e21?1:-1)+(e21>e50?1:-1)+(cl>e9?1:-1))/3);
+  if(cfg.htf)add('ci','HTF bias',3,hb);
+  const hs=lastPv(X,m,'s',2),ls=lastPv(X,m,'b',2);let st=0;
+  if(hs.length===2&&ls.length===2)st=(c[hs[0]].h>c[hs[1]].h?.4:-.4)+(c[ls[0]].l>c[ls[1]].l?.4:-.4);
+  if(hs.length&&[m,m-1,m-2].some(i=>c[i].c>c[hs[0]].h))st+=.4;
+  if(ls.length&&[m,m-1,m-2].some(i=>c[i].c<c[ls[0]].l))st-=.4;
+  add('pa','Market structure',3,st);
+  let pb=0;if(e21>e50&&k.l<=e21+.15*atr&&cl>e21&&k.c>k.o)pb=1;if(e21<e50&&k.h>=e21-.15*atr&&cl<e21&&k.c<k.o)pb=-1;
+  add('pa','Trend pullback',2,pb)}
+ else if(reg==='range'&&(cfg.mode==='both'||cfg.mode==='range')){
+  const b=X.BB[m],pb=b&&b.s?(cl-(b.m-2*b.s))/(4*b.s):.5;
+  add('ci','Bollinger %B',3,pb<=.05?1:pb<=.15?.5:pb>=.95?-1:pb>=.85?-.5:0);
+  let hh=-Infinity,ll=Infinity;for(let i=m-13;i<=m;i++){hh=Math.max(hh,c[i].h);ll=Math.min(ll,c[i].l)}
+  const sto=hh>ll?(cl-ll)/(hh-ll)*100:50,rs=X.R[m],rv=rs==null?0:rs<=30?1:rs<=35?.5:rs>=70?-1:rs>=65?-.5:0,sv=sto<=20?1:sto>=80?-1:0;
+  add('ci','RSI + Stochastic extremes',2,(rv+sv)/2)}
+ if(V.length){if(cfg.lvl)add('pa','Level reaction',3,lvlRx(c,m,L,atr));if(cfg.pat)add('pa','Candle pattern',2.5,pt.v)}
+ let bW=0,sW=0,bN=0,sN=0;V.forEach(x=>{if(x.v>.2){bW+=x.w*x.v;bN++}else if(x.v<-.2){sW+=x.w*-x.v;sN++}});
+ const cast=bW+sW,dir=bW>sW?'b':sW>bW?'s':null,share=cast?Math.max(bW,sW)/cast:0,pen=pt.doji&&pt.nearAny?10:0,align=Math.max(0,Math.round(share*100)-pen),nWin=dir==='b'?bN:dir==='s'?sN:0;
+ const agr=g=>V.filter(x=>x.g===g&&dir&&x.v*(dir==='b'?1:-1)>.2).length;
+ return{dir,bW,sW,bN,sN,nWin,share,align,pen,V,reg,adx,er,pct,hb,pt,lv,L,atr,k,rsi:X.R[m],ax:adx,chop:reg!=='trend',
+  tier:align>=75?'STRONG':align>=65?'GOOD':'WEAK',paN:agr('pa'),paT:V.filter(x=>x.g==='pa').length,ciN:agr('ci'),ciT:V.filter(x=>x.g==='ci').length}}
 
- /* ===== INDICATOR CONFIRMATION ===== */
- add('ci','EMA trend',3,(e9[n]>e21[n]?.35:-.35)+(e21[n]>e50[n]?.35:-.35)+(cl>e9[n]?.3:-.3));
- add('ci','EMA slope',1.5,(e21[n]-e21[n-3])/(atr*0.6));
- add('ci','MACD',2,(h[n]>0?.5:-.5)+(h[n]>h[n-1]?.5:-.5));
- add('ci','ADX/DI',2,A?(A.pdi>A.mdi?1:-1)*(A.adx>=25?1:A.adx>=20?.7:.4):0);
- const r=R[n];add('ci','RSI',1.5,r==null?0:r>=75?-.3:r<=25?.3:(r-50)/20);
-
- /* candle-colour votes (momentum, patterns, thrust) count only if the REST of price action does not point the other way (a reversal) */
- const sum=a=>a.reduce((s,x)=>s+x.w,0),scr=a=>a.length?a.reduce((s,x)=>s+x.w*x.v,0)/sum(a):0;
- const PAx=V.filter(x=>x.g==='pa'&&!x.col),Spa2=scr(PAx),cdir=k.c>k.o?1:k.c<k.o?-1:0;
- const reversal=cdir!==0&&Math.abs(Spa2)>=.12&&Math.sign(Spa2)!==cdir;
- V.forEach(x=>{x.skip=!!(x.col&&reversal)});
- const used=V.filter(x=>!x.skip),PA=used.filter(x=>x.g==='pa'),CI=used.filter(x=>x.g==='ci');
- let bW=0,sW=0,bN=0,sN=0;used.forEach(x=>{if(x.v>.05){bW+=x.w;bN++}else if(x.v<-.05){sW+=x.w;sN++}});
- const Spa=scr(PA),Sci=scr(CI),cast=bW+sW,d0=bW>sW?1:sW>bW?-1:0,tie=d0===0,dirS=d0||(Spa>0?1:Spa<0?-1:Sci>0?1:Sci<0?-1:(cdir||1)),share=cast?Math.max(bW,sW)/cast:0,decisive=true;
- const align=Math.round(share*100),sgn=dirS,agr=a=>a.filter(x=>x.v*sgn>.05).length;
- return{dir:dirS>0?'b':dirS<0?'s':null,dirS,decisive,tie,share,bW,sW,bN,sN,reversal,cdir,Spa2,Spa,Sci,noPA:false,align,agree:agr(PA)+agr(CI),total:used.length,V,paSh:align,paN:agr(PA),paT:PA.length,ciN:agr(CI),ciT:CI.length,
-  ax:A?A.adx:0,chop:!A||A.adx<20,rsi:r,tier:align>=70?'STRONG':align>=55?'GOOD':'WEAK',k,atr,lv:levelsAt(c,n,fr,cl)}}
-
-/* ---------- THE RULE SET ----------
-   DIRECTION = the side with more weighted votes. Every price-action factor and every indicator (EMA trend and slope, MACD, ADX/DI, RSI) votes BUY, SELL or abstains.
-   The side with more votes wins the direction whatever the margin; an exact tie is broken by price action, then indicators, then candle colour.
-   Candle-colour votes are ignored when the rest of price action points the other way, so colour alone never forces a direction.
-   Two filters can still veto the vote: a CHOPPY market (no trade), and price sitting on support (no sell) or resistance (no buy).
-   Each check carries a plain-English `bad` sentence that the AI analyst quotes when it skips a trade. */
-function ruleAt(c,n,X,sg){
- sg=sg||sigAt(c,n,X);
- const k=c[n],cl=k.c,e9=X.e9[n],e21=X.e21[n],e50=X.e50[n],H=X.m.h,A=X.A[n],rg=(k.h-k.l)||1e-12,atr=X.AT[n]||rg,lv=sg.lv,dir=sg.dir,fp=v=>v.toFixed(v>100?2:5),
-  cast=sg.bW+sg.sW,pc=w=>cast?Math.round(w/cast*100):0,out={k,atr,lv,dir,sg,checks:[],pass:false,n:0},sell=dir==='s',side=sell?'SELL':'BUY';
- /* 1. the vote */
- out.checks.push({ok:sg.decisive,t:'Majority vote',d:'BUY '+pc(sg.bW)+'% ('+sg.bN+') · SELL '+pc(sg.sW)+'% ('+sg.sN+')'+(sg.tie?' · exact tie, broken by price action':''),
-  bad:'the vote is an exact tie or nobody voted ('+sg.bN+' BUY vs '+sg.sN+' SELL), so there is no majority to set a direction'});
- /* information lines (they feed the vote, they do not veto it) */
- const col=sg.cdir>0?'green':sg.cdir<0?'red':'flat';
- out.checks.push({ok:true,info:true,t:'Candle colour votes',d:sg.reversal?'candle '+col+', but price action leans '+(sg.Spa2>0?'BUY':'SELL')+' (reversal): colour votes ignored':'candle '+col+(sg.cdir?': colour votes counted':': no colour vote'),bad:''});
- const mv=sg.V.find(x=>x.name==='MACD'),h=H[n];
- out.checks.push({ok:true,info:true,t:'MACD vote',d:'hist '+h.toPrecision(2)+(h<H[n-1]?' falling':h>H[n-1]?' rising':' flat')+' · '+(mv&&mv.v>.05?'votes BUY':mv&&mv.v<-.05?'votes SELL':'abstains'),bad:''});
- /* 2. no trade in a choppy market */
- const spread=Math.abs(e9-e21)+Math.abs(e21-e50),chop=!A||A.adx<20||spread<.3*atr;
- out.checks.push({ok:!chop,warn:true,short:'choppy market',t:'Trend is not choppy',d:A?'ADX '+A.adx.toFixed(0)+' · EMA spread '+(spread/atr).toFixed(1)+' ATR':'not enough data',
-  bad:!A?'there is not enough data to measure trend strength':A.adx<20?'ADX is '+A.adx.toFixed(0)+' (below 20), so the market is ranging or choppy':'EMA 9, 21 and 50 are tangled together (spread '+(spread/atr).toFixed(1)+' ATR), which marks a choppy market'});
- /* 3. no sell on support, no buy on resistance (checked against the side the vote leans to) */
- if(dir){
-  const lv1=sell?lv.sup:lv.res,dist=lv1==null?null:(sell?cl-lv1:lv1-cl)/atr,touch=lv1!=null&&(sell?k.l<=lv1+.1*atr:k.h>=lv1-.1*atr),okL=lv1==null||(dist>=.5&&!touch);
-  out.checks.push({ok:okL,warn:true,short:sell?'price at support':'price at resistance',t:sell?'Not hitting support':'Not hitting resistance',d:lv1==null?'no level nearby':dist.toFixed(1)+' ATR '+(sell?'above support':'below resistance'),
-   bad:sell?'price is sitting on support at '+(lv1==null?'':fp(lv1))+' ('+(dist==null?'':dist.toFixed(1))+' ATR away), where sells tend to get bounced':'price is sitting on resistance at '+(lv1==null?'':fp(lv1))+' ('+(dist==null?'':dist.toFixed(1))+' ATR away), where buys tend to get rejected'})}
- out.n=out.checks.filter(x=>!x.info).length;out.pass=!!dir&&out.checks.every(x=>x.ok||x.warn);return out}
+/* ---------- THE RULE SET: every check below must pass (warnings and info lines never cancel a trade) ---------- */
+function ruleAt(c,m,X,sg,cfg,fm){cfg=cfg||CFG;
+ const k=c[m],cl=k.c,atr=sg.atr,dir=sg.dir,sell=dir==='s',verb=dir?(sell?'SELL':'BUY'):'',fp=v=>v.toFixed(v>100?2:5),cast=sg.bW+sg.sW,pc=w=>cast?Math.round(w/cast*100):0;
+ const out={k,atr,lv:sg.lv,dir,sg,checks:[],pass:false,n:0},add=o=>out.checks.push(o);
+ const dt=new Date(k.t*1000),hh=dt.getUTCHours()+dt.getUTCMinutes()/60;
+ if(cfg.sess&&X.fx)add({ok:hh>=cfg.s0&&hh<cfg.s1,t:'Inside trading session',d:'UTC '+dt.toISOString().slice(11,16)+' · window '+cfg.s0+':00 to '+cfg.s1+':00',bad:'it is outside the '+cfg.s0+':00 to '+cfg.s1+':00 UTC window, where spreads are wider and moves thinner'});
+ add({ok:sg.pct>=10&&sg.pct<=95,t:'Volatility is normal',d:'ATR percentile '+sg.pct,bad:sg.pct<10?'volatility is in the bottom 10% (dead market), where price barely moves':'volatility is in the top 5% (spike or news), where price action is unreliable'});
+ const modeOk=cfg.mode==='both'||cfg.mode===sg.reg;
+ add({ok:sg.reg!=='mixed'&&modeOk,t:'Clear regime',d:sg.reg.toUpperCase()+' · ADX '+sg.adx.toFixed(0)+' · efficiency '+sg.er.toFixed(2),
+  bad:sg.reg==='mixed'?'ADX '+sg.adx.toFixed(0)+' and efficiency ratio '+sg.er.toFixed(2)+' describe neither a clean trend (ADX 22+, ER 0.30+) nor a clean range (ADX under 20, ER under 0.25), so no mode is safe':'the market is in '+sg.reg+' mode but that mode is switched off in settings'});
+ add({ok:!!dir&&sg.nWin>=3&&sg.align>=cfg.min,t:'Majority vote',d:'BUY '+pc(sg.bW)+'% ('+sg.bN+') · SELL '+pc(sg.sW)+'% ('+sg.sN+') · needs '+cfg.min+'% and 3+ factors',
+  bad:!dir?'nobody voted or the vote is tied ('+sg.bN+' BUY v '+sg.sN+' SELL)':sg.nWin<3?'only '+sg.nWin+' independent factor'+(sg.nWin===1?'':'s')+' back '+verb+' (3 needed)':'the winning side holds '+sg.align+'% of the weight, below the '+cfg.min+'% minimum'});
+ if(cfg.htf){const hn=sg.hb>0?'up':sg.hb<0?'down':'neutral';
+  add({ok:!dir||sg.hb===0||(sg.hb>0)===(dir==='b'),t:'Higher timeframe agrees',d:'HTF trend '+hn+' ('+(X.per<=120?'15m':'1h')+' EMA 21/50)',bad:'the higher-timeframe trend is '+hn+', against a '+verb})}
+ if(dir){const lv1=sell?sg.lv.sup:sg.lv.res,nm=sell?sg.lv.supN:sg.lv.resN,dist=lv1==null?null:(sell?cl-lv1:lv1-cl)/atr;
+  add({ok:lv1==null||dist>=.5,t:sell?'Not on support':'Not on resistance',d:lv1==null?'no level nearby':dist.toFixed(1)+' ATR '+(sell?'above ':'below ')+nm.toLowerCase(),
+   bad:'price is only '+(dist==null?'':dist.toFixed(1))+' ATR from '+nm.toLowerCase()+' at '+(lv1==null?'':fp(lv1))+', where a '+verb+' tends to get '+(sell?'bounced':'rejected')})}
+ add({ok:!(sg.pt.doji&&sg.er<.2),t:'No doji in chop',d:sg.pt.doji?'doji on the last closed candle · ER '+sg.er.toFixed(2):'no doji',bad:'the last closed candle is a doji while efficiency is only '+sg.er.toFixed(2)+', which marks pure indecision'});
+ if(sg.pen)add({ok:false,warn:true,short:'doji at a level',t:'Doji at a level',d:'indecision at a key level, alignment −'+sg.pen,bad:'the last closed candle is a doji sitting on a key level, so conviction is lowered'});
+ if(fm&&dir){const mv=(fm.c-fm.o)*(sell?-1:1);
+  add({ok:mv>-atr,t:'Forming candle not against',d:'forming candle '+(mv>=0?'with':'against')+' the trade by '+Math.abs(mv/atr).toFixed(1)+' ATR',bad:'the forming candle is already '+Math.abs(mv/atr).toFixed(1)+' ATR against the trade'})}
+ add({ok:true,info:true,t:'Candle pattern',d:sg.pt.n?sg.pt.n+(sg.pt.v>0?' (BUY)':' (SELL)'):'no qualifying pattern in context',bad:''});
+ out.n=out.checks.filter(x=>!x.info).length;out.pass=!!dir&&out.checks.every(x=>x.ok||x.info||x.warn);return out}
 function ruleHtml(rl){return rl.checks.map(x=>`<div class="ck ${x.info?'m':x.ok?'y':x.warn?'m':'n'}"><i>${x.info?'•':x.ok?'✓':x.warn?'⚠':'✗'}</i><span>${x.t}</span><em>${esc(x.d)}</em></div>`).join('')}
 function mark(c){return c.info?'&bull; ':c.ok?'&#10003; ':c.warn?'&#9888; ':'&#10007; '}
-function topV(sg,sign,n){return sg.V.filter(x=>!x.skip&&x.v*sign>.05).sort((a,b)=>b.w*Math.abs(b.v)-a.w*Math.abs(a.v)).slice(0,n).map(x=>x.name).join(', ')||'none'}
-
-let bt=null,btKey='';
-function backtest(){const key=$('sym').value+exp+candles.length+candles[candles.length-1].t+JSON.stringify(FEAT);if(bt&&btKey===key)return bt;
- const X=mkCtx(candles),rec=[];
- for(let i=60;i<candles.length-1;i++){const sg=sigAt(candles,i,X);
-  rec.push({i,d:sg.dir,al:sg.align,w:[1,2,3].map(h=>{const q=candles[i+h];if(!q||q.c===q.o)return null;return(q.c>q.o)===(sg.dir==='b')?1:0})})}
- btKey=key;bt=rec;return rec}
+function topV(sg,sign,n){return sg.V.filter(x=>x.v*sign>.2).sort((a,b)=>b.w*Math.abs(b.v)-a.w*Math.abs(a.v)).slice(0,n).map(x=>x.name+(x.name==='Candle pattern'&&sg.pt.n?' ('+sg.pt.n+')':'')).join(', ')||'none'}
 function hms(t){return new Date(t*1000).toLocaleTimeString([],{hour12:false})}
 function mmss(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 
-/* ---------- SIGNAL LOG: only signals the desk actually gave are ever judged win/loss ---------- */
+/* ---------- SIGNAL LOG: only signals the desk actually gave are ever judged win/loss (a doji counts as a loss) ---------- */
 let sigLog=[];try{sigLog=JSON.parse(localStorage.getItem('xylosSigLog')||'[]')}catch(e){}
 function logSig(t,ui){const s=$('sym').value,per=exp*60;
  if(sigLog.some(e=>e.s===s&&e.per===per&&e.t===t))return;
- sigLog.push({s,per,t,d:ui.call?'b':'s',al:ui.al,vc:ui.vc});if(sigLog.length>300)sigLog.shift();
+ sigLog.push({s,per,t,d:ui.call?'b':'s',al:ui.al,vc:ui.vc});if(sigLog.length>2000)sigLog.shift();
  try{localStorage.setItem('xylosSigLog',JSON.stringify(sigLog))}catch(e){}}
-/* result of one logged signal: 'p' = trade candle not closed yet, null = doji, 1 = win, 0 = loss */
-function sigRes(e){const q=candles.find(x=>x.t===e.t+e.per);if(!q)return'p';if(q.c===q.o)return null;return(q.c>q.o)===(e.d==='b')?1:0}
-function mySigs(){const s=$('sym').value,per=exp*60;return sigLog.filter(e=>e.s===s&&e.per===per).slice(-15).map(e=>Object.assign({},e,{o:sigRes(e)}))}
-function sigStats(){const L=mySigs();let w=0,l=0,d=0,p=0;L.forEach(r=>{if(r.o==='p')p++;else if(r.o==null)d++;else r.o?w++:l++});
- let sk=0,sw=null;for(let i=L.length-1;i>=0;i--){const o=L[i].o;if(o==='p'||o==null)continue;if(sw===null)sw=o;if(o===sw)sk++;else break}
- return{n:L.length,w,l,d,p,rate:w+l?Math.round(w/(w+l)*100):null,streak:sw===null?null:sk+(sw?' win':' loss')+(sk>1?'s':'')}}
+let logDirty=false,perfN=15;
+function sigRes(e){if(e.r!=null)return e.r;const q=candles.find(x=>x.t===e.t+e.per);
+ if(!q)return candles.length&&e.t+e.per<candles[0].t?'x':'p';
+ const r=q.c===q.o?0:(q.c>q.o)===(e.d==='b')?1:0;e.r=r;logDirty=true;return r}
+function mySigs(){const s=$('sym').value,per=exp*60,a=sigLog.filter(e=>e.s===s&&e.per===per);return(perfN?a.slice(-perfN):a).map(e=>Object.assign({},e,{o:sigRes(e)}))}
+function fdt(t){return new Date(t*1000).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}
+function sigStats(){const L=mySigs();let w=0,l=0,d=0,p=0;L.forEach(r=>{if(r.o==='p')p++;else if(r.o==='x'||r.o==null)d++;else r.o?w++:l++});
+ let sk=0,sw=null;for(let i=L.length-1;i>=0;i--){const o=L[i].o;if(o==='p'||o==='x'||o==null)continue;if(sw===null)sw=o;if(o===sw)sk++;else break}
+ return{n:L.length,w,l,d,p,rate:w+l?Math.round(w/(w+l)*100):null,streak:sw===null?null:sk+(sw?' win':' loss')+(sk>1?'es':'')}}
 function perf(){
  const L=mySigs(),S=sigStats(),be=Math.round(100/(1+((+$('pay').value||85)/100)));
- const cells=L.map(r=>{const o=r.o,cls=o==='p'||o==null?'dr':o?'wn':'ls',txt=o==='p'?'WAIT':o==null?'–':o?'WIN':'LOSS';
-  return`<div class="${cls}" title="${hms(r.t+r.per)} · ${r.d==='b'?'BUY':'SELL'} · ${r.vc==='take'?'TAKE':'CAUTION'} · ${o==='p'?'waiting for the trade candle to close':o==null?'doji — no result':o?'WIN':'LOSS'}">${r.d==='b'?'▲':'▼'}<small>${txt}</small></div>`}).join('');
+ if(logDirty){logDirty=false;try{localStorage.setItem('xylosSigLog',JSON.stringify(sigLog))}catch(e){}}
+ const txtOf=o=>o==='p'?'WAIT':o==='x'?'?':o?'WIN':'LOSS',clsOf=o=>o==='p'||o==='x'?'dr':o?'wn':'ls';
+ const cells=L.slice(-15).map(r=>`<div class="${clsOf(r.o)}" title="${fdt(r.t+r.per)} · ${r.d==='b'?'BUY':'SELL'} · ${r.o==='p'?'waiting for the trade candle to close':r.o==='x'?'result unknown (candle no longer loaded)':r.o?'WIN':'LOSS (a doji counts as a loss)'}">${r.d==='b'?'▲':'▼'}<small>${txtOf(r.o)}</small></div>`).join('');
  setH('pcells',cells||'<div class="lm">No signals given yet on this market and timeframe. Only locked signals are judged here.</div>');
- setT('pst',S.rate==null?(S.n?S.n+' given · no result yet':'No signals yet'):S.w+' W · '+S.l+' L'+(S.d?' · '+S.d+' doji':'')+(S.p?' · '+S.p+' pending':'')+' → '+S.rate+'%');
+ const rows=L.slice().reverse().map(r=>`<div class="sr"><span>${fdt(r.t+r.per)}</span><span class="${r.d==='b'?'sb':'ss'}">${r.d==='b'?'▲ BUY':'▼ SELL'}</span><span>${r.al}%${r.vc==='caut'?' ⚠':''}</span><span class="${r.o==='p'||r.o==='x'?'rp':r.o?'rw':'rl'}">${txtOf(r.o)}</span></div>`).join('');
+ setH('plist',L.length?'<div class="sr h"><span>TRADE CANDLE</span><span>SIDE</span><span>ALIGN</span><span>RESULT</span></div>'+rows:'<div class="lm" style="padding:10px">Nothing saved yet for this market and timeframe.</div>');
+ setT('pst',S.rate==null?(S.n?S.n+' given · no result yet':'No signals yet'):S.w+' W · '+S.l+' L'+(S.p?' · '+S.p+' pending':'')+' → '+S.rate+'%');
  setT('rb',S.rate==null?'--':S.rate+'%');
  $('pbar').style.width=(S.rate==null?0:S.rate)+'%';$('pbar').style.background=S.rate==null?'#8A93A6':S.rate>=be?'#10B981':S.rate>=be-8?'#D4AF37':'#EF4444';
  setT('pm2',(S.streak?'Current streak: '+S.streak+' · ':'')+'Break-even at your payout: '+be+'%')}
@@ -542,42 +559,41 @@ function empty(){pred=null;lvl=null;sigLock=null;curRule=null;setC('top','desk')
  ind=null;draw()}
 function buildUI(sg,rl){
  const call=rl.dir==='b',verb=call?'BUY':'SELL',wn=rl.checks.filter(c=>c.warn&&!c.ok);
- const chip=x=>`<span class="${x.v>.05?'g':x.v<-.05?'r':''}">${x.name} ${x.v>.05?'▲':x.v<-.05?'▼':'•'}</span>`;
+ const chip=x=>`<span class="${x.v>.2?'g':x.v<-.2?'r':''}">${x.name==='Candle pattern'&&sg.pt.n?sg.pt.n:x.name} ${x.v>.2?'▲':x.v<-.2?'▼':'•'}</span>`;
  return{call,verb,word:call?'BUY ▲':'SELL ▼',al:sg.align,
-  bchs:sg.tier+' · price action '+sg.paN+'/'+sg.paT+' · indicators '+sg.ciN+'/'+sg.ciT+(sg.tier==='WEAK'?' — low conviction':''),
+  bchs:sg.tier+' · '+sg.reg.toUpperCase()+' mode · price action '+sg.paN+'/'+sg.paT+' · indicators '+sg.ciN+'/'+sg.ciT,
   vc:wn.length?'caut':'take',
   vdt:wn.length?'⚠ '+verb+' WITH CAUTION':'✔ TAKE THIS '+verb,
-  vds:(call?rl.sg.bN+' v '+rl.sg.sN:rl.sg.sN+' v '+rl.sg.bN)+' votes at the '+REV+'s mark'+(wn.length?' · '+wn.length+' warning'+(wn.length>1?'s':'')+': '+wn.map(c=>c.short).join(', '):' · no warnings')+' · a filter, not a guarantee',
+  vds:(call?sg.bN+' v '+sg.sN:sg.sN+' v '+sg.bN)+' votes at the '+REV+'s mark · '+sg.reg.toUpperCase()+' regime'+(wn.length?' · '+wn.length+' warning: '+wn.map(c=>c.short).join(', '):' · all filters passed')+' · a filter, not a guarantee',
   chk:ruleHtml(rl),
   gpa:sg.V.filter(x=>x.g==='pa').map(chip).join(''),
   gci:sg.V.filter(x=>x.g==='ci').map(chip).join(''),
   abarCol:call?'#10B981':'#EF4444'}}
 
-/* ---------- chat explanations: every decision (signal, skip, late) is posted to the AI analyst ---------- */
+/* ---------- chat explanations ---------- */
 function symName(){return($('sym').value.split(':')[1]||'').replace('_','/')}
 function explainSig(t,ui,rl){
  const sg=rl.sg,call=ui.call,nw=call?sg.bN:sg.sN,nl=call?sg.sN:sg.bN,me=call?1:-1,wn=rl.checks.filter(c=>c.warn&&!c.ok);
- autoMsg(B(ui.verb+' signal given')+' on '+B(symName())+' ('+exp+' min), taken '+REV+'s before the close. '+ui.verb+' won the vote '+B(nw+' to '+nl)+' ('+sg.align+'% of the weight) across price action and indicators.'
+ autoMsg(B(ui.verb+' signal given')+' on '+B(symName())+' ('+exp+' min) in '+B(sg.reg.toUpperCase())+' mode, taken '+REV+'s before the close. '+ui.verb+' won the vote '+B(nw+' to '+nl)+' ('+sg.align+'% of the weight).'
   +LI(rl.checks.map(c=>mark(c)+c.t+': '+esc(c.d)))
-  +(wn.length?B('Warnings')+' (the trade is still given, because the desk trades every candle):'+LI(wn.map(c=>esc(c.bad.charAt(0).toUpperCase()+c.bad.slice(1)))):'')
+  +(wn.length?B('Warnings')+':'+LI(wn.map(c=>esc(c.bad.charAt(0).toUpperCase()+c.bad.slice(1)))):'')
   +'Strongest votes for '+ui.verb+': '+esc(topV(sg,me,4))+'.<br>Strongest against: '+esc(topV(sg,-me,3))+'.'
   +'<br>Place the trade at '+B(hms(t+exp*60))+' when the next candle opens.<span class="t">A vote is a filter, not a prediction. This trade can still lose.</span>')}
 function explainSkip(rl){
- const sg=rl.sg,fails=rl.checks.filter(c=>!c.ok),lean=rl.dir?(rl.dir==='s'?'SELL':'BUY'):null;
- autoMsg(B('No trade')+' on '+B(symName())+' ('+exp+' min) this candle'+(lean?'. The vote leaned '+B(lean)+', but '+fails.length+' of '+rl.n+' checks failed':'')+'. Why:'
+ const sg=rl.sg,fails=rl.checks.filter(c=>!c.ok&&!c.warn&&!c.info),lean=rl.dir?(rl.dir==='s'?'SELL':'BUY'):null;
+ autoMsg(B('No trade')+' on '+B(symName())+' ('+exp+' min) this candle'+(lean?'. The vote leaned '+B(lean)+', but '+fails.length+' filter'+(fails.length>1?'s':'')+' failed':'')+'. Why:'
   +LI(rl.checks.map(c=>c.ok?mark(c)+c.t+': '+esc(c.d):mark(c)+esc(c.bad.charAt(0).toUpperCase()+c.bad.slice(1))))
   +'Votes for BUY: '+esc(topV(sg,1,4))+'.<br>Votes for SELL: '+esc(topV(sg,-1,4))+'.'
-  +'<span class="t">Skipping is a deliberate action: a setup that fails the vote or a filter is not worth the stake.</span>')}
+  +'<span class="t">Skipping is the point of the filters: most candles are not worth a stake.</span>')}
 
-/* TIMING: ONE decision per candle, taken the first time the candle is within REV seconds of closing.
-   Pass -> signal is locked, logged and explained. Fail -> NO TRADE, and the analyst explains which rule failed. */
+/* TIMING: ONE decision per candle, taken the first time the candle is within REV seconds of closing, from CLOSED candles only. */
 function analyze(){
  if(candles.length<80)return empty();
  if(labKey!==$('sym').value+exp){labKey=$('sym').value+exp;setTimeout(runLab,400)}
  const per=exp*60,nowS=Date.now()/1000,W=Math.min(10,per*0.2);
  const arr=forming?candles.concat([forming]):candles;
  const X=mkCtx(arr);X.arr=arr;ind=X;
- const n=arr.length-1,sg=sigAt(arr,n,X),rl=ruleAt(arr,n,X,sg);curRule=rl;
+ const m=forming?arr.length-2:arr.length-1,sg=sigAt(arr,m,X),rl=ruleAt(arr,m,X,sg,CFG,forming);curRule=rl;
  const left=forming?Math.max(0,Math.ceil(forming.t+per-nowS)):null,age=forming?nowS-forming.t:999,fmt=v=>v.toFixed(v>100?2:5);
  lvl=sg.lv;
  const dk=$('sym').value+exp+(forming?forming.t:'');
@@ -590,14 +606,16 @@ function analyze(){
  else if(forming&&sigLock&&sigLock.t+per===forming.t&&age>=0&&age<W){mode='now';ui=sigLock.ui}
  pred=ui?{entry:mode==='now',call:ui.call,al:ui.al}:null;
  if(!ui){
-  const skipped=forming&&decKey===dk,met=rl.checks.filter(x=>x.ok&&!x.info).length;
+  const skipped=forming&&decKey===dk;
   setC('top','desk');setT('blab','NEXT TRADE');setT('bdir',skipped?'NO TRADE':'ANALYZING...');
-  setT('bsub',forming?(skipped?'Rules not met on this candle — see the AI analyst for why':'Counting votes from price action and indicators'):'Waiting for the next candle to open…');
+  setT('bsub',forming?(skipped?'Filters not met on this candle — see the AI analyst for why':'Checking regime, filters and votes on closed candles'):'Waiting for the next candle to open…');
   setT('bst',forming?(left>REV?'Decision in '+(left-REV)+'s':skipped?'Next decision on the next candle':'Evaluating…'):'');
   setT('bch','--');$('abar').style.width='0%';setT('bchs','');
   setC('vd','vd'+(skipped?' skip':''));setT('vdt',skipped?'✖ NO TRADE':'ANALYZING...');
-  setT('vds',forming?(rl.dir?(rl.dir==='s'?'SELL':'BUY')+' setup · ':'')+'votes '+rl.sg.bN+' BUY v '+rl.sg.sN+' SELL'+(skipped?'':' · decision at '+REV+'s before close'):'The rule check runs on the live candle');
-  setH('chk',forming?ruleHtml(rl):'');setH('gpa','');setH('gci','')}
+  const fl=rl.checks.filter(c=>!c.ok&&!c.warn&&!c.info).length;
+  setT('vds',forming?sg.reg.toUpperCase()+' regime · '+(rl.dir?(rl.dir==='s'?'SELL':'BUY')+' leaning · ':'')+'votes '+sg.bN+' BUY v '+sg.sN+' SELL · '+(fl?fl+' filter'+(fl>1?'s':'')+' failing':'filters clear')+(skipped?'':' · decision at '+REV+'s before close'):'The rule check runs on the live candle');
+  setH('chk',forming?ruleHtml(rl):'');setH('gpa',sg.V.filter(x=>x.g==='pa').map(x=>`<span class="${x.v>.2?'g':x.v<-.2?'r':''}">${x.name==='Candle pattern'&&sg.pt.n?sg.pt.n:x.name} ${x.v>.2?'▲':x.v<-.2?'▼':'•'}</span>`).join(''));
+  setH('gci',sg.V.filter(x=>x.g==='ci').map(x=>`<span class="${x.v>.2?'g':x.v<-.2?'r':''}">${x.name} ${x.v>.2?'▲':x.v<-.2?'▼':'•'}</span>`).join(''))}
  else{
   const verb=ui.verb;
   setC('top','desk '+(ui.call?'call':'put')+(mode==='now'?' now':''));
@@ -611,51 +629,58 @@ function analyze(){
   setT('bch',ui.al+'%');$('abar').style.width=ui.al+'%';$('abar').style.background=ui.abarCol;setT('bchs',ui.bchs);
   setC('vd','vd '+ui.vc);setT('vdt',ui.vdt);setT('vds',ui.vds);
   setH('chk',ui.chk);setH('gpa',ui.gpa);setH('gci',ui.gci)}
- const h=X.m.h,cl=sg.k.c,atr=sg.atr,lv=sg.lv;
+ const cl=sg.k.c,atr=sg.atr,lv=sg.lv,hn=sg.hb>0?'up':sg.hb<0?'down':'neutral';
  setH('pills',
-  `<span class="${sg.chop?'y':'g'}">ADX ${sg.ax.toFixed(1)}${sg.chop?' · choppy, warning only':''}</span>`+
+  `<span class="${sg.reg==='mixed'?'y':'g'}">Regime ${sg.reg.toUpperCase()}</span>`+
+  `<span>ADX ${sg.adx.toFixed(1)}</span><span>Efficiency ${sg.er.toFixed(2)}</span>`+
   `<span>RSI ${sg.rsi==null?'--':sg.rsi.toFixed(0)}</span>`+
-  `<span class="${h[n]>h[n-1]?'g':'r'}">MACD hist ${h[n].toPrecision(2)} ${h[n]>h[n-1]?'rising':'falling'}</span>`+
-  `<span>EMA 9 ${fmt(X.e9[n])}</span>`+
-  `<span class="r">Resistance ${lv.res==null?'--':fmt(lv.res)+' · '+((lv.res-cl)/atr).toFixed(1)+' ATR'}</span>`+
-  `<span class="g">Support ${lv.sup==null?'--':fmt(lv.sup)+' · '+((cl-lv.sup)/atr).toFixed(1)+' ATR'}</span>`);
+  `<span class="${sg.pct<10||sg.pct>95?'y':''}">ATR pct ${sg.pct}</span>`+
+  `<span class="${sg.hb>0?'g':sg.hb<0?'r':''}">HTF ${hn}</span>`+
+  `<span>EMA 9 ${fmt(X.e9[m])}</span>`+
+  `<span class="r">Resistance ${lv.res==null?'--':fmt(lv.res)+' · '+lv.resN+' · '+((lv.res-cl)/atr).toFixed(1)+' ATR'}</span>`+
+  `<span class="g">Support ${lv.sup==null?'--':fmt(lv.sup)+' · '+lv.supN+' · '+((cl-lv.sup)/atr).toFixed(1)+' ATR'}</span>`);
  perf();
  draw()}
 
-/* ---------- strategy lab ---------- */
+/* ---------- strategy lab: replays the EXACT live rule. Decision uses closed candles up to i, the trade candle is i+2. Doji = loss. ---------- */
 function wil(w,n){if(!n)return{p:null,lo:null,hi:null};const z=1.96,p=w/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,m=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return{p,lo:c-m,hi:c+m}}
-const LABS=[{n:'Base (alignment vote)',ft:{}},{n:'+ CHoCH',ft:{choch:1}},{n:'+ BOS + retest',ft:{bos:1}},{n:'+ FVG',ft:{fvg:1}},{n:'+ Order block',ft:{ob:1}},{n:'All four',ft:{choch:1,bos:1,fvg:1,ob:1}},{n:'Majority vote, every candle (live rule)',ft:{},rule:1}];
+const LABS=[{n:'Live rule (all filters)',c:{}},{n:'No higher-timeframe veto',c:{htf:false}},{n:'No session filter',c:{sess:false}},{n:'Trend mode only',c:{mode:'trend'}},{n:'Range mode only',c:{mode:'range'}},{n:'Without pattern vote',c:{pat:false}},{n:'Without level votes',c:{lvl:false}},{n:'Min alignment 75%',c:{min:75}}];
 let labKey=null,labBusy=false;
 function runLab(){if(labBusy||candles.length<80)return;labBusy=true;
  setH('labt','<div class="lm">Running on '+candles.length+' loaded candles…</div>');
  setTimeout(()=>{try{
   const C=candles.slice(),X=mkCtx(C),be=1/(1+((+$('pay').value||85)/100));
-  const res=LABS.map(cf=>{const rows=[];
-   for(let i=60;i<C.length-1;i++){const q=C[i+1];if(q.c===q.o)continue;
-    if(cf.rule){const s2=sigAt(C,i,X),r=ruleAt(C,i,X,s2);if(!r.pass)continue;rows.push({al:s2.align,w:(q.c>q.o)===(r.dir==='b')?1:0});continue}
-    const sg=sigAt(C,i,X,cf.ft);if(!sg.dir)continue;rows.push({al:sg.align,w:(q.c>q.o)===(sg.dir==='b')?1:0})}
-   const N=rows.length,W=rows.reduce((a,r)=>a+r.w,0),te=rows.slice(Math.floor(N*.6)),tw=te.reduce((a,r)=>a+r.w,0),st=rows.filter(r=>r.al>=70),sw=st.reduce((a,r)=>a+r.w,0);
+  const res=LABS.map(cf=>{const cfg=Object.assign({},CFG,cf.c),rows=[];
+   for(let i=60;i<C.length-2;i++){const sg=sigAt(C,i,X,cfg),r=ruleAt(C,i,X,sg,cfg);if(!r.pass)continue;
+    const q=C[i+2];rows.push({al:sg.align,w:q.c!==q.o&&(q.c>q.o)===(r.dir==='b')?1:0})}
+   const N=rows.length,W=rows.reduce((a,r)=>a+r.w,0),te=rows.slice(Math.floor(N*.6)),tw=te.reduce((a,r)=>a+r.w,0),st=rows.filter(r=>r.al>=75),sw=st.reduce((a,r)=>a+r.w,0);
    return{n:cf.n,N,W,ci:wil(W,N),tn:te.length,tw,sn:st.length,sw}});
   const f=x=>x==null?'--':Math.round(x*100)+'%';
   const body=res.map(r=>{const ci=r.ci,cls=ci.p==null?'':ci.lo>be?'y':ci.p>be?'m':'n',
    txt=ci.p==null?'no signals':ci.lo>be?'Above break-even, proven on this sample':ci.p>be?'Above break-even, not proven':'At or below break-even';
-   return`<div class="lr"><span>${r.n}</span><span>${r.N}</span><span>${f(ci.p)} <em>(${f(ci.lo)}–${f(ci.hi)})</em></span><span>${r.tn?f(r.tw/r.tn):'--'}</span><span>${r.sn?f(r.sw/r.sn):'--'} <em>n=${r.sn}</em></span><span class="${cls}">${txt}</span></div>`}).join('');
-  setH('labt','<div class="lr h"><span>RULE SET</span><span>SIGNALS</span><span>HIT RATE (95% RANGE)</span><span>NEWEST 40%</span><span>ALIGNMENT ≥70%</span><span>VERDICT AT YOUR PAYOUT</span></div>'+body);
-  const base=res[0],sing=res.slice(1,5).filter(r=>r.ci.p!=null),live=res[res.length-1];
-  let msg='Break-even at your payout: '+Math.round(be*100)+'%.';
-  if(live.N)msg+=' The live vote rule fired on '+live.N+' of the loaded candles'+(live.N<30?' (a small sample, so treat the hit rate with caution)':'')+'. It is replayed on each candle\'s final shape as a stand-in for its 10-second mark, so real results can differ.';
-  else msg+=' The live vote rule produced no signals on the loaded candles.';
-  if(base.ci.p!=null&&sing.length){const best=sing.reduce((a,b)=>b.ci.p>a.ci.p?b:a),d=(best.ci.p-base.ci.p)*100,nz=(base.ci.hi-base.ci.lo)/2*100;
-   msg+=' Best single add-on to the alignment vote: '+best.n.replace('+ ','')+' ('+(d>=0?'+':'')+d.toFixed(1)+' pts vs base). Normal noise at this sample size is about ±'+nz.toFixed(0)+' pts, so '+(Math.abs(d)<nz?'no add-on is clearly better than another.':'this gap is larger than noise, but repeat on other symbols and timeframes before trusting it.');
-   if(!res.some(r=>r.ci.lo>be))msg+=' None of the rule sets clears break-even with confidence.'}
+   return`<div class="lr"><span>${r.n}</span><span>${r.N}</span><span>${f(ci.p)} <em>(${f(ci.lo)}–${f(ci.hi)})</em></span><span>${r.tn?f(r.tw/r.tn):'--'} <em>n=${r.tn}</em></span><span>${r.sn?f(r.sw/r.sn):'--'} <em>n=${r.sn}</em></span><span class="${cls}">${txt}</span></div>`}).join('');
+  setH('labt','<div class="lr h"><span>RULE SET</span><span>SIGNALS</span><span>HIT RATE (95% RANGE)</span><span>NEWEST 40%</span><span>ALIGNMENT ≥75%</span><span>VERDICT AT YOUR PAYOUT</span></div>'+body);
+  const live=res[0];
+  let msg='Break-even at your payout: '+Math.round(be*100)+'%. The lab decides on closed candles only and judges the candle two bars later, exactly like the live desk; dojis count as losses; the forming-candle veto cannot be replayed.';
+  if(live.N){const nz=(live.ci.hi-live.ci.lo)/2*100;msg+=' The live rule fired '+live.N+' times on '+C.length+' candles'+(live.N<100?' (a small sample: the 95% range is about ±'+nz.toFixed(0)+' pts, so even a good-looking hit rate proves little)':'')+'.'}
+  else msg+=' The live rule produced no signals on the loaded candles: the filters are strict, which is intended, but there is nothing to judge yet.';
+  if(!res.some(r=>r.ci.lo>be))msg+=' No rule set clears break-even with confidence. Collect 1,000+ forward signals before trusting any of them.';
+  msg+=' Comparing 8 variants on the same data invites picking a lucky winner: treat gaps between rows as noise unless they repeat on other symbols and timeframes.';
   setT('labs',msg);
  }catch(e){setH('labt','<div class="lm">Lab error: '+e.message+'</div>')}finally{labBusy=false}},40)}
 $('labrun').onclick=runLab;
 let labMin=false;
 $('labtog').onclick=()=>{labMin=!labMin;$('labbody').style.display=labMin?'none':'block';$('labtog').textContent=labMin?'EXPAND':'MINIMISE'};
-document.querySelectorAll('.tg input[data-f]').forEach(b=>b.onchange=()=>{FEAT[b.dataset.f]=b.checked;bt=null;analyze()});
 
-/* ---------- chart: price, EMA 9/21/50, fractals, key levels (pan / zoom / hover) ---------- */
+/* ---------- rule settings + Polygon key ---------- */
+function readCfg(){CFG.htf=$('c_htf').checked;CFG.sess=$('c_sess').checked;CFG.pat=$('c_pat').checked;CFG.lvl=$('c_lvl').checked;CFG.mode=$('c_mode').value;CFG.min=Math.max(50,Math.min(95,+$('c_min').value||65));CFG.s0=+$('c_s0').value;CFG.s1=+$('c_s1').value}
+['c_htf','c_sess','c_pat','c_lvl','c_mode','c_min','c_s0','c_s1'].forEach(id=>$(id).onchange=()=>{readCfg();labKey=null;analyze()});
+$('pk').value=KEY?'••••••••••••':'';
+$('pk').onchange=()=>{const v=$('pk').value.trim();if(!v||v.startsWith('•'))return;KEY=v;try{localStorage.setItem('xylosPolyKey',v)}catch(e){}$('pk').value='••••••••••••';resetData();load(false)};
+
+$('pfn').onchange=()=>{perfN=+$('pfn').value;perf()};
+$('pclr').onclick=()=>{if(confirm('Delete ALL saved signal history?')){sigLog=[];try{localStorage.setItem('xylosSigLog','[]')}catch(e){}perf()}};
+/* ---------- chart: price, EMA 9/21/50, swings, key levels (pan / zoom / hover) ---------- */
 function clampOff(){if(!ind)return;const N=Math.min(NV,ind.arr.length-1);off=Math.max(0,Math.min(off,ind.arr.length-N))}
 function draw(){
  const cv=$('cv'),d=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=W*d;cv.height=H*d}
@@ -671,8 +696,9 @@ function draw(){
  let hi=Math.max(...cs.map(q=>q.h),...ser.flat()),lo=Math.min(...cs.map(q=>q.l),...ser.flat());
  if(live&&price){hi=Math.max(hi,price);lo=Math.min(lo,price)}
  const pad=(hi-lo)*0.06||1;hi+=pad;lo-=pad;
+ {const rg0=hi-lo,mid=(hi+lo)/2+yOff*rg0,half=rg0/2/ySc;hi=mid+half;lo=mid-half}
  const L=8,R=70,T=10,Bt=22,pw=W-L-R,ph=H-T-Bt,sp=pw/(N+G+1),Y=v=>T+(hi-v)/(hi-lo)*ph,X=i=>L+sp*(i+1);
- geo.L=L;geo.step=sp;geo.N=N;
+ geo.L=L;geo.step=sp;geo.N=N;geo.ph=ph;geo.R=R;
  x.strokeStyle='#1c2433';x.fillStyle='#8A93A6';x.font='11px Segoe UI';x.textAlign='left';x.lineWidth=1;
  for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.fillText(fmt(v),W-R+6,y+4)}
  if(live&&lvl){[[lvl.res,'R'],[lvl.sup,'S']].forEach(([v,t])=>{if(v==null||v>hi||v<lo)return;const y=Y(v);
@@ -703,40 +729,47 @@ function tick(){const n=new Date();
  setT('cd',mmss(rem));setT('cdn',exp+' MIN candle · closes at '+hms(ns+rem));
  if(forming&&decKey!==$('sym').value+exp+forming.t&&forming.t+per-Date.now()/1000<=REV)analyze()}
 
-/* ---------- risk desk ---------- */
+/* ---------- risk desk: flat staking by default (recovery ladders do not change expected value) ---------- */
+const flat=()=>$('stk').value==='flat';
 function stakes(){const bal=+$('bal').value||0,r=(+$('pay').value||0)/100,s1=bal*(+$('pct').value||0)/100;
- if(r<=0)return[0,0,0];const tp=s1*r,s2=(s1+tp)/r,s3=(s1+s2+tp)/r;return[s1,s2,s3]}
-function renderRisk(){const s=stakes(),names=['Step 1 · Initial entry','Step 2 · Recovery 1','Step 3 · Final recovery'],tot=s[0]+s[1]+s[2],bal=+$('bal').value||0;
- $('ladder').innerHTML=s.map((v,i)=>`<div class="step ${i===step?'act':''}"><div><small>${names[i]}</small><b>$${v.toFixed(2)}</b></div><span>${i===step?'ACTIVE':''}</span><button class="btn g" data-c="${v.toFixed(2)}">Copy</button></div>`).join('');
+ if(r<=0)return[0,0,0];if(flat())return[s1,s1,s1];const tp=s1*r,s2=(s1+tp)/r,s3=(s1+s2+tp)/r;return[s1,s2,s3]}
+function renderRisk(){const s=stakes(),fl=flat(),names=fl?['Stake per trade']:['Step 1 · Initial entry','Step 2 · Recovery 1','Step 3 · Final recovery'],shown=fl?[s[0]]:s,tot=fl?s[0]:s[0]+s[1]+s[2],bal=+$('bal').value||0;
+ $('ladder').innerHTML=shown.map((v,i)=>`<div class="step ${i===step||fl?'act':''}"><div><small>${names[i]}</small><b>$${v.toFixed(2)}</b></div><span>${i===step||fl?'ACTIVE':''}</span><button class="btn g" data-c="${v.toFixed(2)}">Copy</button></div>`).join('');
  $('ladder').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.dataset.c);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',900)});
- $('risk').innerHTML=`Total capital at risk across 3 steps: <b>$${tot.toFixed(2)}</b> (${bal?(tot/bal*100).toFixed(1):0}% of balance). HARD STOP: never go beyond Step 3. If Step 3 loses, stop and walk away.`+(stop?'<br><b>Step 3 lost — hard stop. Pause trading and review before the next session.</b>':'');
+ $('risk').innerHTML=fl?`Flat stake: <b>$${tot.toFixed(2)}</b> per trade (${bal?(tot/bal*100).toFixed(1):0}% of balance). Every loss costs the same, and no stake is ever increased to chase a loss.`
+  :`Total capital at risk across 3 steps: <b>$${tot.toFixed(2)}</b> (${bal?(tot/bal*100).toFixed(1):0}% of balance). Recovery steps do not improve the odds: if the win rate is below break-even they only make the losses bigger. HARD STOP: never go beyond Step 3.`+(stop?'<br><b>Step 3 lost — hard stop. Pause trading and review before the next session.</b>':'');
  $('pnl').textContent=(pnl<0?'-':'')+'$'+Math.abs(pnl).toFixed(2);$('pnl').style.color=pnl>=0?'#10B981':'#EF4444';$('wc').textContent=wc;$('lc').textContent=lc}
 function result(w){const s=stakes(),r=(+$('pay').value||0)/100;
+ if(flat()){if(w){pnl+=s[0]*r;wc++}else{pnl-=s[0];lc++}step=0;stop=false;renderRisk();return}
  if(w){pnl+=s[step]*r;wc++;step=0}else{pnl-=s[step];lc++;step++;if(step>2){step=0;stop=true}}if(w)stop=false;renderRisk()}
 
 /* ---------- chart interaction ---------- */
 const cvs=$('cv');let drag=null;
 function zoom(f){NV=Math.max(20,Math.min(200,Math.round(NV*f)));clampOff();anchorT=null;draw()}
 function pan(d){off=Math.max(0,off+d);clampOff();anchorT=null;draw()}
-cvs.addEventListener('pointerdown',e=>{drag={x:e.clientX,off:off};if(cvs.setPointerCapture)try{cvs.setPointerCapture(e.pointerId)}catch(_){}cvs.style.cursor='grabbing'});
+cvs.addEventListener('pointerdown',e=>{const rc=cvs.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,off:off,yo:yOff,ys:ySc,ax:(e.clientX-rc.left)>rc.width-70};if(cvs.setPointerCapture)try{cvs.setPointerCapture(e.pointerId)}catch(_){}cvs.style.cursor='grabbing'});
 cvs.addEventListener('pointermove',e=>{
- if(drag){const dc=Math.round((e.clientX-drag.x)/(geo.step||1)),raw=drag.off+dc;off=Math.max(0,raw);clampOff();anchorT=null;hoverI=null;
+ if(drag&&drag.ax){ySc=clamp(drag.ys*Math.exp(-(e.clientY-drag.y)*.01),.2,12);hoverI=null;draw()}
+ else if(drag){const dc=Math.round((e.clientX-drag.x)/(geo.step||1)),raw=drag.off+dc;off=Math.max(0,raw);clampOff();anchorT=null;hoverI=null;yOff=clamp(drag.yo+(e.clientY-drag.y)/(geo.ph||1),-4,4);
   if(off!==raw){drag.x=e.clientX;drag.off=off}draw()}
  else{const r=cvs.getBoundingClientRect();hoverI=geo.step?Math.round((e.clientX-r.left-geo.L)/geo.step-1):null;draw()}});
 ['pointerup','pointercancel'].forEach(ev=>cvs.addEventListener(ev,()=>{drag=null;cvs.style.cursor='grab'}));
 cvs.addEventListener('pointerleave',()=>{hoverI=null;draw()});
-cvs.addEventListener('wheel',e=>{e.preventDefault();
+cvs.addEventListener('wheel',e=>{e.preventDefault();const rc=cvs.getBoundingClientRect();
+ if(e.shiftKey||(e.clientX-rc.left)>rc.width-70){const dy=e.deltaY||e.deltaX;ySc=clamp(ySc*(dy>0?1/1.12:1.12),.2,12);draw();return}
  if(e.ctrlKey||e.metaKey){zoom(e.deltaY>0?1.15:1/1.15);return}
  const dd=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;pan(-Math.sign(dd)*Math.max(1,Math.round(NV/15)))},{passive:false});
 $('bk').onclick=()=>pan(Math.max(1,Math.round(NV/2)));
 $('fw').onclick=()=>pan(-Math.max(1,Math.round(NV/2)));
 $('zo').onclick=()=>zoom(1.25);$('zi').onclick=()=>zoom(1/1.25);
+$('yi').onclick=()=>{ySc=clamp(ySc*1.25,.2,12);draw()};$('yo').onclick=()=>{ySc=clamp(ySc/1.25,.2,12);draw()};
+$('yu').onclick=()=>{yOff=clamp(yOff+.15,-4,4);draw()};$('yd').onclick=()=>{yOff=clamp(yOff-.15,-4,4);draw()};$('ya').onclick=()=>{ySc=1;yOff=0;draw()};
 $('live').onclick=()=>{off=0;anchorT=null;draw()};
 
 /* ---------- wiring ---------- */
 $('exp').onclick=e=>{const b=e.target.closest('button');if(!b)return;exp=+b.dataset.m;[...$('exp').children].forEach(x=>x.classList.toggle('on',x===b));resetData();load(false)};
 $('sym').onchange=()=>{resetData();load(false)};
-['bal','pct','pay'].forEach(i=>$(i).oninput=renderRisk);
+['bal','pct','pay'].forEach(i=>$(i).oninput=renderRisk);$('stk').onchange=()=>{step=0;stop=false;renderRisk()};
 $('win').onclick=()=>result(true);$('loss').onclick=()=>result(false);
 $('reset').onclick=()=>{stop=false;pnl=0;wc=0;lc=0;step=0;renderRisk()};
 
@@ -756,7 +789,6 @@ const chatMem={topic:null};
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function addMsg(who,html){const b=$('chmsgs'),d=document.createElement('div');d.className='chmsg '+(who==='user'?'user':'bot');
  d.innerHTML='<div class="who">'+(who==='user'?'You':'Analyst')+'</div><div class="bubble">'+html+'</div>';b.appendChild(d);while(b.children.length>150)b.removeChild(b.firstChild);b.scrollTop=b.scrollHeight}
-/* automatic messages (decisions) also light a red badge on the AI tab when the panel is closed */
 function autoMsg(html){addMsg('bot',html);if(dcur!=='ai'){unread++;const e=$('aibd');e.textContent=unread>9?'9+':unread;e.classList.add('on')}}
 const B=t=>'<b>'+t+'</b>',LI=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
 
@@ -767,65 +799,66 @@ function snap(){
  S.left=forming?Math.max(0,Math.ceil(forming.t+per-now)):null;
  S.ui=forming&&sigLock&&(sigLock.t===forming.t||sigLock.t+per===forming.t)?sigLock.ui:null;
  S.entry=!!(pred&&pred.entry);
- S.rl=curRule;
- try{S.sg=sigAt(ind.arr,ind.arr.length-1,ind)}catch(e){}
+ S.rl=curRule;S.sg=curRule&&curRule.sg;
  S.chk=[...document.querySelectorAll('#chk .ck')].map(r=>({s:r.classList.contains('y')?'pass':r.classList.contains('m')?'mixed':'fail',t:r.children[1].textContent,d:r.children[2].textContent}));
  S.be=Math.round(100/(1+((+$('pay').value||85)/100)));
  Object.assign(S,sigStats());
  return S}
 
 const INTENTS=[
- {k:'why',re:/why|reason|driv|behind|explain.*(signal|call)|how.*(decid|pick)|rules?\b|vote|wick/,a:S=>{
+ {k:'why',re:/why|reason|driv|behind|explain.*(signal|call)|how.*(decid|pick)|rules?\b|vote/,a:S=>{
   const r=S.rl;if(!r)return'The engine has not produced a reading yet.';const sg=r.sg,lean=r.dir?(r.dir==='s'?'SELL':'BUY'):null,sign=r.dir==='b'?1:-1;
-  let h=(S.ui?'The locked call is '+B(S.ui.verb)+'. ':'No signal is locked. ')+(lean?'Right now the vote leans '+B(lean)+'.':'Right now the vote has no direction.');
+  let h=(S.ui?'The locked call is '+B(S.ui.verb)+'. ':'No signal is locked. ')+'Regime: '+B(sg.reg.toUpperCase())+'. '+(lean?'The vote leans '+B(lean)+'.':'The vote has no direction.');
   h+=LI(r.checks.map(c=>mark(c)+c.t+' <i>'+esc(c.d)+'</i>'));
   if(lean)h+='Strongest for '+lean+': '+esc(topV(sg,sign,4))+'. Strongest against: '+esc(topV(sg,-sign,3))+'.<br>';
-  h+='Direction goes to the side with more weighted votes from price action and indicators. Candle-colour votes are ignored when the rest of price action points the other way. A choppy market, or a sell at support or buy at resistance, only raises a warning; the desk trades every candle.';
+  h+='The regime picks which votes count (trend: EMA trend, higher-timeframe bias, structure, pullbacks; range: Bollinger %B, RSI/Stochastic extremes), plus level reaction and one pattern vote. Every filter must pass for a trade.';
   return h}},
  {k:'take',re:/should i|take (it|this)|enter|worth|good (trade|setup)|green light|trade it/,a:S=>{
-  if(!S.ui)return'There is no locked signal yet. The desk takes its decision '+REV+'s before the close and trades every candle, so wait for the countdown.';
-  let h='Verdict: '+B(S.ui.vc==='caut'?'TAKE WITH CAUTION':'TAKE')+' the '+B(S.ui.verb)+', the majority-vote side. '+(S.ui.vc==='caut'?'A warning is active (choppy market or a level in the way), see the checklist. ':'No warnings were active. ');
+  if(!S.ui)return'There is no locked signal. Either the decision has not been taken yet ('+REV+'s before the close) or a filter failed. No signal means no trade.';
+  let h='Verdict: '+B(S.ui.vc==='caut'?'TAKE WITH CAUTION':'TAKE')+' the '+B(S.ui.verb)+'. '+(S.ui.vc==='caut'?'A warning is active, see the checklist. ':'Every filter passed. ');
   if(S.rate!=null)h+='Signals given recently hit '+S.rate+'% against a break-even of '+S.be+'%. ';
   return h+'<span class="t">A passing check is a filter, not a prediction. Any single trade can lose.</span>'}},
  {k:'risk',re:/wrong|risk|fail|lose|losing|danger|flip|invalid|against|weak|worry/,a:S=>{
   if(!S.chk.length)return'Nothing to stress yet. Ask again when a candle is forming.';
-  const items=S.chk.filter(c=>c.s!=='pass').map(c=>c.t+' ('+c.d+')');
-  let h='Where this setup is exposed:';h+=items.length?LI(items):'<br>Every rule passed, but the next candle can still go against you.<br>';
-  if(S.sg&&S.sg.chop)h+='ADX is low, so the market is ranging: the desk still trades it, but signals are less reliable.<br>';
-  return h+'Remember the loss path: each recovery step stakes more, and Step 3 losing triggers the hard stop.'}},
+  const items=S.chk.filter(c=>c.s==='fail'||c.s==='mixed').map(c=>c.t+' ('+c.d+')');
+  let h='Where this setup is exposed:';h+=items.length?LI(items):'<br>Every filter passed, but the next candle can still go against you.<br>';
+  return h+'The forming candle is only checked at the 10s mark, so a late reversal in the final seconds is not seen. '+(flat()?'You are on flat stakes, so a loss costs one stake.':'Recovery steps raise the stake after each loss; Step 3 losing triggers the hard stop.')}},
+ {k:'pattern',re:/pattern|doji|engulf|pin bar|shooting|hammer|star|candlestick|harami|tweezer/,a:S=>{
+  const sg=S.sg;if(!sg)return'No reading yet.';
+  return'Last closed candle: '+(sg.pt.n?B(sg.pt.n)+' ('+(sg.pt.v>0?'BUY':'SELL')+' vote, capped weight 2.5)':'no qualifying pattern in context')+(sg.pt.doji?'. It is a doji'+(sg.pen?' sitting on a key level, so alignment is reduced by '+sg.pen:'')+'.':'.')+'<br><span class="t">Patterns only count after a move, at a key level or with the trend, and only if the candle is at least half an ATR. A doji never votes.</span>'}},
  {k:'checks',re:/confidence|checklist|check list|filter|gate|score|criteria/,a:S=>{
-  if(!S.chk.length)return'The rule check runs on the live candle and the decision is taken '+B(REV+' seconds')+' before the close. The checks: the majority vote (the side with more weighted price-action and indicator votes wins, whatever the margin), with two warnings that do not cancel the trade: a choppy market, and price sitting on support (sells) or resistance (buys). Candle colour and MACD show as information lines because they feed the vote.';
-  return'Current checklist:'+LI(S.chk.map(c=>(c.s==='pass'?'&#10003; ':'&#10007; ')+c.t+' <i>'+esc(c.d)+'</i>'))}},
+  if(!S.chk.length)return'The rule check runs on the live candle. Filters: session (forex), normal volatility, clear regime, majority vote (min alignment and 3+ factors), higher-timeframe agreement, not on an opposing level, no doji in chop, forming candle not against.';
+  return'Current checklist:'+LI(S.chk.map(c=>(c.s==='pass'?'&#10003; ':c.s==='mixed'?'&bull; ':'&#10007; ')+c.t+' <i>'+esc(c.d)+'</i>'))}},
  {k:'perf',re:/perform|hit rate|win rate|record|last 15|recent|streak|how.*(doing|going)/,a:S=>{
-  if(!S.n)return'The desk has not given any signal for this market and timeframe yet, so there is nothing to judge. Candles with no signal are never counted as wins or losses.';
-  if(S.rate==null)return'The desk has given '+S.n+' signal'+(S.n>1?'s':'')+', but none has closed with a result yet (pending or doji).';
-  return'Of the last '+(S.w+S.l+S.d+S.p)+' signals given: '+B(S.w+' W / '+S.l+' L')+(S.d?' ('+S.d+' dojis)':'')+(S.p?', '+S.p+' pending':'')+', a '+B(S.rate+'%')+' hit rate'+(S.streak?', current streak '+S.streak:'')+'. Break-even at your payout is '+S.be+'%, so this sample is '+(S.rate>=S.be?'above':'below')+' it. A handful of signals is a very small sample.'}},
- {k:'lab',re:/lab|edge|backtest|proven|prove|choch|bos|fvg|order block|add-?on|strategy/,a:S=>{
+  if(!S.n)return'The desk has not given any signal for this market and timeframe yet, so there is nothing to judge. Candles with no signal are never counted.';
+  if(S.rate==null)return'The desk has given '+S.n+' signal'+(S.n>1?'s':'')+', but none has closed with a result yet.';
+  return'Of the last '+(S.w+S.l+S.p)+' signals given: '+B(S.w+' W / '+S.l+' L')+(S.p?', '+S.p+' pending':'')+', a '+B(S.rate+'%')+' hit rate'+(S.streak?', current streak '+S.streak:'')+'. Dojis count as losses. Break-even at your payout is '+S.be+'%, so this sample is '+(S.rate>=S.be?'above':'below')+' it. A handful of signals is a very small sample.'}},
+ {k:'lab',re:/lab|edge|backtest|proven|prove|add-?on|strategy/,a:S=>{
   const rows=[...document.querySelectorAll('#labt .lr:not(.h)')].map(r=>[...r.children].map(c=>c.textContent.trim()));
   if(!rows.length)return'The lab has not finished yet. Open the Lab tab and press Run lab, then ask again.';
-  return'Strategy lab on the loaded candles (a rules test over every candle, separate from the signals actually given):'+LI(rows.map(r=>r[0]+': '+r[2]+' &rarr; '+r[5]))+esc(($('labs').textContent||''))}},
+  return'Strategy lab on the loaded candles (the exact live rule, closed candles only, dojis as losses):'+LI(rows.map(r=>r[0]+': '+r[1]+' signals, '+r[2]+' &rarr; '+r[5]))+esc(($('labs').textContent||''))}},
  {k:'stake',re:/stake|how much|martingale|recover|step|capital|balance|size|bet/,a:S=>{
   const s=stakes(),n=['Step 1','Step 2','Step 3'];
+  if(flat())return'Flat staking: '+B('$'+s[0].toFixed(2))+' per trade. Session P&amp;L '+(pnl<0?'-':'')+'$'+Math.abs(pnl).toFixed(2)+'.';
   return'Active: '+B(n[step]+' = $'+s[step].toFixed(2))+'. Ladder: '+s.map((v,i)=>n[i]+' $'+v.toFixed(2)).join(' &middot; ')+'. Total at risk if all three lose: '+B('$'+(s[0]+s[1]+s[2]).toFixed(2))+'. Session P&amp;L '+(pnl<0?'-':'')+'$'+Math.abs(pnl).toFixed(2)+'.'+(stop?' <b>Hard stop is active: step away.</b>':'')}},
  {k:'levels',re:/level|support|resistance|room|target|swing|where.*(go|stop)/,a:S=>{
   const sg=S.sg;if(!sg)return'No levels yet.';const p=sg.k.c,at=sg.atr,lv=sg.lv;
-  return'Resistance '+B(S.fmt(lv.res))+(lv.res?' ('+((lv.res-p)/at).toFixed(1)+' ATR away)':'')+'<br>Support '+B(S.fmt(lv.sup))+(lv.sup?' ('+((p-lv.sup)/at).toFixed(1)+' ATR away)':'')+'<br><span class="t">Within 0.5 ATR of support a sell gets a warning. Within 0.5 ATR of resistance a buy does.</span>'}},
- {k:'regime',re:/regime|trend|range|ranging|chop|adx|volatil|condition|market/,a:S=>{
+  return'Resistance '+B(S.fmt(lv.res))+(lv.res?' ('+lv.resN+', '+((lv.res-p)/at).toFixed(1)+' ATR away)':'')+'<br>Support '+B(S.fmt(lv.sup))+(lv.sup?' ('+lv.supN+', '+((p-lv.sup)/at).toFixed(1)+' ATR away)':'')+'<br><span class="t">Levels: previous-day high/low, day open, day high/low, 4-bar swings. A sell within 0.5 ATR of support, or a buy within 0.5 ATR of resistance, is cancelled.</span>'}},
+ {k:'regime',re:/regime|trend|range|ranging|chop|adx|volatil|condition|market|efficien/,a:S=>{
   const sg=S.sg;if(!sg)return'No reading yet.';
-  return'ADX is '+B(sg.ax.toFixed(1))+': '+(sg.ax>=25?'a strong trend':sg.ax>=20?'a developing trend':'a ranging or choppy market, where the desk still trades but flags a warning')+'. RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+(sg.rsi>=70?' (stretched high)':sg.rsi<=30?' (stretched low)':' (neutral zone)')+'.'}},
+  return'Regime: '+B(sg.reg.toUpperCase())+'. ADX '+B(sg.adx.toFixed(1))+', efficiency ratio '+B(sg.er.toFixed(2))+', ATR percentile '+sg.pct+', higher-timeframe trend '+(sg.hb>0?'up':sg.hb<0?'down':'neutral')+', RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+'. '+(sg.reg==='mixed'?'Neither a clean trend nor a clean range, so the desk skips.':sg.reg==='trend'?'Momentum votes are active.':'Mean-reversion votes are active.')}},
  {k:'timing',re:/when|time|close|clock|expire|expiry|enter now|execute|late/,a:S=>{
   if(S.left==null)return'Waiting for the next candle to open.';
-  return'The '+S.exp+'-minute candle closes in '+B(S.left+'s')+'. '+(S.entry?'The new candle has just opened: '+B('execute now')+' if you are taking the locked trade.':S.ui?'The signal is locked. Place '+B(S.ui.verb)+' at the close.':'The single decision is taken '+REV+'s before the close, and a trade is given on every candle, from the majority vote.')}},
+  return'The '+S.exp+'-minute candle closes in '+B(S.left+'s')+'. '+(S.entry?'The new candle has just opened: '+B('execute now')+' if you are taking the locked trade.':S.ui?'The signal is locked. Place '+B(S.ui.verb)+' at the close.':'The single decision is taken '+REV+'s before the close, and only if every filter passes.')}},
  {k:'status',re:/status|happening|now|doing|current|summary|overview|update/,a:S=>{
   let h=B(S.sym)+' &middot; '+S.exp+' min. ';
   h+=S.ui?(S.entry?'EXECUTE NOW: ':'Locked: ')+B(S.ui.verb)+' ('+S.ui.al+'% alignment).':'No signal given; the desk is analysing.';
-  if(S.sg)h+=' ADX '+S.sg.ax.toFixed(0)+'.';
+  if(S.sg)h+=' Regime '+S.sg.reg+'.';
   if(S.rate!=null)h+=' Hit rate on signals given: '+S.rate+'%.';return h}},
- {k:'ind',re:/rsi|macd|indicator|ema|momentum/,a:S=>{
+ {k:'ind',re:/rsi|bollinger|stochastic|indicator|ema|momentum/,a:S=>{
   const sg=S.sg;if(!sg)return'No reading yet.';
-  const m=ind&&ind.m?ind.m.h[ind.m.h.length-1]:null;
-  return'MACD histogram '+(m==null?'--':m.toPrecision(2))+', RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+', ADX '+sg.ax.toFixed(0)+'. Each of these casts a vote alongside price action, and none can decide the call alone.'}},
- {k:'help',re:/help|what can you|commands|hello|^hi\b|hey/,a:()=>'Ask me about the live setup. For example:'+LI(['Why this signal?','Should I take it?','What could go wrong?','What is the stake now?','How is recent performance?','Does the lab show an edge?'])+'I only read numbers already on this page. I cannot predict the next candle.'}
+  return'RSI '+(sg.rsi==null?'--':Math.round(sg.rsi))+', ADX '+sg.adx.toFixed(0)+', efficiency '+sg.er.toFixed(2)+'. EMA trend and structure vote only in TREND mode; Bollinger %B and RSI/Stochastic extremes vote only in RANGE mode. They are never mixed.'}},
+ {k:'help',re:/help|what can you|commands|hello|^hi\b|hey/,a:()=>'Ask me about the live setup. For example:'+LI(['Why this signal?','Should I take it?','What could go wrong?','What pattern is on the chart?','What is the stake now?','Does the lab show an edge?'])+'I only read numbers already on this page. I cannot predict the next candle.'}
 ];
 function botReply(q){
  const S=snap();if(!S.ok)return'I need at least 80 closed live candles first. Wait for the status to show LIVE, then ask again.';
@@ -833,14 +866,14 @@ function botReply(q){
  INTENTS.forEach(it=>{const m=low.match(it.re);if(m){const s=m[0].length+(it.k===chatMem.topic?0:1);if(s>sc){sc=s;best=it}}});
  if(!best&&/^(and|what about|ok|so|then|why)\b|\?$/.test(low)&&chatMem.topic)best=INTENTS.find(i=>i.k===chatMem.topic);
  if(/guarantee|sure win|will (it|price) (win|go|rise|fall)|predict|certain/.test(low))return'No. Nothing on this desk can say what the next candle will do. The alignment figure is not a win probability. The most I can tell you is how this setup scored and how the signals given so far did.';
- if(!best)return'I did not catch that. I can cover the signal, whether to take it, risks, the rule checklist, performance, the lab, stakes, levels, regime and timing. Try one of the buttons below.';
+ if(!best)return'I did not catch that. I can cover the signal, whether to take it, risks, the rule checklist, patterns, performance, the lab, stakes, levels, regime and timing. Try one of the buttons below.';
  chatMem.topic=best.k;return best.a(S)}
 function askBot(q){q=(q||'').trim();if(!q)return;addMsg('user',esc(q));$('chin').value='';
  setTimeout(()=>{let r;try{r=botReply(q)}catch(e){r='Something went wrong reading the desk: '+esc(e.message)}addMsg('bot',r)},160)}
 $('chsend').onclick=()=>askBot($('chin').value);
 $('chin').addEventListener('keydown',e=>{if(e.key==='Enter')askBot($('chin').value)});
 document.querySelectorAll('#qsugs button').forEach(b=>b.onclick=()=>askBot(b.dataset.q));
-addMsg('bot','I watch every candle and take '+B('one decision '+REV+' seconds before it closes')+'. I will post here whenever a signal is given, a trade is skipped, or a decision was missed, with the reason. A red badge on the AI tab means a new decision is waiting. You can also ask me about the current setup.');
+addMsg('bot','I watch every candle and take '+B('one decision '+REV+' seconds before it closes')+', using closed candles only. I will post here whenever a signal is given, a trade is skipped, or a decision was missed, with the reason. Most candles will be skipped on purpose. A red badge on the AI tab means a new decision is waiting.');
 
 window.addEventListener('resize',draw);
 setInterval(tick,250);tick();renderRisk();analyze();setInterval(bg,1000);load(false);
