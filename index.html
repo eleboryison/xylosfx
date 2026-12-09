@@ -776,7 +776,7 @@ const bs=XY.mode==='bin'?binStats(log):null,ps=XY.mode==='psy'?psyStats(log):nul
 $('#xyverdict').textContent=bs?(bs.judged.n<100?`${bs.judged.n} of 100 scored A and B signals: too few to judge yet.`:bs.judged.acc-bs.judged.moe>be?'A and B signals clearly above break-even so far. Keep tracking.':bs.judged.acc<be?'A and B signals are below break-even: they would lose money.':'A and B signals are not clearly different from break-even.'):all.n<100?`${all.n} of 100 scored calls: too few to judge yet.`:all.acc-all.moe>be?'So far clearly above break-even. Keep tracking.':all.acc<be?'Below break-even: these calls would lose money.':'Not clearly different from break-even.';
 const r=XY.replay,rq=xyQualified();$('#xyreplay').innerHTML=XY.mode==='bin'?binNote():XY.mode==='psy'?psyNote():r?`Replay on ${r.n} unseen candles: <b>${r.acc.toFixed(1)}%</b> correct. Above break-even calls: ${rq.n?`<b>${rq.acc.toFixed(1)}%</b> of ${rq.n}`:'<b>none</b>'}. Break-even at ${XY.payout}% payout: <b>${be.toFixed(1)}%</b>.`:`Break-even at ${XY.payout}% payout: <b>${be.toFixed(1)}%</b>.`;
 const strip=$('#xystrip');strip.innerHTML=here.slice(-100).map(e=>`<i class="${e.result||'OPEN'}${e.skip||e.grade==='C'?' SKIP':''}" title="${tlabel(e.target,true)} ${e.dir} ${e.prob}% ${e.result||'open'}">${e.result==='WIN'?'✓':e.result==='LOSS'?'×':e.result?'–':'…'}</i>`).join('')||'<small>No calls yet.</small>';strip.scrollLeft=strip.scrollWidth;
-$('#xylog').innerHTML=XY.log.slice(-200).reverse().map(e=>`<div class="xyrow"><span>${tlabel(e.target,true)}<br><small>${esc(e.name)} ${e.tf}</small></span><b class="${e.skip?'':e.dir==='BUY'?'buyt':'sellt'}">${e.skip?'SKIP':e.dir}${e.grade?' '+e.grade:''}</b><span>${e.prob==null?'—':e.prob.toFixed(1)+'%'}</span><b class="${e.result||'OPEN'}">${e.result||'OPEN'}</b></div>`).join('')}
+$('#xylog').innerHTML=XY.log.slice(-200).reverse().map(e=>`<div class="xyrow"><span>${tlabel(e.target,true)}<br><small>${esc(e.name)} ${e.tf}</small></span><b class="${e.skip?'':e.dir==='BUY'?'buyt':'sellt'}">${e.skip?'SKIP':e.dir}${e.grade?' '+e.grade:''}${e.fvg?' FVG':''}</b><span>${e.prob==null?'—':e.prob.toFixed(1)+'%'}</span><b class="${e.result||'OPEN'}">${e.result||'OPEN'}</b></div>`).join('')}
 function binShow(){const bin=XY.mode==='bin';$('#xystrict').parentElement.hidden=true;$('#aonlyrow').hidden=!bin;const a=$('#xyaonly');a.checked=XY.aonly;a.onchange=()=>{XY.aonly=a.checked;store.set('ox.aonly',XY.aonly?'1':'0');XY.sig=null;BINX.bar=BINX.pre='';psyUpdate();psyUI();xyUI()}}
 function xyInit(){const md=$('#xymode');md.value=XY.mode;md.onchange=()=>{XY.mode=md.value;store.set('ox.mode3',XY.mode);XY.sig=null;XS.result=null;XS.watch=null;XS.opps=[];XS.oppBar=0;XS.oppAt=0;BINX.bar=BINX.pre=BINX.done='';PSY.sig='';binShow();oppsUI();psyUpdate();psyUI();draw();xyUI()};binShow();
 const st=$('#xystrict');st.checked=XY.strict;st.onchange=()=>{XY.strict=st.checked;store.set('ox.strict',XY.strict?'1':'0')};
@@ -856,6 +856,18 @@ function ccyStrength(a,tf){const p0=a&&a.pair;if(!p0||p0.length!==6||p0.startsWi
 for(const m of XS.markets){const p=m.a.pair;if(m.source!=='DERIV'||!p||p===p0||p.length!==6||p.startsWith('X'))continue;const e=XS.cache.get(xsKeyOf(m,tf));if(!e||!e.deep||e.deep.length<20)continue;
 const q=e.deep.slice(-6),v=clamp((q.at(-1).c-q[0].o)/((atr(e.deep.slice(-20))*2)||1e-9),-3,3),b=p.slice(0,3),u=p.slice(3);s[b]=(s[b]||0)+v;s[u]=(s[u]||0)-v;n++}
 return n<4?null:{score:(s[p0.slice(0,3)]||0)-(s[p0.slice(3)]||0),n}}
+/* ---- Fair value gap alternation ----
+   A 3-candle gap (candle 1 high below candle 3 low, or the reverse) is "active" until a candle closes beyond its far side.
+   While the candle now closing is trading in an active gap, the next candle is called opposite to its colour:
+   red now means green next, green now means red next. Uses only candles up to i. */
+function fvgActive(c,i){const k=c[i];for(let j=i-1;j>=Math.max(2,i-80);j--){const a=c[j-2],b=c[j];let lo,hi,up;
+if(a.h<b.l){lo=a.h;hi=b.l;up=true}else if(a.l>b.h){lo=b.h;hi=a.l;up=false}else continue;
+let broken=false;for(let m=j+1;m<=i;m++){if(up?c[m].c<lo:c[m].c>hi){broken=true;break}}
+if(broken)continue;if(k.l<=hi&&k.h>=lo)return{lo,hi,up,at:c[j].t}}return null}
+function fvgCall(t,i){const k=t[i],col=Math.sign(k.c-k.o);if(!col)return null;const g=fvgActive(t,i);if(!g)return null;
+let n=0,w=0;for(let m=60;m<i;m++){const q=t[m],cc=Math.sign(q.c-q.o),nx=t[m+1];if(!cc||nx.c===nx.o||!fvgActive(t,m))continue;n++;if(Math.sign(nx.c-nx.o)===-cc)w++}
+const dir=col>0?'SELL':'BUY';
+return{dir,prob:n>=20?w/n*100:50,n,gap:g,read:`FVG ${g.up?'bullish':'bearish'} gap ${fmt(g.lo)}–${fmt(g.hi)} is active: candle now closing is ${col>0?'green':'red'}, so the next one alternates to ${col>0?'red':'green'} until the gap breaks`+(n>=20?` (alternated ${(w/n*100).toFixed(0)}% of ${n} past cases here)`:` (only ${n} past cases: no percentage)`)}}
 /* The call. c: candles up to now (the forming one may be last). F: trained models, or null for the quick scanner version. */
 function psyCall(c,h,sec,a,F,model,cal){const t=c.slice(-600),cx=XP.context(t),i=t.length-1,x=pf(t,i,cx,a.pip);if(!x)return null;
 const d=x.d,mem=[],add=(n,p,w,note)=>{if(w>0&&Number.isFinite(p))mem.push({n,p:clamp(p,.02,.98),w,note})};let cont=null;
@@ -867,8 +879,9 @@ const mt=mtfTrend(t,sec);if(mt.length)add('Higher-timeframe trend',sigm(2*mt.red
 const cs=ccyStrength(a,sec/60);if(cs)add('Currency strength',sigm(.35*cs.score),.4,`${cs.n} related pairs`);
 const sw=mem.reduce((s,m)=>s+m.w,0),z0=mem.reduce((s,m)=>s+m.w*lg(m.p),0)/sw,vr=x[12]+1;let damp=1,regime='normal';
 if(vr<.65){damp=.8;regime='squeeze: candles unusually small, probability damped'}else if(vr>1.8){damp=.8;regime='spike: candles unusually large, probability damped'}
-const pUp=sigm((F?F.a:1)*z0*damp),dir=pUp>=.5?'BUY':'SELL',prob=Math.max(pUp,1-pUp)*100,sg=dir==='BUY'?1:-1;
-const tb=F&&F.rel&&F.rel.find(b=>prob>=b.lo&&prob<b.hi&&b.n>=15),tier=tb?{acc:tb.w/tb.n*100,n:tb.n}:null;
+let pUp=sigm((F?F.a:1)*z0*damp),dir=pUp>=.5?'BUY':'SELL',prob=Math.max(pUp,1-pUp)*100,sg=dir==='BUY'?1:-1;
+const fv=fvgCall(t,i);if(fv){dir=fv.dir;prob=fv.prob;sg=dir==='BUY'?1:-1;pUp=sg>0?prob/100:1-prob/100}
+const tb=!fv&&F&&F.rel&&F.rel.find(b=>prob>=b.lo&&prob<b.hi&&b.n>=15),tier=tb?{acc:tb.w/tb.n*100,n:tb.n}:null;
 const fac=F&&F.lr?PN.map((nm,j)=>[F.lr.w[j]*(x[j]-F.lr.mean[j])/F.lr.sd[j]*sg,nm]).sort((p,q)=>Math.abs(q[0])-Math.abs(p[0])).slice(0,5):[];
 const hr=new Date((t[i].t+sec)*1000).getUTCHours(),hb=F&&F.hours&&F.hours[hr],hour=hb&&hb.n>=20?`This hour (${hr}:00 UTC) was right ${(hb.w/hb.n*100).toFixed(0)}% of ${hb.n} tests`:'';
 const rd=[],pr=x[0],wb=x[1],bm=x[5],st=Math.round(x[6]*6);
@@ -880,7 +893,8 @@ if(Math.abs(st)>=3)rd.push(`${Math.abs(st)} ${st>0?'green':'red'} candles in a r
 if(x[13])rd.push(x[13]>0?'Lows were just swept and rejected':'Highs were just swept and rejected');
 if(x[14])rd.push(x[14]>0?'Structure just broke upward':'Structure just broke downward');
 if(cont!=null)rd.push(cont>=50?`Continuation of the ${d>0?'up':'down'}trend favoured (${cont.toFixed(0)}%)`:`Reversal of the ${d>0?'up':'down'}trend favoured (${(100-cont).toFixed(0)}%)`);
-return{dir,prob,pUp,mem,reads:rd,cont,regime,tier,fac,hour,time:t[i].t,mt,cs}}
+if(fv)rd.unshift(fv.read);
+return{dir,prob,pUp,fvg:fv,mem,reads:rd,cont,regime,tier,fac,hour,time:t[i].t,mt,cs}}
 /* ---- live ---- */
 function psyUpdate(){if(!S.A||S.m.length<60){PSY.now=null;return}
 if(XY.mode==='bin')binUpdate();
@@ -895,7 +909,7 @@ if(PSY.fit&&sig!==PSY.sig){PSY.sig=sig;const c=merge(XY.deep,S.m).filter(k=>k.t<
 function psyPredict(target){const cc=merge(XY.deep,S.m),o=psyCall(cc,merge(XY.deepH,S.h),S.tf*60,S.a,PSY.fit,XY.model,XY.cal);if(!o)return;PSY.now=o;
 const why=chopOf(cc,S.tf);chopShow(why);
 if(why.length){XY.sig={key:XY.key,name:S.a.name,tf:TF_LABEL[S.tf],target,strat:'psy',block:'chop',chop:why,dir:o.dir,prob:o.prob,why:[],patterns:[],psy:o,result:null};xyUI();return}
-const e={key:XY.key,name:S.a.name,tf:TF_LABEL[S.tf],target,dir:o.dir,prob:+o.prob.toFixed(1),q:o.prob>=xyBreakEven(),left:Math.round(target-xyNow()),result:null,strat:'psy'};
+const e={key:XY.key,name:S.a.name,tf:TF_LABEL[S.tf],target,dir:o.dir,prob:+o.prob.toFixed(1),q:o.prob>=xyBreakEven(),left:Math.round(target-xyNow()),result:null,strat:'psy'};if(o.fvg)e.fvg=true;
 if(XS.on&&XS.picked===XY.key)e.scan=true;XY.sig={...e,why:[],patterns:o.reads.slice(0,2),psy:o};XY.log.push(e);XY.log=XY.log.slice(-2000);xySave();if(S.armed)beep();psyUI();xyUI()}
 function psyCard(card,g){const o=g.psy,up=g.dir==='BUY';
 if(g.block){card.className='xycard chop';card.innerHTML=`<small>Candle opening ${tlabel(g.target)} · ${esc(g.name)} ${g.tf}</small><div style="font-weight:900;font-size:15px;color:var(--gold);margin:8px 0;line-height:1.4">${CHOP_TEXT}</div><small>${esc(g.chop.join(' · '))}</small>`;return}card.className='xycard '+(up?'up':'down');
@@ -913,7 +927,7 @@ el.innerHTML=`<div class="signal" style="padding:4px 0 10px"><small>Last 20 cand
 +(F&&F.rel?`<p class="title" style="margin-top:10px">Test on ${F.M} unseen candles: ${F.acc.toFixed(1)}% correct</p>`+F.rel.map(b=>`<div class="xyrow" style="grid-template-columns:1fr auto"><span>Calls ${b.lo}-${Math.min(b.hi,100)}%</span><b>${b.n?(b.w/b.n*100).toFixed(1)+'% of '+b.n:'—'}</b></div>`).join(''):'')
 +`<small style="color:var(--muted)">Percentages are calibrated against unseen history. They are estimates, not promises, and the market can change.</small>`}
 function psyStats(log){const mine=log.filter(e=>e.result==='WIN'||e.result==='LOSS'),t=(lo,hi)=>xyStat(mine.filter(e=>e.prob>=lo&&e.prob<hi)),show=s=>pct(s.acc)+` (${s.n})`,last=xyStat(mine.slice(-50)),all=xyStat(mine),net=all.w*XY.payout/100-all.l;PSY.last50=last;
-return{tiles:[['55-60% calls',show(t(55,60))],['60-65% calls',show(t(60,65))],['65%+ calls',show(t(65,101))],['Under 55%',show(t(0,55))],['Last 50 calls',show(last)],['All calls',show(all)],['Result in stakes',(net>=0?'+':'')+net.toFixed(1)],['Calls in 24h',String(log.filter(e=>e.target>Date.now()/1000-86400).length)]]}}
+return{tiles:[['55-60% calls',show(t(55,60))],['60-65% calls',show(t(60,65))],['65%+ calls',show(t(65,101))],['Under 55%',show(t(0,55))],['Last 50 calls',show(last)],['All calls',show(all)],['Result in stakes',(net>=0?'+':'')+net.toFixed(1)],['FVG alternate calls',show(xyStat(mine.filter(e=>e.fvg)))]]}}
 function psyNote(){const be=xyBreakEven(),F=PSY.fit,l=PSY.last50;let t=F&&F.rel?`Unseen test on ${F.M} candles: <b>${F.acc.toFixed(1)}%</b> correct. `:'';t+=`Break-even at ${XY.payout}% payout: <b>${be.toFixed(1)}%</b>.`;
 if(l&&l.n>=30&&l.acc<be)t+=` <b style="color:var(--red)">Drift alert: your last ${l.n} scored calls hit ${l.acc.toFixed(1)}%, below break-even. Stake small or pause.</b>`;return t}
 function psyText(){const o=PSY.now;if(!o)return'no reading yet';return`${o.dir} ${o.prob.toFixed(1)}% for the next candle. ${o.reads.slice(0,4).join('. ')}. Votes: ${o.mem.map(m=>m.n+' '+(m.p*100).toFixed(0)+'% green').join('; ')}.`+(o.tier?` Past calls this strong: ${o.tier.acc.toFixed(1)}% of ${o.tier.n}.`:'')}
