@@ -948,18 +948,41 @@ xsBanner=function(o){const el=$('#xsbanner');el.className=o.dir>0?'up':'down';el
 oppsUI=function(){$('#xsstatus').textContent=XS.on?(XS.status||'Waiting for the next candle.'):'Scanner is off.';const now=nowS();
 $('#opps').innerHTML=XS.opps.length?XS.opps.slice(0,5).map((o,i)=>{const age=now-o.t;return`<div class="opp ${o.dir>0?'up':'down'}"><div><b>${o.pre?'STANDBY · potential ':''}${dirTxt(o.dir)} · ${esc(o.a.name)}</b><small>${esc(o.conf)} · ${esc(o.type)} · entry ${hms(o.t)} · ${age<0?'not confirmed yet':age<=WIN+12?'entry window open':'window passed'}</small></div><button class="close" data-open="${i}">Open</button></div>`}).join(''):'<div class="xyidle" style="padding:6px">No pick yet.</div>'};
 setInterval(()=>{settleLog();if(!XS.on||!S.a||XS.running)return;const sec=S.tf*60,now=nowS(),b=Math.floor(now/sec)*sec,left=sec-(now-b);if(XS.pb!==b&&left<=leadS()&&left>4){XS.pb=b;xsScan(b,true)}},500);
-/* ---------- Martingale for AUTO trades: 4-step cycle (x1, x2, x4, x8) ---------- */
+/* ---------- Martingale for AUTO trades: 5-step cycle (x1, x2, x4, x8, x16) ----------
+   First entry = the signal. After a LOSS, the same direction is entered on the immediately next candle,
+   up to 4 recovery entries. A WIN (or the end of the cycle) resets to step 1. */
 XY.mg=store.get('ox.mg')==='1';XY.mgStep=+store.get('ox.mgstep')||0;
 $('.autorow').insertAdjacentHTML('afterend','<label class="xyset" style="margin-top:8px"><input id="mgon" type="checkbox"> <b>Martingale</b>&nbsp;<small id="mgsub" style="color:var(--muted)"></small></label>');
-const MGN=4;const mgUI=()=>{$('#mgsub').textContent=XY.mg?`step ${XY.mgStep+1} of ${MGN} · next auto stake $${(XY.stake*2**XY.mgStep).toFixed(2)}`:'off · auto stake stays the same'};
+const MGN=5;
+const mgUI=()=>{$('#mgsub').textContent=XY.mg?(XY.mgStep?`recovery ${XY.mgStep} of ${MGN-1} · stake $${(XY.stake*2**XY.mgStep).toFixed(2)} · same direction on the next candle`:`step 1 of ${MGN} · up to ${MGN-1} recovery entries`):'off · auto stake stays the same'};
 $('#mgon').checked=XY.mg;$('#mgon').onchange=()=>{XY.mg=$('#mgon').checked;XY.mgStep=0;store.set('ox.mg',XY.mg?'1':'0');store.set('ox.mgstep',0);mgUI()};
 $('#stake').addEventListener('change',mgUI);mgUI();
-const oldAuto=autoTrade;autoTrade=function(s){if(!XY.mg)return oldAuto(s);const base=XY.stake,n=S.paper.pos.length;XY.stake=base*2**XY.mgStep;try{oldAuto(s)}finally{XY.stake=base}if(S.paper.pos.length>n)S.paper.pos.at(-1).mg=true;mgUI()};
-const oldSettle=settle;settle=function(o,px){oldSettle(o,px);if(!o.mg)return;const r=S.paper.hist.at(-1)?.result;
-if(r==='WIN')XY.mgStep=0;else if(r==='LOSS'){if(XY.mgStep>=MGN-1){XY.mgStep=0;setTimeout(()=>toast('MARTINGALE CYCLE ENDED',MGN+' losses in a row. Back to $'+XY.stake+'.'),1500)}else XY.mgStep++}
-store.set('ox.mgstep',XY.mgStep);mgUI()};
 
-/* ---------- trader level badge ---------- */
+/* First entry of a cycle comes from a signal. While a recovery chain is running, new signals are ignored. */
+const oldAuto=autoTrade;
+autoTrade=function(s){if(!XY.mg)return oldAuto(s);
+ if(XY.mgStep>0||S.paper.pos.some(o=>o.mg))return;
+ const n=S.paper.pos.length;oldAuto(s);
+ if(S.paper.pos.length>n)S.paper.pos.at(-1).mg=true;mgUI()};
+
+/* Enter the next recovery trade: same market, same direction, opening of the immediately next candle. */
+function mgReenter(o,px){
+ if(!XY.mg){XY.mgStep=0;store.set('ox.mgstep',0);mgUI();return}
+ const base=XY.stake,sec=S.tf*60,t=Math.floor(nowS()/sec)*sec,a=o.asset||{symbol:o.key,name:o.symbol,dec:o.dec};
+ let ok=false;XY.stake=base*2**XY.mgStep;
+ try{ok=openTrade({a,src:o.src,dir:o.dir,price:px,mode:'AUTO',conf:o.conf,t})}finally{XY.stake=base}
+ if(ok){const n=S.paper.pos.at(-1);n.mg=true;if(n.expAt<=nowS()+5)n.expAt=nowS()+n.exp*60}
+ else{XY.mgStep=0;toast('MARTINGALE STOPPED','The recovery trade could not be placed (check your balance). Back to step 1.')}
+ store.set('ox.mgstep',XY.mgStep);mgUI()}
+
+const oldSettle=settle;
+settle=function(o,px){oldSettle(o,px);if(!o.mg)return;
+ const r=S.paper.hist.at(-1)?.result;
+ if(r==='LOSS'&&XY.mg){
+  if(XY.mgStep>=MGN-1){XY.mgStep=0;setTimeout(()=>toast('MARTINGALE CYCLE ENDED',MGN+' losses in a row. Back to $'+XY.stake+'.'),1500)}
+  else{XY.mgStep++;setTimeout(()=>mgReenter(o,px),50)} /* deferred so the open-trades list is not being rewritten while we add to it */
+ }else XY.mgStep=0;
+ store.set('ox.mgstep',XY.mgStep);mgUI()};
 const LV=[['ANCESTOR',1000,60,'#f5d36b'],['LEGEND',500,58,'#f97316'],['MASTER',200,56,'#a78bfa'],['PRO',75,55,'#22d3ee'],['BEGINNER',20,0,'#22c55e'],['AMATEUR',0,0,'#7d8aa0']];
 const level=()=>{const h=S.paper.hist.filter(o=>o.result==='WIN'||o.result==='LOSS'),n=h.length,w=h.filter(o=>o.result==='WIN').length,wr=n?w/n*100:0,pl=S.paper.hist.reduce((s,o)=>s+(+o.pnl||0),0);
 const i=LV.findIndex(([,mn,mw])=>n>=mn&&wr>=mw&&(mw===0||pl>0)),L=LV[i],nx=LV[i-1];return{name:L[0],col:L[3],n,w,wr,pl,next:nx?`${nx[0]} needs ${nx[1]} trades, ${nx[2]?nx[2]+'%+ wins and a profit':'any result'}`:'Top level reached'}};
