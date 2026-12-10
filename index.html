@@ -931,28 +931,32 @@ else h=`<div class="xystage">NO TRADE</div><div class="xydir" style="color:var(-
 if(h!==XY.card){XY.card=h;card.className='xycard '+cls;card.innerHTML=h}};
 
 /* ---------- scanner: look-ahead before close, confirm after close, jump to the pair ---------- */
-xsScan=async function(b,pre){if(XS.running){if(!pre)XS.b=0;return}if(activeSig()){XS.status='Paused: a signal is active.';return}XS.running=true;const tf=S.tf,sec=tf*60,exp=expMin(),found=[];let ok=0;
-try{await xsMarkets();const ms=XS.markets;if(!ms.length){XS.status='No markets could be listed. Check the source toggles and your connection.';return}XS.status=`${pre?'Looking ahead':'Confirming'}: ${ms.length} markets…`;oppsUI();
-for(let i=0;i<ms.length;i+=6){if(S.tf!==tf||!XS.on)break;await Promise.all(ms.slice(i,i+6).map(async({a,src})=>{try{const s=SRC[src],[h,m]=await Promise.all([s.candles(a,60,200),s.candles(a,tf,320)]),c=m.filter(k=>pre?k.t<=b:k.t+sec<=b);if(c.length<62||c.at(-1).t!==(pre?b:b-sec))return;ok++;
-const r=RX.analyze({c,h,tf,exp,payout:XY.payout,dec:a.dec,session:sess(b)[0],minConf:XY.minConf,resample,incomplete:!!pre});if(r.best)found.push({a,src,pre:!!pre,dir:r.best.dir,conf:r.best.confidence,type:r.best.type,zone:r.best.zone,score:r.best.score,price:pre?0:(m.find(k=>k.t===b)?.o??c.at(-1).c),t:pre?b+sec:b,tf})}catch{}}))}
-found.sort((x,y)=>y.score-x.score);XS.status=`${new Date().toISOString().slice(11,19)} UTC · ${pre?'look-ahead':'closed candle'} · checked ${ok} of ${ms.length} · ${found.length} ${pre?'possible':'confirmed'}`;
-if(found.length&&!activeSig()){XS.opps=found;const t=found[0],cur=t.a.symbol===S.a?.symbol&&t.src===S.source;
+/* H1 history changes slowly, so it is cached per market for 30 min: this halves the requests and makes each scan finish fast. */
+const HC=new Map(),hFor=async(s,src,a)=>{const k=src+a.symbol,c=HC.get(k);if(c&&Date.now()-c.at<1800e3)return c.h;const h=await s.candles(a,60,200);HC.set(k,{h,at:Date.now()});return h};
+xsScan=async function(b,pre){if(XS.running){if(!pre)XS.b=0;return}XS.running=true;const tf=S.tf,sec=tf*60,exp=expMin(),found=[];let ok=0,done=0;
+try{await xsMarkets();const ms=XS.markets;if(!ms.length){XS.listed=0;XS.status='No markets could be listed. Tick Forex & gold and/or Crypto, and check your connection.';return}
+const work=async({a,src})=>{try{const s=SRC[src],[h,m]=await Promise.all([hFor(s,src,a),s.candles(a,tf,320)]),c=m.filter(k=>pre?k.t<=b:k.t+sec<=b);if(c.length<62||c.at(-1).t!==(pre?b:b-sec))return;ok++;
+const r=RX.analyze({c,h,tf,exp,payout:XY.payout,dec:a.dec,session:sess(b)[0],minConf:XY.minConf,resample,incomplete:!!pre});if(r.best)found.push({a,src,pre:!!pre,dir:r.best.dir,conf:r.best.confidence,type:r.best.type,zone:r.best.zone,score:r.best.score,price:pre?0:(m.find(k=>k.t===b)?.o??c.at(-1).c),t:pre?b+sec:b,tf})}catch{}finally{done++;XS.status=`${pre?'Looking ahead':'Confirming'} · ${done} of ${ms.length} markets checked…`;oppsUI()}};
+for(let i=0;i<ms.length;i+=10){if(S.tf!==tf||!XS.on)break;await Promise.all(ms.slice(i,i+10).map(work))}
+if(!ok)XS.listed=0;const locked=!!activeSig();found.sort((x,y)=>y.score-x.score);
+XS.status=`${new Date().toISOString().slice(11,19)} UTC · ${pre?'look-ahead':'closed candle'} · ${ok} of ${ms.length} markets read · ${found.length} ${pre?'possible':'confirmed'}${locked?' · alerts paused while a signal is active':''}`;
+if(found.length){XS.opps=found;if(!locked){const t=found[0],cur=t.a.symbol===S.a?.symbol&&t.src===S.source;
 if(pre){if(!(XY.pre&&XY.pre.t===t.t)){XY.pre={key:t.a.symbol,t:t.t};xsBanner(t);toast('STANDBY · potential '+dirTxt(t.dir),`${t.a.name} · enter at ${hms(t.t)} if confirmed at close. Open it on your broker.`);sound();if(!cur)openMarket(t)}}
-else if(nowS()-b<=WIN+12&&fireSignal({a:t.a,src:t.src,tf,t:b,dir:t.dir,conf:t.conf,type:t.type,zone:t.zone,entry:t.price})){xsBanner(t);if(!cur)openMarket(t)}}}
+else if(nowS()-b<=WIN+12&&fireSignal({a:t.a,src:t.src,tf,t:b,dir:t.dir,conf:t.conf,type:t.type,zone:t.zone,entry:t.price})){xsBanner(t);if(!cur)openMarket(t)}}}}
 finally{XS.running=false;oppsUI()}};
 xsBanner=function(o){const el=$('#xsbanner');el.className=o.dir>0?'up':'down';el.textContent=`${o.pre?'STANDBY · potential':'ENTER NOW'} · ${dirTxt(o.dir)} · ${o.a.name} · entry ${hms(o.t)} · ${o.conf} confidence`;el.hidden=false;clearTimeout(XS.bt);XS.bt=setTimeout(()=>el.hidden=true,15000)};
 oppsUI=function(){$('#xsstatus').textContent=XS.on?(XS.status||'Waiting for the next candle.'):'Scanner is off.';const now=nowS();
 $('#opps').innerHTML=XS.opps.length?XS.opps.slice(0,5).map((o,i)=>{const age=now-o.t;return`<div class="opp ${o.dir>0?'up':'down'}"><div><b>${o.pre?'STANDBY · potential ':''}${dirTxt(o.dir)} · ${esc(o.a.name)}</b><small>${esc(o.conf)} · ${esc(o.type)} · entry ${hms(o.t)} · ${age<0?'not confirmed yet':age<=WIN+12?'entry window open':'window passed'}</small></div><button class="close" data-open="${i}">Open</button></div>`}).join(''):'<div class="xyidle" style="padding:6px">No pick yet.</div>'};
-setInterval(()=>{settleLog();if(!XS.on||!S.a||XS.running||activeSig())return;const sec=S.tf*60,now=nowS(),b=Math.floor(now/sec)*sec,left=sec-(now-b);if(XS.pb!==b&&left<=leadS()&&left>4){XS.pb=b;xsScan(b,true)}},500);
-/* ---------- Martingale for AUTO trades: 3-step cycle (x1, x2, x4) ---------- */
+setInterval(()=>{settleLog();if(!XS.on||!S.a||XS.running)return;const sec=S.tf*60,now=nowS(),b=Math.floor(now/sec)*sec,left=sec-(now-b);if(XS.pb!==b&&left<=leadS()&&left>4){XS.pb=b;xsScan(b,true)}},500);
+/* ---------- Martingale for AUTO trades: 4-step cycle (x1, x2, x4, x8) ---------- */
 XY.mg=store.get('ox.mg')==='1';XY.mgStep=+store.get('ox.mgstep')||0;
 $('.autorow').insertAdjacentHTML('afterend','<label class="xyset" style="margin-top:8px"><input id="mgon" type="checkbox"> <b>Martingale</b>&nbsp;<small id="mgsub" style="color:var(--muted)"></small></label>');
-const mgUI=()=>{$('#mgsub').textContent=XY.mg?`step ${XY.mgStep+1} of 3 · next auto stake $${(XY.stake*2**XY.mgStep).toFixed(2)}`:'off · auto stake stays the same'};
+const MGN=4;const mgUI=()=>{$('#mgsub').textContent=XY.mg?`step ${XY.mgStep+1} of ${MGN} · next auto stake $${(XY.stake*2**XY.mgStep).toFixed(2)}`:'off · auto stake stays the same'};
 $('#mgon').checked=XY.mg;$('#mgon').onchange=()=>{XY.mg=$('#mgon').checked;XY.mgStep=0;store.set('ox.mg',XY.mg?'1':'0');store.set('ox.mgstep',0);mgUI()};
 $('#stake').addEventListener('change',mgUI);mgUI();
 const oldAuto=autoTrade;autoTrade=function(s){if(!XY.mg)return oldAuto(s);const base=XY.stake,n=S.paper.pos.length;XY.stake=base*2**XY.mgStep;try{oldAuto(s)}finally{XY.stake=base}if(S.paper.pos.length>n)S.paper.pos.at(-1).mg=true;mgUI()};
 const oldSettle=settle;settle=function(o,px){oldSettle(o,px);if(!o.mg)return;const r=S.paper.hist.at(-1)?.result;
-if(r==='WIN')XY.mgStep=0;else if(r==='LOSS'){if(XY.mgStep>=2){XY.mgStep=0;setTimeout(()=>toast('MARTINGALE CYCLE ENDED','3 losses in a row. Back to $'+XY.stake+'.'),1500)}else XY.mgStep++}
+if(r==='WIN')XY.mgStep=0;else if(r==='LOSS'){if(XY.mgStep>=MGN-1){XY.mgStep=0;setTimeout(()=>toast('MARTINGALE CYCLE ENDED',MGN+' losses in a row. Back to $'+XY.stake+'.'),1500)}else XY.mgStep++}
 store.set('ox.mgstep',XY.mgStep);mgUI()};
 
 /* ---------- trader level badge ---------- */
@@ -975,6 +979,97 @@ $('#pedit').onclick=()=>profilePanel('edit');$('#pout').onclick=()=>{if(confirm(
 el.innerHTML=`<p class="title">${p?'Edit profile':'Sign up'}</p><form id="pform" class="form"><label>Name<input id="pname" required maxlength="40" autocomplete="name" value="${esc(p?.name||'')}"></label><label>Email<input id="pemail" type="email" required autocomplete="email" value="${esc(p?.email||'')}"></label><button class="gold">${p?'SAVE':'SIGN UP'}</button></form><div class="note">Saved on this device only. For a password-protected account that syncs across devices, run server.py.</div>`;
 $('#pform').onsubmit=e=>{e.preventDefault();const nm=$('#pname').value.trim();store.set('ox.profile',JSON.stringify({name:nm,email:$('#pemail').value.trim(),at:p?.at||Date.now()}));toast(p?'PROFILE SAVED':'WELCOME','Hello, '+nm+'.');accountUI();profilePanel()}};
 const oldAcc=accountUI;accountUI=function(){oldAcc();const p=LP();if(!ACC.user&&p)$('#account').textContent=p.name.toUpperCase().slice(0,14)};accountUI();
+const oldPaperUI=paperUI;paperUI=function(){oldPaperUI();const f=+store.get('ox.wlfrom')||0,h=S.paper.hist.filter(o=>(o.closedAt||0)>=f);$('#pwl').textContent=h.filter(o=>o.result==='WIN').length+' / '+h.filter(o=>o.result==='LOSS').length};
+$('#xyreset').onclick=()=>{if(confirm('Clear the signal tracker? The Win / Loss count in the paper account resets too.')){XY.log=[];saveLog();xyRecordUI();store.set('ox.wlfrom',Date.now());paperUI();draw()}};paperUI();
+/* ---------- FORCE METER + FAILED-LEVEL FLIP (wraps the XYLOS engine) ---------- */
+const CFN=['low','medium','high'],CF=sc=>CFN[sc>=6?2:sc>=4?1:0],CI=x=>CFN.indexOf(x);
+/* Force from price itself: candle body vs ATR, where it closed in its range, run of same-colour candles, range expansion, and volume where the feed has it. -100 strong selling .. +100 strong buying. */
+const force=c=>{const n=c.length;if(n<25)return 0;const A=RX.atrs(c,14),at=A[n-1]||1e-9,k=c[n-1],rg=Math.max(k.h-k.l,1e-12),body=Math.max(-2,Math.min(2,(k.c-k.o)/at)),cp=(k.c-k.l)/rg*2-1,s=Math.sign(k.c-k.o);
+let run=0;for(let j=n-1;j>=n-4&&s&&Math.sign(c[j].c-c[j].o)===s;j--)run++;
+const avgR=c.slice(n-6,n-1).reduce((a,x)=>a+x.h-x.l,0)/5,exf=Math.min(1.4,Math.max(.7,rg/(avgR||rg))),va=c.slice(n-21,n-1).reduce((a,x)=>a+(x.v||0),0)/20,vf=k.v>0&&va>0?Math.min(1.5,Math.max(.6,k.v/va)):1;
+return Math.max(-100,Math.min(100,Math.round((body*25+cp*20+s*Math.max(0,run-1)*7)*exf*vf)))};
+/* A level that was holding breaks with force: trade the new direction, only with room to the next level. */
+const flip=(o,out,F)=>{const c=o.c.slice(-420),n=c.length,k=c[n-1],at=out.context.atr,zs=(out.zones||[]).filter(q=>q.strong&&!q.dynOnly),rg=k.h-k.l||1e-12;
+for(const d of[-1,1]){if(F*d<50||(k.c-k.o)*d<=0||Math.abs(k.c-k.o)<.8*at||(d<0?(k.h-k.c):(k.c-k.l))/rg<.65)continue;
+const q=zs.filter(q=>d<0?k.c<q.lo-.25*at&&c.slice(n-4,n-1).some(x=>x.l<=q.hi+.1*at&&x.c>=q.lo):k.c>q.hi+.25*at&&c.slice(n-4,n-1).some(x=>x.h>=q.lo-.1*at&&x.c<=q.hi)).sort((a,b)=>Math.abs(a.mid-k.c)-Math.abs(b.mid-k.c))[0];if(!q)continue;
+const nx=zs.filter(z=>d<0?z.hi<k.c-.2*at:z.lo>k.c+.2*at).sort((a,b)=>d<0?b.hi-a.hi:a.lo-b.lo)[0],room=nx?(d<0?k.c-nx.hi:nx.lo-k.c):Infinity;if(room<.9*at)continue;
+const h=out.context.htf.dir,sc=2+(Math.abs(F)>=70)+(!!q.major)+(room>=1.5*at)+(h===(d>0?'uptrend':'downtrend')?1:h===(d>0?'downtrend':'uptrend')?-1:0);return{q,d,sc,nx}}return null};
+const ORIG=RX.analyze;
+const enhance=(o,out)=>{if(!out.ok||!out.context)return out;const F=force(o.c.slice(-420));out.force=F;const dec=o.dec??5,f=v=>Number(v).toFixed(dec);
+if(out.best){const d=out.best.dir;if(F*d<=-40){out.noTrade=[`The ${d>0?'BUY':'SELL'} setup at ${out.best.zone} was blocked: force ${F>0?'+':''}${F} is against it.`];out.best=null;out.watch=null;out.decision='NO TRADE'}
+else if(F*d>=40){out.best.score++;out.best.confidence=CF(out.best.score);out.best.met.push(`Force ${F>0?'+':''}${F} agrees`);out.best.trigger=out.best.met.join('; ')}}
+if(!out.best){const fl=flip(o,out,F);if(fl){const{q,d,sc,nx}=fl,conf=CF(sc),met=[`${d<0?'Support':'Resistance'} ${q.name} failed: strong close ${d<0?'below':'above'} it`,`Force ${F>0?'+':''}${F} confirms ${d>0?'buyers':'sellers'}`],
+b={dir:d,type:d<0?'Failed-level flip (breakdown)':'Failed-level flip (breakout)',zone:`${q.name} ${f(q.lo)}-${f(q.hi)}`,zoneLo:q.lo,zoneHi:q.hi,kinds:q.kinds,trigger:met.join('; '),met,score:sc,confidence:conf,entryTiming:'Enter at the open of the next candle.',invalidation:`A close back ${d<0?'above':'below'} ${f(d<0?q.hi:q.lo)}`,nextObstacle:nx?`${nx.name} ${f(nx.lo)}-${f(nx.hi)}`:'None in range',expiryFit:'favorable',expiryNote:`${out.exp}m expiry with room to the next level.`,label:'',htf:out.context.htf.dir,structure:out.context.structure,caution:[]};
+if(CI(conf)<CI(o.minConf||'medium'))out.watch={dir:d,type:b.type,zone:b.zone,confidence:conf};else{out.best=b;out.decision=d>0?'BUY':'SELL';out.noTrade=[];out.flip=true}}}return out};
+RX.analyze=o=>enhance(o,ORIG(o));
+/* Force bar on the signal board */
+$('#xycount').insertAdjacentHTML('afterend','<div id="oxforce" style="font-size:11px;margin:4px 0 8px"></div>');
+setInterval(()=>{const F=(XY.pv||S.A)?.force;const el=$('#oxforce');if(!Number.isFinite(F)){el.innerHTML='';return}const col=F>=40?'var(--green)':F<=-40?'var(--red)':'var(--gold)',w=Math.abs(F)/2;
+el.innerHTML=`<div style="display:flex;justify-content:space-between"><b style="color:${col}">FORCE ${F>0?'+':''}${F}</b><small style="color:var(--muted)">${F>=70?'strong buying':F>=40?'buying':F<=-70?'strong selling':F<=-40?'selling':'balanced'}</small></div><div style="position:relative;height:5px;background:#1a2231;border-radius:9px;margin-top:3px"><div style="position:absolute;top:0;bottom:0;${F>=0?'left:50%':'right:50%'};width:${w}%;background:${col};border-radius:9px"></div></div>`},500);
+/* Replay: old rules vs new rules on the same candles */
+const oldRH=replayHTML;
+runReplay=async function(){const m=S.m.slice(),tf=S.tf,exp=expMin(),span=Math.ceil(exp/tf),gen=S.gen;if(m.length<200){XY.replay={err:'Not enough candles loaded yet. Wait for the history to finish loading.'};return replayShow()}
+const start=Math.max(80,m.length-1-900),end=m.length-2-span,mk=()=>({calls:0,w:0,l:0}),R={cmp:1,old:mk(),neu:mk(),fl:mk(),bars:end-start+1,tf,exp,payout:XY.payout,name:S.a.name};
+const tally=(T,dir,i)=>{T.calls++;const d=m[i+span].c-m[i+1].o;if(d)((d>0)===(dir>0)?T.w++:T.l++)};
+for(let i=start;i<=end;i++){if(gen!==S.gen)return;const o={c:m.slice(0,i+1),h:S.h,tf,exp,payout:XY.payout,dec:S.a.dec,minConf:XY.minConf,resample},r=ORIG(o);if(r.best)tally(R.old,r.best.dir,i);enhance(o,r);if(r.best){tally(R.neu,r.best.dir,i);if(r.flip)tally(R.fl,r.best.dir,i)}
+if(i%25===0){XY.replay={running:true,done:i-start,total:end-start+1};replayShow();await new Promise(q=>setTimeout(q))}}XY.replay=R;replayShow()};
+replayHTML=function(){const r=XY.replay;if(!r||!r.cmp)return oldRH();const be=100/(1+r.payout/100),row=(nm,T)=>{const n=T.w+T.l,a=n?T.w/n*100:0,mg=n?1.96*Math.sqrt(a/100*(1-a/100)/n)*100:0;return`<b>${nm}</b>: ${T.calls} signals · ${T.w} won · ${T.l} lost${n?` · <b class="${a>be?'up':'down'}">${a.toFixed(1)}%</b> (±${mg.toFixed(1)}%)`:''}<br>`},a=x=>x.w+x.l?x.w/(x.w+x.l)*100:0;
+return`<div class="note"><b>${esc(r.name)} · ${TF_LABEL[r.tf]} · expiry ${r.exp} min · ${r.bars} candles · break-even ${be.toFixed(1)}%</b><br><br>${row('Old rules',r.old)}${row('New rules (force + flip)',r.neu)}${row('Flip trades only',r.fl)}<br>${r.neu.w+r.neu.l<30?'<span class="gd">Under 30 signals: too few to judge. Run it on more markets.</span>':a(r.neu)>a(r.old)?'New rules scored higher on this sample.':'New rules did not beat the old ones on this sample.'}</div>`};
+$('#rpquick').onclick=()=>runReplay();
+/* ---------- TRADE HISTORY, RECEIPTS, DEPOSIT / WITHDRAWAL (paper money) ---------- */
+const ts=t=>Number.isFinite(t)?new Date(t).toLocaleString([],{year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}):'—';
+const ref=(p,id)=>p+'-'+String(id).padStart(6,'0'),rrow=(k,v,c='')=>`<div class="order"><span>${k}</span><span class="${c}" style="text-align:right">${v}</span></div>`;
+const pxf=(o,v)=>Number.isFinite(+v)&&v!=null?Number(v).toFixed(o.dec??5):'—',rcl=r=>r==='WIN'?'buyt':r==='LOSS'?'sellt':'';
+const css2=document.createElement('style');css2.textContent='@media(max-width:560px){.drawer{left:6px!important;right:6px;width:auto!important;top:6px!important}}.fbtn.on{background:linear-gradient(135deg,#22d3ee,#a78bfa)!important;color:#06080d!important;border-color:transparent!important;font-weight:800}';document.head.appendChild(css2);
+const oldSettle2=settle;settle=function(o,px){oldSettle2(o,px);const h=S.paper.hist.at(-1);if(h){h.balAfter=S.paper.bal;h.exitT=Date.now()}};
+const openD=(nav,title,html)=>{document.querySelectorAll('[data-panel]').forEach(b=>b.classList.toggle('active',b.dataset.panel===nav));$('#drawer').classList.add('open');$('#dtitle').textContent=title;$('#dbody').innerHTML=html;$('#dbody').scrollTop=0};
+const copyBtns=back=>`<div class="quick" style="margin-top:10px"><button data-copy="1">Copy receipt</button><button class="close" data-back="${back}">Back</button></div>`;
+function tradeReceipt(i){const o=S.paper.hist[i];if(!o)return;const rc=rcl(o.result);
+openD('trades','RECEIPT',`<div class="chat" style="text-align:center"><b style="letter-spacing:.2em">OBSIDIAN X · TRADE RECEIPT</b><br><small style="color:var(--muted)">${ref('TR',o.id)} · paper money</small><div class="xydir ${rc}" style="font-size:26px">${esc(o.result||'')} ${money(o.pnl||0)}</div></div>`
++rrow('Market',esc(o.symbol||'')+' · '+esc(o.src||'—'))+rrow('Direction',o.dir>0?'BUY (CALL)':'SELL (PUT)',o.dir>0?'buyt':'sellt')+rrow('Mode',esc(o.mode||'')+(o.mg?' · martingale':''))+rrow('Timeframe',TF_LABEL[o.tf]||'—')+(o.conf?rrow('Signal confidence',esc(o.conf)):'')
++rrow('Stake','$'+(+o.stake).toFixed(2))+rrow('Payout',o.payout+'%')+rrow('Entry price',pxf(o,o.entry))+rrow('Entry time',ts(o.entryT*1000))+rrow('Expiry',o.exp+' min · '+ts(o.expAt*1000))+rrow('Exit price',pxf(o,o.exit))+rrow('Closed at',ts(o.closedAt))
++rrow('Result',esc(o.result||''),rc)+rrow('Profit / loss',money(o.pnl||0),rc)+(Number.isFinite(o.balAfter)?rrow('Balance after','$'+o.balAfter.toFixed(2)):'')+copyBtns('trades'))}
+let TFL='all';
+function tradesPanel(){const P=S.paper,h=P.hist,cl=h.filter(o=>o.result==='WIN'||o.result==='LOSS'),w=cl.filter(o=>o.result==='WIN').length,net=h.reduce((s,o)=>s+(+o.pnl||0),0),
+L=h.map((o,i)=>({o,i})).reverse().filter(({o})=>TFL==='all'||(TFL==='win'?o.result==='WIN':TFL==='loss'?o.result==='LOSS':o.mode===TFL.toUpperCase()));
+openD('trades','TRADES',`<p class="title">Open trades (${P.pos.length})</p>${P.pos.map(o=>`<div class="order"><span><b class="${o.dir>0?'buyt':'sellt'}">${o.side}</b> ${esc(o.symbol)} · $${o.stake} · ${esc(o.mode||'')}<br><small style="color:var(--muted)">entry ${pxf(o,o.entry)} at ${ts(o.entryT*1000)}</small></span><span>${mmss(Math.max(0,o.expAt-nowS()))} left</span></div>`).join('')||'<div class="orders">No open trades.</div>'}
+<p class="title">Closed trades</p><div class="kv"><div><span>Trades</span><b>${h.length}</b></div><div><span>Won / Lost</span><b><span class="up">${w}</span> / <span class="down">${cl.length-w}</span></b></div><div><span>Win rate</span><b>${cl.length?(w/cl.length*100).toFixed(1)+'%':'—'}</b></div><div><span>Net P/L</span><b class="${net>=0?'up':'down'}">${money(net)}</b></div></div>
+<div class="quick" style="margin:10px 0">${['all','win','loss','auto','manual'].map(f=>`<button class="fbtn ${TFL===f?'on':''}" data-tfl="${f}">${f.toUpperCase()}</button>`).join('')}</div>
+${L.map(({o,i})=>`<div class="order" data-rc="${i}" style="cursor:pointer"><span><b class="${o.dir>0?'buyt':'sellt'}">${o.dir>0?'BUY':'SELL'}</b> ${esc(o.symbol||'')} ${TF_LABEL[o.tf]||''} · $${o.stake} · ${esc(o.mode||'')}<br><small style="color:var(--muted)">${ts(o.closedAt)} · ${pxf(o,o.entry)} → ${pxf(o,o.exit)}</small></span><span class="${rcl(o.result)}">${esc(o.result||'')} ${money(o.pnl||0)} ›</span></div>`).join('')||'<div class="orders">No closed trades here.</div>'}`)}
+/* Funds */
+const BANKS=['Access Bank','GTBank','Zenith Bank','First Bank','UBA','Fidelity Bank','Stanbic IBTC','FCMB','Union Bank','Wema / ALAT','Kuda','OPay','Moniepoint','PalmPay','Other bank'];
+const COINS={USDT:['TRC20','ERC20','BEP20'],USDC:['ERC20','BEP20','Solana'],BTC:['Bitcoin'],ETH:['ERC20'],BNB:['BEP20'],SOL:['Solana'],TRX:['TRC20']};
+const FM={mode:'deposit',via:'bank'};
+function fundsPanel(){const P=S.paper,tx=(P.tx||=[]),sum=t=>tx.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0),dep=sum('deposit'),wd=sum('withdrawal'),D=FM.mode==='deposit',B=FM.via==='bank',opt=a=>a.map(x=>`<option>${x}</option>`).join('');
+openD('funds','FUNDS',`<div class="kv"><div><span>Balance</span><b>$${P.bal.toFixed(2)}</b></div><div><span>Deposited</span><b class="up">$${dep.toFixed(2)}</b></div><div><span>Withdrawn</span><b class="down">$${wd.toFixed(2)}</b></div><div><span>Net funding</span><b>${money(dep-wd)}</b></div></div>
+<div class="quick" style="margin:12px 0 6px"><button class="fbtn ${D?'on':''}" data-fm="deposit">⬇ DEPOSIT</button><button class="fbtn ${D?'':'on'}" data-fm="withdrawal">⬆ WITHDRAW</button></div>
+<div class="quick" style="margin-bottom:10px"><button class="fbtn ${B?'on':''}" data-fv="bank">🏦 Bank transfer</button><button class="fbtn ${B?'':'on'}" data-fv="crypto">₿ Crypto</button></div>
+<form id="ffm" class="form">${B?`<label>${D?'From bank':'To bank'}<select id="fbank">${opt(BANKS)}</select></label><label>Account name<input id="fname" required maxlength="60" autocomplete="name"></label><label>Account number<input id="facct" required inputmode="numeric" pattern="[0-9]{6,20}" title="6 to 20 digits"></label>`
+:`<label>Coin<select id="fcoin">${opt(Object.keys(COINS))}</select></label><label>Network<select id="fnet">${opt(COINS.USDT)}</select></label><label>${D?'Sending wallet address':'Receiving wallet address'}<input id="faddr" required minlength="20" maxlength="120" autocomplete="off"></label>`}
+<label>Amount (USD)<input id="famt" type="number" min="1" step="0.01" required></label><label>Note (optional)<input id="fnote" maxlength="80"></label><button class="gold">${D?'DEPOSIT':'WITHDRAW'} ${B?'VIA BANK':'VIA CRYPTO'}</button></form>
+<div class="note warn">Simulated paper funding: no real money or crypto moves. Only the last 4 digits of account numbers and a shortened wallet address are stored on this device. Never enter passwords, PINs or seed phrases.</div>
+<p class="title">Transactions (${tx.length})</p>${tx.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<div class="order" data-tx="${i}" style="cursor:pointer"><span><b class="${x.type==='deposit'?'buyt':'sellt'}">${x.type==='deposit'?'DEPOSIT':'WITHDRAWAL'}</b> · ${x.via==='bank'?esc(x.bank):esc(x.coin+' ('+x.network+')')}<br><small style="color:var(--muted)">${ref('TX',x.id)} · ${ts(x.at)}</small></span><span class="${x.type==='deposit'?'buyt':'sellt'}">${x.type==='deposit'?'+':'−'}$${x.amount.toFixed(2)} ›</span></div>`).join('')||'<div class="orders">No deposits or withdrawals yet.</div>'}`);
+const c=$('#fcoin');if(c)c.onchange=()=>{$('#fnet').innerHTML=opt(COINS[c.value])};
+$('#ffm').onsubmit=e=>{e.preventDefault();const amt=Math.round(+$('#famt').value*100)/100;if(!(amt>0))return toast('NOT DONE','Enter an amount above 0.');if(!D&&amt>P.bal)return toast('NOT DONE','You cannot withdraw more than your balance ($'+P.bal.toFixed(2)+').');
+const x={id:(P.txid=(P.txid||0)+1),type:FM.mode,via:FM.via,amount:amt,at:Date.now(),note:$('#fnote').value.trim()};
+if(B){const a=$('#facct').value.trim();Object.assign(x,{bank:$('#fbank').value,acctName:$('#fname').value.trim(),acct:'•••• '+a.slice(-4)})}else{const a=$('#faddr').value.trim();Object.assign(x,{coin:$('#fcoin').value,network:$('#fnet').value,addr:a.slice(0,6)+'…'+a.slice(-4)})}
+P.bal=Math.round((P.bal+(D?amt:-amt))*100)/100;x.balAfter=P.bal;tx.push(x);paperUI();toast(D?'DEPOSIT COMPLETE':'WITHDRAWAL COMPLETE',`$${amt.toFixed(2)} · ${ref('TX',x.id)}`);txReceipt(tx.length-1)}}
+function txReceipt(i){const x=(S.paper.tx||[])[i];if(!x)return;const D=x.type==='deposit';
+openD('funds','RECEIPT',`<div class="chat" style="text-align:center"><b style="letter-spacing:.2em">OBSIDIAN X · ${D?'DEPOSIT':'WITHDRAWAL'} RECEIPT</b><br><small style="color:var(--muted)">${ref('TX',x.id)}</small><div class="xydir ${D?'buyt':'sellt'}" style="font-size:26px">${D?'+':'−'}$${x.amount.toFixed(2)}</div></div>`
++rrow('Type',D?'Deposit':'Withdrawal')+rrow('Method',x.via==='bank'?'Bank transfer':'Crypto')+(x.via==='bank'?rrow('Bank',esc(x.bank))+rrow('Account name',esc(x.acctName))+rrow('Account',esc(x.acct)):rrow('Coin',esc(x.coin))+rrow('Network',esc(x.network))+rrow('Wallet',esc(x.addr)))
++rrow('Date',ts(x.at))+rrow('Status','Completed (simulated)','gd')+rrow('Balance after','$'+(+x.balAfter).toFixed(2))+(x.note?rrow('Note',esc(x.note)):'')+copyBtns('funds'))}
+$('#dbody').addEventListener('click',e=>{const t=e.target.closest('[data-rc],[data-tfl],[data-fm],[data-fv],[data-tx],[data-copy],[data-back]');if(!t)return;const d=t.dataset;
+if(d.rc)tradeReceipt(+d.rc);else if(d.tfl){TFL=d.tfl;tradesPanel()}else if(d.fm){FM.mode=d.fm;fundsPanel()}else if(d.fv){FM.via=d.fv;fundsPanel()}else if(d.tx)txReceipt(+d.tx);else if(d.back)panel(d.back);
+else if(d.copy){const s=$('#dbody').innerText.replace(/Copy receipt\s*Back\s*$/,'').trim();(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('COPIED','Receipt copied.'),()=>toast('COPY FAILED','Select the text and copy it manually.'))}});
+const oldPanel2=panel;panel=function(n){if(n==='trades')return tradesPanel();if(n==='funds')return fundsPanel();oldPanel2(n)};
+$('.spacer').insertAdjacentHTML('beforebegin','<button class="nav" data-panel="trades" title="Trades & receipts">▤</button><button class="nav" data-panel="funds" title="Deposit / Withdraw">⇄</button>');
+document.querySelectorAll('[data-panel="trades"],[data-panel="funds"]').forEach(b=>b.onclick=()=>panel(b.dataset.panel));
+$('.paperbar').insertAdjacentHTML('afterend','<div class="quick" style="margin-top:6px"><button class="gold" data-go="funds">⇄ DEPOSIT / WITHDRAW</button><button class="close" data-go="trades">▤ TRADE HISTORY</button></div>');
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>panel(b.dataset.go));
+const oldPU2=paperUI;paperUI=function(){oldPU2();const h=S.paper.hist;if(!h.length)return;$('#hist').innerHTML=h.slice(-6).map((o,k)=>({o,i:h.length-6+k})).filter(x=>x.i>=0).reverse().map(({o,i})=>`<div class="order" data-hr="${i}" style="cursor:pointer" title="Tap for receipt"><span><b class="${o.dir>0?'buyt':'sellt'}">${esc(o.side||'')}</b> ${esc(o.symbol||'')} · ${esc(o.mode||'')}</span><span class="${rcl(o.result)}">${esc(o.result||'')} ${money(o.pnl||0)} ›</span></div>`).join('')};
+$('#hist').onclick=e=>{const r=e.target.closest('[data-hr]');if(r)tradeReceipt(+r.dataset.hr)};
+document.querySelectorAll('.bcol .title').forEach(t=>{if(t.textContent==='Recent results')t.textContent='Closed trades · tap for receipt'});
+paperUI();
 xyRecordUI();oppsUI();
 })();
 </script>
