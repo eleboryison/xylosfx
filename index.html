@@ -864,4 +864,87 @@ $('#clear').onclick=()=>{AI.log=[];store.set('ox.chat',null);chatUI()};
 $('#account').onclick=()=>panel('profile');
 nav();paperUI();chatUI();draw();accountUI();restore();xyInit();xsInit();analysisUI();levelsUI();scenUI();$('#boot').hidden=true;loadList().then(ok=>{if(ok)scan()});
 </script>
+<!-- XYLOS UPGRADE: paste this whole block on the line just before </body> at the end of your OBSIDIAN X file -->
+<script>
+'use strict';
+(()=>{
+const hms=t=>new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+const dirTxt=d=>d>0?'BUY (CALL)':'SELL (PUT)';
+XY.lead=+store.get('ox.lead')||0;XY.pre=null;
+const leadS=()=>Math.min(S.tf*60-5,XY.lead||(S.tf===1?30:60));
+/* One signal at a time: a signal stays active until its expiry ends. */
+const activeSig=()=>{const n=nowS();return XY.log.slice().reverse().find(e=>n<e.t+e.exp*60)};
+
+/* ---------- small UI changes ---------- */
+const fl=$('#xsfollow');if(fl)fl.closest('label').innerHTML='<small>Chart jumps to any pair with a signal</small>';
+const sr=$('#xysound').closest('.xyset'),ll=document.createElement('label');
+ll.innerHTML='Get ready&nbsp;<select id="xylead"><option value="0">auto (M1 30s, else 60s)</option><option value="30">30s</option><option value="60">60s</option><option value="90">90s</option><option value="120">120s</option></select>';
+sr.insertBefore(ll,sr.lastElementChild);
+const ld=$('#xylead');ld.value=String(XY.lead);ld.onchange=()=>{XY.lead=+ld.value;store.set('ox.lead',XY.lead)};
+document.querySelectorAll('.title').forEach(t=>{if(/Signal record/.test(t.textContent))t.textContent='Signal tracker · all pairs'});
+const css=document.createElement('style');css.textContent='.xyrow{grid-template-columns:1fr 62px 46px 44px}.xyrow.WINr{background:#22c55e14}.xyrow.LOSSr{background:#f43f5e14}#xylog{max-height:260px}#xystats .won{color:var(--green)}#xystats .lost{color:var(--red)}';document.head.appendChild(css);
+
+/* ---------- adjustable paper balance (kept on this device) ---------- */
+const pb=$('#pbal').parentElement;pb.style.cursor='pointer';pb.title='Tap to change balance';pb.querySelector('span').textContent='Balance ✎ (tap)';pb.onclick=()=>panel('paper');
+try{const p=JSON.parse(store.get('ox.paper')||'null');if(p&&Number.isFinite(p.bal)&&Array.isArray(p.pos)&&Array.isArray(p.hist)){p.pos.forEach(o=>delete o.busy);S.paper=p}else S.paper.bal=+store.get('ox.startbal')||S.paper.bal}catch{}
+paperUI();
+setInterval(()=>store.set('ox.paper',JSON.stringify(S.paper,(k,v)=>k==='asset'||k==='busy'?undefined:v)),3000);
+const oldPanel=panel;
+panel=function(n){oldPanel(n);if(n!=='paper')return;const q=$('#presetp').parentElement;
+q.insertAdjacentHTML('beforebegin',`<div class="form" style="margin:8px 0"><label>New balance ($)<input id="pbalin" type="number" min="1" step="0.01" value="${S.paper.bal.toFixed(2)}"></label></div>`);
+q.insertAdjacentHTML('afterbegin','<button id="pbalset" class="gold">SET BALANCE</button>');$('#presetp').textContent='Reset account (clears history)';
+const v=()=>{const x=+$('#pbalin').value;return x>0?x:null};
+$('#pbalset').onclick=()=>{const x=v();if(!x)return toast('BALANCE NOT SET','Enter an amount above 0.');S.paper.bal=x;store.set('ox.startbal',x);paperUI();toast('BALANCE SET','Paper balance is now $'+x.toFixed(2)+'.');panel('paper')};
+$('#presetp').onclick=()=>{const x=v();if(!confirm('Reset the paper account? Open trades and history will be cleared.'))return;if(x)store.set('ox.startbal',x);S.paper={bal:x||10000,orders:[],pos:[],hist:[],id:1};paperUI();draw();panel('paper')}};
+
+/* ---------- signals ---------- */
+function fireSignal(s){const id=s.a.symbol+'|'+s.tf+'|'+s.t;if(XY.log.some(e=>e.id===id)||activeSig())return false;const exp=expMin();
+XY.log.push({id,key:s.a.symbol,name:s.a.name,src:s.src,dec:s.a.dec,tf:s.tf,t:s.t,dir:s.dir,conf:s.conf,type:s.type,zone:s.zone,exp,payout:XY.payout,entry:s.entry,res:null});saveLog();XY.pre=null;xyRecordUI();
+toast('ENTER NOW · '+dirTxt(s.dir),`${s.a.name} ${TF_LABEL[s.tf]} · entry ${hms(s.t)} · expires ${hms(s.t+exp*60)} · ${s.conf} confidence`);sound();
+autoTrade({a:s.a,src:s.src,dir:s.dir,price:s.entry,t:s.t,conf:s.conf});return true}
+xyOnOpen=function(){settleLog();xyRecordUI();const A=S.A;if(!A||!S.a||!A.best)return;const sec=S.tf*60,op=S.m.at(-1),b=Math.floor(nowS()/sec)*sec;if(op.t!==b||nowS()-b>WIN||A.context.time!==b-sec)return;
+fireSignal({a:S.a,src:S.source,tf:S.tf,t:op.t,dir:A.best.dir,conf:A.best.confidence,type:A.best.type,zone:A.best.zone,entry:op.o})};
+/* Result = close of the candle ending at expiry vs the entry candle's open. Signals on other pairs are settled from a fresh fetch. */
+const SB=new Set(),fin=(e,px)=>{const d=px-e.entry;e.exit=px;e.res=d===0?'TIE':((d>0)===(e.dir>0)?'WIN':'LOSS')};
+settleLog=function(){const now=nowS();let ch=false;for(const e of XY.log){if(e.res)continue;const sec=e.tf*60,end=e.t+e.exp*60;if(now<end+2)continue;
+if(e.key===S.a?.symbol&&e.tf===S.tf&&S.m.length){const k=S.m.find(x=>x.t+sec>=end&&x.t>=e.t);if(k&&S.m.at(-1).t>k.t){fin(e,k.c);ch=true;continue}}
+if(SB.has(e.id))continue;SB.add(e.id);const na=()=>{if(nowS()>end+900){e.res='N/A';saveLog();xyRecordUI()}};
+SRC[e.src||'DERIV'].candles({symbol:e.key,dec:e.dec},e.tf,Math.ceil(e.exp/e.tf)+10).then(c=>{const k=c.find(x=>x.t+sec>=end&&x.t>=e.t);if(k&&k.t+sec<=nowS()+1){fin(e,k.c);saveLog();xyRecordUI()}else na()}).catch(na).finally(()=>setTimeout(()=>SB.delete(e.id),15000))}
+if(ch){saveLog();xyRecordUI()}};
+xyRecordUI=function(){const l=XY.log,st=xyStat(l);
+$('#xystats').innerHTML=[['Signals',l.length,''],['Won',st.w,'won'],['Lost',st.l,'lost'],['Win rate',st.n?st.acc.toFixed(0)+'%':'—','']].map(x=>`<div class="mini"><span>${x[0]}</span><b class="${x[2]}">${x[1]}</b></div>`).join('');
+$('#xyverdict').textContent=verdict(st)+(st.pending?` (${st.pending} still running)`:'');
+$('#xystrip').innerHTML=l.slice(-40).map(e=>`<i class="${e.res||''}" title="${esc(e.name)} ${e.dir>0?'BUY':'SELL'} ${hms(e.t)}">${e.res==='WIN'?'W':e.res==='LOSS'?'L':e.res==='TIE'?'=':'·'}</i>`).join('');
+$('#xylog').innerHTML=l.slice(-25).reverse().map(e=>`<div class="xyrow ${e.res||''}r"><div><b class="${e.dir>0?'buyt':'sellt'}">${e.dir>0?'BUY':'SELL'}</b> ${esc(e.name)} ${TF_LABEL[e.tf]||''}<br><small>${esc(e.type)}</small></div><small>${hms(e.t)}</small><small>${esc(e.conf)}</small><span class="${e.res||''}">${e.res||'…'}</span></div>`).join('')||'<div class="xyidle" style="padding:8px">No signals recorded yet.</div>'};
+xyUI=function(){const card=$('#xycard');if(!S.a||!S.m.length||!S.A){const h='<div class="xyidle">Choose a market and press SCAN MARKET.</div>';if(XY.card!==h){card.className='xycard';card.innerHTML=XY.card=h}$('#xycount').textContent='Waiting for market data';$('#xyfill').style.width='0';return}
+const sec=S.tf*60,now=nowS(),b=Math.floor(now/sec)*sec,age=now-b,left=sec-age,A=S.A,fresh=!!A.context&&A.context.time===b-sec,LD=leadS(),act=activeSig();
+$('#xyfill').style.width=(age/sec*100).toFixed(1)+'%';$('#xycount').textContent=`${TF_LABEL[S.tf]} candle closes in ${mmss(left)} · expiry ${expMin()} min · get-ready ${LD}s before close`;$('#xymeta').textContent=S.a.name;
+if(left<=LD&&!act){if(now-XY.pvAt>2){XY.pvAt=now;XY.pv=runRx(true)}}else XY.pv=null;
+let cls='',h;
+if(act){const ag=now-act.t;cls=act.dir>0?'up':'down';h=`<div class="xystage">${ag<=WIN?'ENTER NOW · '+Math.ceil(WIN-ag)+'s left to enter':'SIGNAL RUNNING · ends in '+mmss(Math.max(0,act.t+act.exp*60-now))}</div><div class="xydir">${dirTxt(act.dir)}</div><div class="chips">${confChip(act.conf)}<span class="chip">${esc(act.name)} ${TF_LABEL[act.tf]}</span></div><div class="xyline"><b>Entry time</b> ${hms(act.t)} at ${Number(act.entry).toFixed(act.dec??5)}</div><div class="xyline"><b>Expires</b> ${hms(act.t+act.exp*60)} (${act.exp} min)</div><div class="xyline"><b>Setup</b> ${esc(act.type)} at ${esc(act.zone)}</div><div class="xyline gd">New signals are paused until this one ends.</div>`}
+else if(left<=LD&&XY.pv&&XY.pv.best){const p=XY.pv.best,et=b+sec;cls='ready';h=`<div class="xystage">GET READY · candle closes in ${Math.ceil(left)}s</div><div class="xydir">${dirTxt(p.dir)}</div><div class="chips">${confChip(p.confidence)}<span class="chip">${esc(p.type)}</span></div><div class="xyline"><b>Entry time</b> ${hms(et)} if confirmed</div>${bestLines(p,true)}<div class="xyline gd">Open ${esc(S.a.name)} on your broker now. The final call comes at candle close and may differ.</div>`;
+const k=S.a.symbol+'|'+S.tf+'|'+b;if(XY.readyKey!==k){XY.readyKey=k;if(!(XY.pre&&XY.pre.t===et)){XY.pre={key:S.a.symbol,t:et};toast('GET READY · '+dirTxt(p.dir),`${S.a.name} ${TF_LABEL[S.tf]} · entry ${hms(et)} if confirmed at close`);sound()}}}
+else if(!fresh)h='<div class="xyidle">Waiting for the latest closed candle. If this lasts, the feed is delayed or the market is closed.</div>';
+else if(A.best&&age<=WIN){const p=A.best;cls=p.dir>0?'up':'down';h=`<div class="xystage">ENTER NOW · ${Math.max(0,Math.ceil(WIN-age))}s left</div><div class="xydir">${dirTxt(p.dir)}</div><div class="chips">${confChip(p.confidence)}<span class="chip">${esc(p.type)}</span></div><div class="xyline"><b>Entry time</b> ${hms(b)}</div>${bestLines(p)}`}
+else if(A.best)h=`<div class="xystage">ENTRY WINDOW PASSED</div><div class="xydir" style="color:var(--muted);font-size:24px">${dirTxt(A.best.dir)} (late)</div><div class="xyline">Entry was ${hms(b)}. Wait for the next signal.</div>`;
+else h=`<div class="xystage">NO TRADE</div><div class="xydir" style="color:var(--muted)">NO TRADE</div>${A.watch?`<div class="xyline gd">Watching: ${A.watch.dir>0?'BUY':'SELL'} ${esc(A.watch.type)} at ${esc(A.watch.zone)} (${esc(A.watch.confidence)}, below your minimum).</div>`:''}<ul class="nt">${A.noTrade.slice(0,3).map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`;
+if(h!==XY.card){XY.card=h;card.className='xycard '+cls;card.innerHTML=h}};
+
+/* ---------- scanner: look-ahead before close, confirm after close, jump to the pair ---------- */
+xsScan=async function(b,pre){if(XS.running){if(!pre)XS.b=0;return}if(activeSig()){XS.status='Paused: a signal is active.';return}XS.running=true;const tf=S.tf,sec=tf*60,exp=expMin(),found=[];let ok=0;
+try{await xsMarkets();const ms=XS.markets;if(!ms.length){XS.status='No markets could be listed. Check the source toggles and your connection.';return}XS.status=`${pre?'Looking ahead':'Confirming'}: ${ms.length} markets…`;oppsUI();
+for(let i=0;i<ms.length;i+=6){if(S.tf!==tf||!XS.on)break;await Promise.all(ms.slice(i,i+6).map(async({a,src})=>{try{const s=SRC[src],[h,m]=await Promise.all([s.candles(a,60,200),s.candles(a,tf,320)]),c=m.filter(k=>pre?k.t<=b:k.t+sec<=b);if(c.length<62||c.at(-1).t!==(pre?b:b-sec))return;ok++;
+const r=RX.analyze({c,h,tf,exp,payout:XY.payout,dec:a.dec,session:sess(b)[0],minConf:XY.minConf,resample,incomplete:!!pre});if(r.best)found.push({a,src,pre:!!pre,dir:r.best.dir,conf:r.best.confidence,type:r.best.type,zone:r.best.zone,score:r.best.score,price:pre?0:(m.find(k=>k.t===b)?.o??c.at(-1).c),t:pre?b+sec:b,tf})}catch{}}))}
+found.sort((x,y)=>y.score-x.score);XS.status=`${new Date().toISOString().slice(11,19)} UTC · ${pre?'look-ahead':'closed candle'} · checked ${ok} of ${ms.length} · ${found.length} ${pre?'possible':'confirmed'}`;
+if(found.length&&!activeSig()){XS.opps=found;const t=found[0],cur=t.a.symbol===S.a?.symbol&&t.src===S.source;
+if(pre){if(!(XY.pre&&XY.pre.t===t.t)){XY.pre={key:t.a.symbol,t:t.t};xsBanner(t);toast('GET READY · '+dirTxt(t.dir),`${t.a.name} · entry ${hms(t.t)} if confirmed at close. Open it on your broker.`);sound();if(!cur)openMarket(t)}}
+else if(nowS()-b<=WIN+12&&fireSignal({a:t.a,src:t.src,tf,t:b,dir:t.dir,conf:t.conf,type:t.type,zone:t.zone,entry:t.price})){xsBanner(t);if(!cur)openMarket(t)}}}
+finally{XS.running=false;oppsUI()}};
+xsBanner=function(o){const el=$('#xsbanner');el.className=o.dir>0?'up':'down';el.textContent=`${o.pre?'GET READY':'ENTER NOW'} · ${dirTxt(o.dir)} · ${o.a.name} · entry ${hms(o.t)} · ${o.conf} confidence`;el.hidden=false;clearTimeout(XS.bt);XS.bt=setTimeout(()=>el.hidden=true,15000)};
+oppsUI=function(){$('#xsstatus').textContent=XS.on?(XS.status||'Waiting for the next candle.'):'Scanner is off.';const now=nowS();
+$('#opps').innerHTML=XS.opps.length?XS.opps.slice(0,5).map((o,i)=>{const age=now-o.t;return`<div class="opp ${o.dir>0?'up':'down'}"><div><b>${o.pre?'GET READY · ':''}${dirTxt(o.dir)} · ${esc(o.a.name)}</b><small>${esc(o.conf)} · ${esc(o.type)} · entry ${hms(o.t)} · ${age<0?'not confirmed yet':age<=WIN+12?'entry window open':'window passed'}</small></div><button class="close" data-open="${i}">Open</button></div>`}).join(''):'<div class="xyidle" style="padding:6px">No pick yet.</div>'};
+setInterval(()=>{settleLog();if(!XS.on||!S.a||XS.running||activeSig())return;const sec=S.tf*60,now=nowS(),b=Math.floor(now/sec)*sec,left=sec-(now-b);if(XS.pb!==b&&left<=leadS()&&left>4){XS.pb=b;xsScan(b,true)}},500);
+xyRecordUI();oppsUI();
+})();
+</script>
 </body></html>
