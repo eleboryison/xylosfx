@@ -878,11 +878,11 @@ const activeSig=()=>{const n=nowS();return XY.log.slice().reverse().find(e=>n<e.
 /* ---------- small UI changes ---------- */
 const fl=$('#xsfollow');if(fl)fl.closest('label').innerHTML='<small>Chart jumps to any pair with a signal</small>';
 const sr=$('#xysound').closest('.xyset'),ll=document.createElement('label');
-ll.innerHTML='Get ready&nbsp;<select id="xylead"><option value="0">auto (M1 30s, else 60s)</option><option value="30">30s</option><option value="60">60s</option><option value="90">90s</option><option value="120">120s</option></select>';
+ll.innerHTML='Standby alert&nbsp;<select id="xylead"><option value="0">auto (M1 30s, else 60s)</option><option value="30">30s</option><option value="60">60s</option><option value="90">90s</option><option value="120">120s</option></select>';
 sr.insertBefore(ll,sr.lastElementChild);
 const ld=$('#xylead');ld.value=String(XY.lead);ld.onchange=()=>{XY.lead=+ld.value;store.set('ox.lead',XY.lead)};
 document.querySelectorAll('.title').forEach(t=>{if(/Signal record/.test(t.textContent))t.textContent='Signal tracker · all pairs'});
-const css=document.createElement('style');css.textContent='.xyrow{grid-template-columns:1fr 62px 46px 44px}.xyrow.WINr{background:#22c55e14}.xyrow.LOSSr{background:#f43f5e14}#xylog{max-height:260px}#xystats .won{color:var(--green)}#xystats .lost{color:var(--red)}';document.head.appendChild(css);
+const css=document.createElement('style');css.textContent='.xyrow{grid-template-columns:1fr 62px 46px 44px}.xyrow.WINr{background:#22c55e14}.xyrow.LOSSr{background:#f43f5e14}#xylog{max-height:260px}@keyframes oxblink{50%{opacity:.2}}.xydir.blink{animation:oxblink 1s steps(2,start) infinite}.xycard.standby{border-color:#e6bf4a88;box-shadow:0 0 40px #e6bf4a1c inset}.xycard.standby .xystage,.xycard.standby .xydir{color:var(--gold)}#xystats .won{color:var(--green)}#xystats .lost{color:var(--red)}';document.head.appendChild(css);
 
 /* ---------- adjustable paper balance (kept on this device) ---------- */
 const pb=$('#pbal').parentElement;pb.style.cursor='pointer';pb.title='Tap to change balance';pb.querySelector('span').textContent='Balance ✎ (tap)';pb.onclick=()=>panel('paper');
@@ -919,14 +919,14 @@ $('#xylog').innerHTML=l.slice(-25).reverse().map(e=>`<div class="xyrow ${e.res||
 xyUI=function(){const card=$('#xycard');if(!S.a||!S.m.length||!S.A){const h='<div class="xyidle">Choose a market and press SCAN MARKET.</div>';if(XY.card!==h){card.className='xycard';card.innerHTML=XY.card=h}$('#xycount').textContent='Waiting for market data';$('#xyfill').style.width='0';return}
 const sec=S.tf*60,now=nowS(),b=Math.floor(now/sec)*sec,age=now-b,left=sec-age,A=S.A,fresh=!!A.context&&A.context.time===b-sec,LD=leadS(),act=activeSig();
 $('#xyfill').style.width=(age/sec*100).toFixed(1)+'%';$('#xycount').textContent=`${TF_LABEL[S.tf]} candle closes in ${mmss(left)} · expiry ${expMin()} min · get-ready ${LD}s before close`;$('#xymeta').textContent=S.a.name;
-if(left<=LD&&!act){if(now-XY.pvAt>2){XY.pvAt=now;XY.pv=runRx(true)}}else XY.pv=null;
+if(!act){if(now-XY.pvAt>3||XY.pvB!==b){XY.pvAt=now;XY.pvB=b;XY.pv=runRx(true)}}else XY.pv=null;
 let cls='',h;
-if(act){const ag=now-act.t;cls=act.dir>0?'up':'down';h=`<div class="xystage">${ag<=WIN?'ENTER NOW · '+Math.ceil(WIN-ag)+'s left to enter':'SIGNAL RUNNING · ends in '+mmss(Math.max(0,act.t+act.exp*60-now))}</div><div class="xydir">${dirTxt(act.dir)}</div><div class="chips">${confChip(act.conf)}<span class="chip">${esc(act.name)} ${TF_LABEL[act.tf]}</span></div><div class="xyline"><b>Entry time</b> ${hms(act.t)} at ${Number(act.entry).toFixed(act.dec??5)}</div><div class="xyline"><b>Expires</b> ${hms(act.t+act.exp*60)} (${act.exp} min)</div><div class="xyline"><b>Setup</b> ${esc(act.type)} at ${esc(act.zone)}</div><div class="xyline gd">New signals are paused until this one ends.</div>`}
-else if(left<=LD&&XY.pv&&XY.pv.best){const p=XY.pv.best,et=b+sec;cls='ready';h=`<div class="xystage">GET READY · candle closes in ${Math.ceil(left)}s</div><div class="xydir">${dirTxt(p.dir)}</div><div class="chips">${confChip(p.confidence)}<span class="chip">${esc(p.type)}</span></div><div class="xyline"><b>Entry time</b> ${hms(et)} if confirmed</div>${bestLines(p,true)}<div class="xyline gd">Open ${esc(S.a.name)} on your broker now. The final call comes at candle close and may differ.</div>`;
-const k=S.a.symbol+'|'+S.tf+'|'+b;if(XY.readyKey!==k){XY.readyKey=k;if(!(XY.pre&&XY.pre.t===et)){XY.pre={key:S.a.symbol,t:et};toast('GET READY · '+dirTxt(p.dir),`${S.a.name} ${TF_LABEL[S.tf]} · entry ${hms(et)} if confirmed at close`);sound()}}}
+if(act){const ag=now-act.t;cls=act.dir>0?'up':'down';h=`<div class="xystage">${ag<=WIN?'ENTER NOW · '+Math.ceil(WIN-ag)+'s left to enter':'ACTIVE · trade running · closes in '+mmss(Math.max(0,act.t+act.exp*60-now))}</div><div class="xydir blink">${dirTxt(act.dir)}</div><div class="chips">${confChip(act.conf)}<span class="chip">${esc(act.name)} ${TF_LABEL[act.tf]}</span></div><div class="xyline"><b>Entry time</b> ${hms(act.t)} at ${Number(act.entry).toFixed(act.dec??5)}</div><div class="xyline"><b>Expires</b> ${hms(act.t+act.exp*60)} (${act.exp} min)</div><div class="xyline"><b>Setup</b> ${esc(act.type)} at ${esc(act.zone)}</div><div class="xyline gd">New signals are paused until this one ends.</div>`}
+else if(XY.pv&&XY.pv.best){const p=XY.pv.best,et=b+sec;cls='standby';h=`<div class="xystage">STANDBY · candle closes in ${mmss(left)}</div><div class="xydir">STANDBY</div><div class="chips"><span class="chip ${p.dir>0?'hi':''}" style="${p.dir>0?'':'color:var(--red);border-color:#f43f5e55'}">Potential ${dirTxt(p.dir)}</span>${confChip(p.confidence)}</div><div class="xyline"><b>Enter at</b> ${hms(et)} — the opening of the next candle, only if the close confirms it</div><div class="xyline"><b>Setup</b> ${esc(p.type)} at ${esc(p.zone)}</div><div class="xyline gd">Have ${esc(S.a.name)} open on your broker. If the close does not confirm, this turns to NO TRADE.</div>`;
+const k=S.a.symbol+'|'+S.tf+'|'+b;if(left<=LD&&XY.readyKey!==k){XY.readyKey=k;if(!(XY.pre&&XY.pre.t===et)){XY.pre={key:S.a.symbol,t:et};toast('STANDBY · potential '+dirTxt(p.dir),`${S.a.name} ${TF_LABEL[S.tf]} · enter at ${hms(et)} if confirmed at close`);sound()}}}
 else if(!fresh)h='<div class="xyidle">Waiting for the latest closed candle. If this lasts, the feed is delayed or the market is closed.</div>';
 else if(A.best&&age<=WIN){const p=A.best;cls=p.dir>0?'up':'down';h=`<div class="xystage">ENTER NOW · ${Math.max(0,Math.ceil(WIN-age))}s left</div><div class="xydir">${dirTxt(p.dir)}</div><div class="chips">${confChip(p.confidence)}<span class="chip">${esc(p.type)}</span></div><div class="xyline"><b>Entry time</b> ${hms(b)}</div>${bestLines(p)}`}
-else if(A.best)h=`<div class="xystage">ENTRY WINDOW PASSED</div><div class="xydir" style="color:var(--muted);font-size:24px">${dirTxt(A.best.dir)} (late)</div><div class="xyline">Entry was ${hms(b)}. Wait for the next signal.</div>`;
+else if(A.best)h=`<div class="xystage">NO TRADE</div><div class="xydir" style="color:var(--muted)">NO TRADE</div><div class="xyline">The entry window (${hms(b)}) has passed. Wait for the next STANDBY.</div>`;
 else h=`<div class="xystage">NO TRADE</div><div class="xydir" style="color:var(--muted)">NO TRADE</div>${A.watch?`<div class="xyline gd">Watching: ${A.watch.dir>0?'BUY':'SELL'} ${esc(A.watch.type)} at ${esc(A.watch.zone)} (${esc(A.watch.confidence)}, below your minimum).</div>`:''}<ul class="nt">${A.noTrade.slice(0,3).map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`;
 if(h!==XY.card){XY.card=h;card.className='xycard '+cls;card.innerHTML=h}};
 
@@ -937,13 +937,44 @@ for(let i=0;i<ms.length;i+=6){if(S.tf!==tf||!XS.on)break;await Promise.all(ms.sl
 const r=RX.analyze({c,h,tf,exp,payout:XY.payout,dec:a.dec,session:sess(b)[0],minConf:XY.minConf,resample,incomplete:!!pre});if(r.best)found.push({a,src,pre:!!pre,dir:r.best.dir,conf:r.best.confidence,type:r.best.type,zone:r.best.zone,score:r.best.score,price:pre?0:(m.find(k=>k.t===b)?.o??c.at(-1).c),t:pre?b+sec:b,tf})}catch{}}))}
 found.sort((x,y)=>y.score-x.score);XS.status=`${new Date().toISOString().slice(11,19)} UTC · ${pre?'look-ahead':'closed candle'} · checked ${ok} of ${ms.length} · ${found.length} ${pre?'possible':'confirmed'}`;
 if(found.length&&!activeSig()){XS.opps=found;const t=found[0],cur=t.a.symbol===S.a?.symbol&&t.src===S.source;
-if(pre){if(!(XY.pre&&XY.pre.t===t.t)){XY.pre={key:t.a.symbol,t:t.t};xsBanner(t);toast('GET READY · '+dirTxt(t.dir),`${t.a.name} · entry ${hms(t.t)} if confirmed at close. Open it on your broker.`);sound();if(!cur)openMarket(t)}}
+if(pre){if(!(XY.pre&&XY.pre.t===t.t)){XY.pre={key:t.a.symbol,t:t.t};xsBanner(t);toast('STANDBY · potential '+dirTxt(t.dir),`${t.a.name} · enter at ${hms(t.t)} if confirmed at close. Open it on your broker.`);sound();if(!cur)openMarket(t)}}
 else if(nowS()-b<=WIN+12&&fireSignal({a:t.a,src:t.src,tf,t:b,dir:t.dir,conf:t.conf,type:t.type,zone:t.zone,entry:t.price})){xsBanner(t);if(!cur)openMarket(t)}}}
 finally{XS.running=false;oppsUI()}};
-xsBanner=function(o){const el=$('#xsbanner');el.className=o.dir>0?'up':'down';el.textContent=`${o.pre?'GET READY':'ENTER NOW'} · ${dirTxt(o.dir)} · ${o.a.name} · entry ${hms(o.t)} · ${o.conf} confidence`;el.hidden=false;clearTimeout(XS.bt);XS.bt=setTimeout(()=>el.hidden=true,15000)};
+xsBanner=function(o){const el=$('#xsbanner');el.className=o.dir>0?'up':'down';el.textContent=`${o.pre?'STANDBY · potential':'ENTER NOW'} · ${dirTxt(o.dir)} · ${o.a.name} · entry ${hms(o.t)} · ${o.conf} confidence`;el.hidden=false;clearTimeout(XS.bt);XS.bt=setTimeout(()=>el.hidden=true,15000)};
 oppsUI=function(){$('#xsstatus').textContent=XS.on?(XS.status||'Waiting for the next candle.'):'Scanner is off.';const now=nowS();
-$('#opps').innerHTML=XS.opps.length?XS.opps.slice(0,5).map((o,i)=>{const age=now-o.t;return`<div class="opp ${o.dir>0?'up':'down'}"><div><b>${o.pre?'GET READY · ':''}${dirTxt(o.dir)} · ${esc(o.a.name)}</b><small>${esc(o.conf)} · ${esc(o.type)} · entry ${hms(o.t)} · ${age<0?'not confirmed yet':age<=WIN+12?'entry window open':'window passed'}</small></div><button class="close" data-open="${i}">Open</button></div>`}).join(''):'<div class="xyidle" style="padding:6px">No pick yet.</div>'};
+$('#opps').innerHTML=XS.opps.length?XS.opps.slice(0,5).map((o,i)=>{const age=now-o.t;return`<div class="opp ${o.dir>0?'up':'down'}"><div><b>${o.pre?'STANDBY · potential ':''}${dirTxt(o.dir)} · ${esc(o.a.name)}</b><small>${esc(o.conf)} · ${esc(o.type)} · entry ${hms(o.t)} · ${age<0?'not confirmed yet':age<=WIN+12?'entry window open':'window passed'}</small></div><button class="close" data-open="${i}">Open</button></div>`}).join(''):'<div class="xyidle" style="padding:6px">No pick yet.</div>'};
 setInterval(()=>{settleLog();if(!XS.on||!S.a||XS.running||activeSig())return;const sec=S.tf*60,now=nowS(),b=Math.floor(now/sec)*sec,left=sec-(now-b);if(XS.pb!==b&&left<=leadS()&&left>4){XS.pb=b;xsScan(b,true)}},500);
+/* ---------- Martingale for AUTO trades: 3-step cycle (x1, x2, x4) ---------- */
+XY.mg=store.get('ox.mg')==='1';XY.mgStep=+store.get('ox.mgstep')||0;
+$('.autorow').insertAdjacentHTML('afterend','<label class="xyset" style="margin-top:8px"><input id="mgon" type="checkbox"> <b>Martingale</b>&nbsp;<small id="mgsub" style="color:var(--muted)"></small></label>');
+const mgUI=()=>{$('#mgsub').textContent=XY.mg?`step ${XY.mgStep+1} of 3 · next auto stake $${(XY.stake*2**XY.mgStep).toFixed(2)}`:'off · auto stake stays the same'};
+$('#mgon').checked=XY.mg;$('#mgon').onchange=()=>{XY.mg=$('#mgon').checked;XY.mgStep=0;store.set('ox.mg',XY.mg?'1':'0');store.set('ox.mgstep',0);mgUI()};
+$('#stake').addEventListener('change',mgUI);mgUI();
+const oldAuto=autoTrade;autoTrade=function(s){if(!XY.mg)return oldAuto(s);const base=XY.stake,n=S.paper.pos.length;XY.stake=base*2**XY.mgStep;try{oldAuto(s)}finally{XY.stake=base}if(S.paper.pos.length>n)S.paper.pos.at(-1).mg=true;mgUI()};
+const oldSettle=settle;settle=function(o,px){oldSettle(o,px);if(!o.mg)return;const r=S.paper.hist.at(-1)?.result;
+if(r==='WIN')XY.mgStep=0;else if(r==='LOSS'){if(XY.mgStep>=2){XY.mgStep=0;setTimeout(()=>toast('MARTINGALE CYCLE ENDED','3 losses in a row. Back to $'+XY.stake+'.'),1500)}else XY.mgStep++}
+store.set('ox.mgstep',XY.mgStep);mgUI()};
+
+/* ---------- trader level badge ---------- */
+const LV=[['ANCESTOR',1000,60,'#f5d36b'],['LEGEND',500,58,'#f97316'],['MASTER',200,56,'#a78bfa'],['PRO',75,55,'#22d3ee'],['BEGINNER',20,0,'#22c55e'],['AMATEUR',0,0,'#7d8aa0']];
+const level=()=>{const h=S.paper.hist.filter(o=>o.result==='WIN'||o.result==='LOSS'),n=h.length,w=h.filter(o=>o.result==='WIN').length,wr=n?w/n*100:0,pl=S.paper.hist.reduce((s,o)=>s+(+o.pnl||0),0);
+const i=LV.findIndex(([,mn,mw])=>n>=mn&&wr>=mw&&(mw===0||pl>0)),L=LV[i],nx=LV[i-1];return{name:L[0],col:L[3],n,w,wr,pl,next:nx?`${nx[0]} needs ${nx[1]} trades, ${nx[2]?nx[2]+'%+ wins and a profit':'any result'}`:'Top level reached'}};
+const badge=L=>`<span style="display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid ${L.col};color:${L.col};font-weight:900;font-size:10.5px;letter-spacing:.12em">★ ${L.name}</span>`;
+$('#account').insertAdjacentHTML('afterend','<span id="oxbadge" title="Your trader level"></span>');
+const bdg=()=>{const h=badge(level());if($('#oxbadge').innerHTML!==h)$('#oxbadge').innerHTML=h};bdg();setInterval(bdg,2000);
+const statsHTML=()=>{const L=level();return`<p class="title">Trader level</p><div class="chat" style="text-align:center">${badge(L)}<br><br>${L.n} trades · ${L.w} won · ${L.n?L.wr.toFixed(1):0}% win rate · P/L ${money(L.pl)}<br><small style="color:var(--muted)">Next: ${esc(L.next)}</small></div><small style="color:var(--muted)">Levels: AMATEUR → BEGINNER (20 trades) → PRO (75, 55%+) → MASTER (200, 56%+) → LEGEND (500, 58%+) → ANCESTOR (1000, 60%+). PRO and above also need overall profit.</small>`};
+
+/* ---------- profile: name + email, works without server.py (saved on this device) ---------- */
+const LP=()=>{try{return JSON.parse(store.get('ox.profile')||'null')}catch{return null}};
+const oldProfile=profilePanel;profilePanel=function(mode){const el=$('#dbody');
+if(ACC.online&&!ACC.user)return oldProfile(mode);
+if(ACC.user){oldProfile(mode);el.insertAdjacentHTML('beforeend',statsHTML());return}
+const p=LP();
+if(p&&mode!=='edit'){el.innerHTML=`<p class="title">Your profile</p><div class="chat"><b>Name:</b> ${esc(p.name)}<br><b>Email:</b> ${esc(p.email)}<br><small style="color:var(--muted)">Member since ${esc(new Date(p.at).toLocaleDateString())} · saved on this device</small></div>${statsHTML()}<div class="quick" style="margin-top:10px"><button id="pedit">Edit profile</button><button id="pout">Sign out</button></div>`;
+$('#pedit').onclick=()=>profilePanel('edit');$('#pout').onclick=()=>{if(confirm('Sign out and remove your profile from this device?')){store.set('ox.profile',null);accountUI();profilePanel()}};return}
+el.innerHTML=`<p class="title">${p?'Edit profile':'Sign up'}</p><form id="pform" class="form"><label>Name<input id="pname" required maxlength="40" autocomplete="name" value="${esc(p?.name||'')}"></label><label>Email<input id="pemail" type="email" required autocomplete="email" value="${esc(p?.email||'')}"></label><button class="gold">${p?'SAVE':'SIGN UP'}</button></form><div class="note">Saved on this device only. For a password-protected account that syncs across devices, run server.py.</div>`;
+$('#pform').onsubmit=e=>{e.preventDefault();const nm=$('#pname').value.trim();store.set('ox.profile',JSON.stringify({name:nm,email:$('#pemail').value.trim(),at:p?.at||Date.now()}));toast(p?'PROFILE SAVED':'WELCOME','Hello, '+nm+'.');accountUI();profilePanel()}};
+const oldAcc=accountUI;accountUI=function(){oldAcc();const p=LP();if(!ACC.user&&p)$('#account').textContent=p.name.toUpperCase().slice(0,14)};accountUI();
 xyRecordUI();oppsUI();
 })();
 </script>
