@@ -40,7 +40,35 @@ details.cp{border:1px solid #27303e;border-radius:9px;background:#0c1118;margin-
 .workspace,.workspace.noxy{gap:0;grid-template-columns:minmax(0,1fr) auto auto}.xylos{width:280px;margin-left:10px}.right{width:340px;margin-left:10px}.workspace.noxy .xylos,.workspace.noright .right{display:none}.main.nodesk{grid-template-rows:auto minmax(0,1fr) 0}.main.nodesk .bottom{display:none}
 @media(min-width:951px) and (max-width:1250px){.xylos{width:230px}.right{width:290px}}
 @media(max-width:950px){.workspace,.workspace.noxy{grid-template-columns:minmax(0,1fr)!important;gap:10px}.xylos,.right{width:auto;margin-left:0}.workspace.noxy .xylos{display:flex}.xylos{order:-1}.workspace.noright .right{display:none}}
-</style></head><body><div id="boot" role="alert" style="position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#3b1111;border:1px solid #ef4444;border-radius:10px;padding:12px;line-height:1.5">The app has not started, so buttons will not work. Download this file and open it in Chrome, Edge or Safari, not in a preview window.<div id="booterr"></div></div><script>addEventListener('error',function(e){var b=document.getElementById('boot'),m=document.getElementById('booterr');if(b&&m&&e.message){b.hidden=false;m.textContent='Error: '+e.message+' (line '+e.lineno+')'}})</script><div class="app"><nav class="side"><div class="logo">OX</div><button class="nav active" data-panel="terminal" title="Terminal">⌁</button><button class="nav" data-panel="paper" title="Paper">$</button><button class="nav" data-panel="ai" title="AI Copilot">✦</button><button class="nav" data-panel="xylos" title="Show / hide XYLOS BINARY">◎</button><button class="nav" data-panel="side" title="Show / hide right panel">◨</button><button class="nav" data-panel="desk" title="Show / hide trading desk">▭</button><button class="nav" data-panel="scanner" title="Scanner">◈</button><button class="nav" data-panel="backtest" title="Backtest">↻</button><button class="nav" data-panel="profile" title="Profile">●</button><div class="spacer"></div><button class="nav" data-panel="health" title="Data Health">⚙</button></nav><main class="main"><header class="top"><div class="brand"><b>OBSIDIAN X</b><small>Institutional Scalping Intelligence</small></div><select id="source" title="Data source"><option value="DERIV">DERIV (Forex · Gold · live stream)</option><option value="YAHOO">YAHOO (needs server.py)</option><option value="BINANCE">BINANCE (Crypto)</option><option value="COINBASE">COINBASE (Crypto)</option><option value="FINNHUB">FINNHUB (API key)</option></select><select id="asset"></select><select id="tf"><option value="1">M1</option><option value="2">M2</option><option value="5" selected>M5</option><option value="15">M15</option><option value="60">H1</option></select><button id="scan" class="gold">SCAN MARKET</button><button id="autotop" class="close">AUTO: OFF</button><button id="tind" class="close">INDICATORS</button><button id="tdr" class="close">DRAWINGS</button><button id="xyopen" class="close" style="color:var(--gold);border-color:var(--gold);font-weight:900">◎ XYLOS BINARY</button><button id="arm" class="close">ARM ALERTS</button><button id="account" class="close">SIGN UP / IN</button><div id="utc">--:--:--</div><select id="tz" title="Time zone for the clock, chart and logs"></select><div id="api" class="status">STANDBY</div></header><section class="workspace"><div class="chartcard"><div class="charthead"><div class="stat"><span>Live price</span><b id="price">—</b></div><div class="stat"><span>H1 bias</span><b id="bias">—</b></div><div class="stat"><span>ATR(14)</span><b id="atr">—</b></div><div class="stat"><span>Session</span><b id="session">—</b></div></div><div class="chartwrap"><canvas id="chart" tabindex="0" aria-label="Candlestick chart. Arrow keys move, plus and minus stretch candles."></canvas><div id="ohlc"></div><div class="tools"><button data-act="left" title="Older">◀</button><button data-act="right" title="Newer">▶</button><button data-act="up" title="Move view up">▲</button><button data-act="down" title="Move view down">▼</button><button data-act="taller" title="Stretch candles taller">↕+</button><button data-act="shorter" title="Shorter candles">↕−</button><button data-act="wider" title="Wider candles">↔+</button><button data-act="narrower" title="Narrower candles">↔−</button><button data-act="live" title="Auto-fit and jump to latest">LIVE</button></div><div id="loading" class="loading"><div><div class="spin"></div><p>Loading verified candles</p></div></div></div><div class="chartfoot"><span id="feed" class="tag on">Not connected</span><span class="tag">Drag to move · drag price scale to stretch · pinch or wheel to zoom · times follow the clock zone at the top</span></div></div><aside class="panel xylos" id="xylos" aria-label="XYLOS BINARY"><div class="xyhead"><b>XYLOS BINARY</b><button id="xyhide" class="close" title="Hide sidebar">×</button></div><div class="xytrack"><div id="xyfill"></div></div><div id="xycount" role="status">Waiting for market data</div><div id="xycard" class="xycard" aria-live="assertive"></div><details class="cp" data-id="xyperf" open><summary>Live performance</summary><div class="cpb"><div id="xystats"></div><div id="xyverdict"></div><div id="xystrip" aria-label="Win and loss history"></div></div></details><details class="cp" data-id="xyhist" open><summary>Replay and call history</summary><div class="cpb"><div id="xyreplay"></div><div id="xylog"></div></div></details><details class="cp" data-id="xyset"><summary>Settings</summary><div class="cpb"><div class="xyset"><label for="xypayout">Broker payout %</label><input id="xypayout" type="number" min="10" max="200"><button id="xyreset" class="close">Reset</button></div></div></details><div style="font-size:9.5px;color:var(--muted)">Short candles are close to a coin flip. Probabilities are estimates, not promises. Calls are only made while this page is open.</div></aside><aside class="panel right"><div class="tabs"><button class="active" data-tab="chat">✦ COMPANION</button><button data-tab="setup">SETUP ENGINE</button><button data-tab="trade">◎ TRADE</button></div>
+</style><style id="radar-style">
+:root{--bg:#070a10;--line:#263043;--muted:#919cb0;--ease:cubic-bezier(.2,.8,.2,1)}
+body{font-family:Inter,"SF Pro Text",-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(1100px 500px at 12% -10%,#1b2436,transparent 60%),radial-gradient(900px 500px at 100% 0,#1d1830,transparent 55%),var(--bg)}
+.chartcard,.panel,.bottom{border-radius:14px;box-shadow:0 1px 0 #ffffff0a inset,0 18px 40px -24px #000}
+.logo{background:linear-gradient(140deg,#d4af3733,transparent)}
+.brand b{background:linear-gradient(90deg,#f6e3a1,#c99b26);-webkit-background-clip:text;background-clip:text;color:transparent}
+button{transition:filter .15s,transform .15s var(--ease),border-color .15s,background-color .15s}button:hover{filter:brightness(1.18)}button:active{transform:scale(.97)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #D4AF37;outline-offset:2px}
+.stat b,.mini b,#utc{font-variant-numeric:tabular-nums}.stat b{font-size:15px}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2a3447;border-radius:8px}
+#rdbtn{display:flex;align-items:center;gap:7px;border-radius:999px;border:1px solid var(--line);background:#0c111b;color:#cbd5e1;padding:8px 12px;cursor:pointer;font-weight:800;font-size:11px;font-variant-numeric:tabular-nums}
+#rdbtn i,.rdot{width:8px;height:8px;border-radius:50%;background:#64748b;flex:none}#rdbtn.on{border-color:#10b98166;color:#a7f3d0}#rdbtn.on i{background:#10B981;animation:rdp 1.8s infinite}
+@keyframes rdp{0%{box-shadow:0 0 0 0 #10b98199}100%{box-shadow:0 0 0 9px #10b98100}}
+#rddock{position:fixed;right:14px;bottom:14px;width:min(340px,calc(100vw - 24px));max-height:70vh;overflow:auto;display:flex;flex-direction:column;gap:8px;z-index:45}
+.rc{background:#111827f2;backdrop-filter:blur(14px);border:1px solid var(--line);border-left:4px solid #D4AF37;border-radius:14px;padding:12px;box-shadow:0 20px 60px -10px #000;animation:rin .3s var(--ease)}
+.rc.buy{border-left-color:#10B981}.rc.sell{border-left-color:#EF4444}.rc.buy,.rc.sell{color:var(--text);background-color:#111827f2;cursor:default;font-weight:400}
+@keyframes rin{from{opacity:0;transform:translateY(14px)}}
+.rc h4{margin:0;display:flex;justify-content:space-between;gap:8px;font-size:13px}.rc small{color:var(--muted);display:block;margin-top:3px;line-height:1.45}
+.rc .cd{font-size:22px;font-weight:900;color:#D4AF37;font-variant-numeric:tabular-nums}.rc .quick{margin-top:8px}
+.rbar{height:3px;background:#1f2937;border-radius:9px;margin-top:8px;overflow:hidden}.rbar i{display:block;height:100%;background:#D4AF37}
+.drawer.wide{width:min(520px,calc(100vw - 80px))}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.rrow{display:grid;grid-template-columns:8px minmax(0,1fr) 62px 92px;gap:9px;align-items:center;width:100%;text-align:left;background:#0c1118;border:1px solid #222c3d;border-radius:9px;padding:8px 10px;margin-bottom:5px;color:var(--text);cursor:pointer}
+.rrow small{color:var(--muted);text-align:right;font-size:10px}.rrow .fbar{margin:0}
+.rdot.ok{background:#10B981}.rdot.hot{background:#D4AF37;box-shadow:0 0 8px #D4AF37}
+@media(max-width:950px){#rddock{bottom:64px;right:8px;max-height:44vh}.rc small+small{display:none}.drawer.wide{width:auto}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head><body><div id="boot" role="alert" style="position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#3b1111;border:1px solid #ef4444;border-radius:10px;padding:12px;line-height:1.5">The app has not started, so buttons will not work. Download this file and open it in Chrome, Edge or Safari, not in a preview window.<div id="booterr"></div></div><script>addEventListener('error',function(e){var b=document.getElementById('boot'),m=document.getElementById('booterr');if(b&&m&&e.message){b.hidden=false;m.textContent='Error: '+e.message+' (line '+e.lineno+')'}})</script><div class="app"><nav class="side"><div class="logo">OX</div><button class="nav active" data-panel="terminal" title="Terminal">⌁</button><button class="nav" data-panel="paper" title="Paper">$</button><button class="nav" data-panel="ai" title="AI Copilot">✦</button><button class="nav" data-panel="xylos" title="Show / hide XYLOS BINARY">◎</button><button class="nav" data-panel="side" title="Show / hide right panel">◨</button><button class="nav" data-panel="desk" title="Show / hide trading desk">▭</button><button class="nav" data-panel="scanner" title="Scanner">◈</button><button class="nav" data-panel="backtest" title="Backtest">↻</button><button class="nav" data-panel="profile" title="Profile">●</button><div class="spacer"></div><button class="nav" data-panel="health" title="Data Health">⚙</button></nav><main class="main"><header class="top"><div class="brand"><b>OBSIDIAN X</b><small>Institutional Scalping Intelligence</small></div><select id="source" title="Data source"><option value="DERIV">DERIV (Forex · Gold · live stream)</option><option value="YAHOO">YAHOO (needs server.py)</option><option value="BINANCE">BINANCE (Crypto)</option><option value="COINBASE">COINBASE (Crypto)</option><option value="FINNHUB">FINNHUB (API key)</option></select><select id="asset"></select><select id="tf"><option value="1">M1</option><option value="2">M2</option><option value="5" selected>M5</option><option value="15">M15</option><option value="60">H1</option></select><button id="scan" class="gold">SCAN MARKET</button><button id="autotop" class="close">AUTO: OFF</button><button id="tind" class="close">INDICATORS</button><button id="tdr" class="close">DRAWINGS</button><button id="xyopen" class="close" style="color:var(--gold);border-color:var(--gold);font-weight:900">◎ XYLOS BINARY</button><button id="arm" class="close">ARM ALERTS</button><button id="account" class="close">SIGN UP / IN</button><div id="utc">--:--:--</div><select id="tz" title="Time zone for the clock, chart and logs"></select><div id="api" class="status">STANDBY</div></header><section class="workspace"><div class="chartcard"><div class="charthead"><div class="stat"><span>Live price</span><b id="price">—</b></div><div class="stat"><span>H1 bias</span><b id="bias">—</b></div><div class="stat"><span>ATR(14)</span><b id="atr">—</b></div><div class="stat"><span>Session</span><b id="session">—</b></div></div><div class="chartwrap"><canvas id="chart" tabindex="0" aria-label="Candlestick chart. Arrow keys move, plus and minus stretch candles."></canvas><div id="ohlc"></div><div class="tools"><button data-act="left" title="Older">◀</button><button data-act="right" title="Newer">▶</button><button data-act="up" title="Move view up">▲</button><button data-act="down" title="Move view down">▼</button><button data-act="taller" title="Stretch candles taller">↕+</button><button data-act="shorter" title="Shorter candles">↕−</button><button data-act="wider" title="Wider candles">↔+</button><button data-act="narrower" title="Narrower candles">↔−</button><button data-act="live" title="Auto-fit and jump to latest">LIVE</button></div><div id="loading" class="loading"><div><div class="spin"></div><p>Loading verified candles</p></div></div></div><div class="chartfoot"><span id="feed" class="tag on">Not connected</span><span class="tag">Drag to move · drag price scale to stretch · pinch or wheel to zoom · times follow the clock zone at the top</span></div></div><aside class="panel xylos" id="xylos" aria-label="XYLOS BINARY"><div class="xyhead"><b>XYLOS BINARY</b><button id="xyhide" class="close" title="Hide sidebar">×</button></div><div class="xytrack"><div id="xyfill"></div></div><div id="xycount" role="status">Waiting for market data</div><div id="xycard" class="xycard" aria-live="assertive"></div><details class="cp" data-id="xyperf" open><summary>Live performance</summary><div class="cpb"><div id="xystats"></div><div id="xyverdict"></div><div id="xystrip" aria-label="Win and loss history"></div></div></details><details class="cp" data-id="xyhist" open><summary>Replay and call history</summary><div class="cpb"><div id="xyreplay"></div><div id="xylog"></div></div></details><details class="cp" data-id="xyset"><summary>Settings</summary><div class="cpb"><div class="xyset"><label for="xypayout">Broker payout %</label><input id="xypayout" type="number" min="10" max="200"><button id="xyreset" class="close">Reset</button></div></div></details><div style="font-size:9.5px;color:var(--muted)">Short candles are close to a coin flip. Probabilities are estimates, not promises. Calls are only made while this page is open.</div></aside><aside class="panel right"><div class="tabs"><button class="active" data-tab="chat">✦ COMPANION</button><button data-tab="setup">SETUP ENGINE</button><button data-tab="trade">◎ TRADE</button></div>
 <div id="tab-chat" class="tabbody"><div class="aibar"><b>Onenu</b><small id="aimode"></small><button id="aigear" class="close" title="AI settings">⚙</button></div>
 <div id="aiset" class="aiset" hidden><label>AI service<select id="provider"><option value="claude">Claude (Anthropic API key)</option><option value="gemini">Gemini (Google AI Studio key)</option></select></label><label>API key<input id="key" type="password" autocomplete="off"></label><label>Model<input id="model"></label><label class="chk"><input id="remember" type="checkbox"> Remember key on this device</label><small>Your key is sent only to the service you pick. API use may be billed. Never share a copy of this page after saving a key in a shared browser.</small><div class="quick"><button id="aisave">Save</button><button id="clear">Clear chat</button></div></div>
 <div id="msgs" class="msgs" aria-live="polite"></div>
@@ -224,9 +252,9 @@ $('#authswap').onclick=()=>profilePanel(up?'login':'signup');
 $('#authform').onsubmit=async e=>{e.preventDefault();$('#autherr').textContent='';try{const j=await api(up?'/api/signup':'/api/login','POST',{name:$('#aname')?.value,email:$('#aemail').value,password:$('#apass').value});await enter(j,up);toast(up?'ACCOUNT CREATED':'SIGNED IN','Welcome, '+j.user.name+'.')}catch(x){$('#autherr').textContent=x.message}}}
 
 function render(fill){const A=S.A;if(!A)return;$('#price').textContent=fmt(A.live);$('#bias').textContent=A.bias;$('#atr').textContent=fmt(A.at);$('#session').textContent=A.si[0];$('#score').textContent=A.score+'%';const o=$('#order');o.textContent=A.order;o.className='badge '+(A.order.includes('BUY')?'buy':A.order.includes('SELL')?'sell':'');$('#diag').innerHTML=[['Session timing',A.si[0],A.si[1]],['H1 macro bias',A.bias,A.bias!=='NEUTRAL'],['Liquidity sweep + MSS',A.set?A.set.toUpperCase()+' confirmed':'Not confirmed',!!A.set],['FVG / CE',A.z?'CE '+fmt(A.z.ote):'No qualified FVG',!!A.z],['Execution',A.order,A.order!=='WAIT / NO SWEEP']].map((x,i)=>`<div class="row ${x[2]?'ok':'bad'}"><div class="ico">${x[2]?'✓':'×'}</div><div><b>${i+1}. ${x[0]}</b><small>${x[1]}</small></div></div>`).join('');if(fill&&A.entry){$('#entry').value=fmt(A.entry);$('#sl').value=fmt(A.sl);$('#tp').value=fmt(A.tp2)}draw();notify(A)}
-function notify(A){if(!S.armed||A.order==='WAIT / NO SWEEP')return;const key=S.a.symbol+S.tf+A.order+S.m.at(-1).t;if(key===S.lastAlert)return;S.lastAlert=key;const body=`${S.a.name} ${TF_LABEL[S.tf]} | Entry ${fmt(A.entry)} | SL ${fmt(A.sl)} | TP ${fmt(A.tp2)} | ${A.score}%`;toast('SETUP CONFIRMED · '+A.order,body);addMsg('note',`Heads up: ${A.order} setup on ${body}. Check it against your own plan before acting.`);beep();if('Notification'in window&&Notification.permission==='granted')new Notification('Obsidian X: '+A.order,{body,tag:key})}
+function notify(A){if(window.RADAR&&RADAR.on())return;if(!S.armed||A.order==='WAIT / NO SWEEP')return;const key=S.a.symbol+S.tf+A.order+S.m.at(-1).t;if(key===S.lastAlert)return;S.lastAlert=key;const body=`${S.a.name} ${TF_LABEL[S.tf]} | Entry ${fmt(A.entry)} | SL ${fmt(A.sl)} | TP ${fmt(A.tp2)} | ${A.score}%`;toast('SETUP CONFIRMED · '+A.order,body);addMsg('note',`Heads up: ${A.order} setup on ${body}. Check it against your own plan before acting.`);beep();if('Notification'in window&&Notification.permission==='granted')new Notification('Obsidian X: '+A.order,{body,tag:key})}
 let toastT;function toast(t,b){$('#toastTitle').textContent=t;$('#toastBody').textContent=b;$('#toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('show'),8000)}
-function beep(){try{const c=new(window.AudioContext||window.webkitAudioContext),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=960;g.gain.value=.15;o.start();o.stop(c.currentTime+.35)}catch{}}
+function beep(){if(window.CHIME)return CHIME('note');try{const c=new(window.AudioContext||window.webkitAudioContext),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=960;g.gain.value=.15;o.start();o.stop(c.currentTime+.35)}catch{}}
 
 /* ================= DATA FLOW ================= */
 function fillAssets(list){const sel=$('#asset'),g={};sel.innerHTML='';list.forEach((a,i)=>{(g[a.group||'Markets']=g[a.group||'Markets']||[]).push([a,i])});Object.entries(g).forEach(([k,items])=>{const og=document.createElement('optgroup');og.label=k;items.forEach(([a,i])=>og.appendChild(new Option(a.name,i)));sel.appendChild(og)});sel.value=0}
@@ -578,25 +606,27 @@ const sw=c.slice(-6),sl=d>0?Math.min(...sw.map(x=>x.l))-.3*at:Math.max(...sw.map
 return{dir:d,entry:k.c,sl,tp:k.c+d*FX.cfg.R*rk,risk:rk,why:`${d>0?'Uptrend':'Downtrend'} (EMA50 ${d>0?'>':'<'}200${h&&h.length>=210?', H1 agrees':''}) · pullback to EMA50 · ${d>0?'bullish':'bearish'} break · RSI ${R.toFixed(0)}`}}return null}
 const sessOK=()=>{const h=new Date().getUTCHours();return!FX.cfg.sess||(h>=7&&h<17)};
 /* ---- orders ---- */
-let placing=false,rb=false;
+let placing=false,rb=false;const OX=window.OX={FX,hook:{signals:null}};
 const alog=m=>{const L=FX.autolog,l=L.at(-1);if(l&&l.m===m){l.t=Date.now();l.n=(l.n||1)+1}else L.push({t:Date.now(),m,n:1});if(L.length>30)L.shift()};
-async function place(d){if(placing)return false;const a=S.a,rej=m=>{alertFX('NOT PLACED',m);if(d.mode==='AUTO')alog('order rejected: '+m);return false};
-if(!a||!S.m.length)return rej('Load a market first.');const px=S.m.at(-1).c;let st='open',en=px;
+async function place(d){if(placing)return false;const a=d.asset||S.a,rej=m=>{alertFX('NOT PLACED',m);if(d.mode==='AUTO')alog('order rejected: '+m);return false};
+if(!a||!(d.price||S.m.length))return rej('Load a market first.');const px=d.price||S.m.at(-1).c;let st='open',en=px;
 if(d.type!=='market'){en=+d.entry;if(!(en>0))return rej('Enter the pending entry price.');const ok=d.type==='limit'?(d.dir>0?en<px:en>px):(d.dir>0?en>px:en<px);if(!ok)return rej(`A ${d.dir>0?'BUY':'SELL'} ${d.type} must be ${(d.type==='limit')===(d.dir>0)?'below':'above'} the current price.`);st='pending'}
 if(d.sl&&(en-d.sl)*d.dir<=0||d.tp&&(d.tp-en)*d.dir<=0)return rej(d.dir>0?'For a BUY the stop must be below entry and the target above it.':'For a SELL the stop must be above entry and the target below it.');
 placing=true;let rate;try{rate=await rateFor(a,px)}finally{placing=false}if(!rate)return rej('Could not get a USD conversion rate for '+a.name+'.');
 let lot=d.lot;if(!(lot>0)){if(!d.sl)return rej('AUTO LOT needs a stop loss.');lot=Math.max(.01,Math.floor(S.paper.bal*FX.cfg.risk/100/(Math.abs(en-d.sl)*a.contract*rate)*100)/100)}
-const sc=S.tf*60,now=Date.now(),o={id:FX.id++,sym:a.symbol,name:a.name,dec:a.dec,pip:a.pip,contract:a.contract,rate,dir:d.dir,lot,type:d.type,status:st,entry:en,sl:d.sl||0,tp:d.tp||0,openT:now,mode:d.mode||'MANUAL',note:d.note||'',risk:d.sl?Math.abs(en-d.sl):0,tfs:sc,hold:d.hold||0,be:d.be||0,cost:FX.cfg.spread*a.pip*lot*a.contract*rate,holdAt:0,expAt:0};
+const sc=(d.tf||S.tf)*60,now=Date.now(),o={id:FX.id++,src:d.src||S.source,sym:a.symbol,name:a.name,dec:a.dec,pip:a.pip,contract:a.contract,rate,dir:d.dir,lot,type:d.type,status:st,entry:en,sl:d.sl||0,tp:d.tp||0,openT:now,mode:d.mode||'MANUAL',note:d.note||'',risk:d.sl?Math.abs(en-d.sl):0,tfs:sc,hold:d.hold||0,be:d.be||0,cost:FX.cfg.spread*a.pip*lot*a.contract*rate,holdAt:0,expAt:0};
 if(st==='open'&&o.hold)o.holdAt=now+o.hold*sc*1000;if(st==='pending'&&d.expire)o.expAt=now+d.expire*sc*1000;
 FX.pos.push(o);if(st==='open')alertFX((o.mode)+' · '+(d.dir>0?'BUY':'SELL')+' '+a.name,`${lot} lot @ ${fm(a,en)} · SL ${d.sl?fm(a,d.sl):'—'} · TP ${d.tp?fm(a,d.tp):'—'}`);fxUI();return true}
 function closePos(o,px,why){const p=r2(pnl(o,px));S.paper.bal=r2(S.paper.bal+p);FX.hist.push({...o,exit:px,pnl:p,why,closedAt:Date.now(),balAfter:S.paper.bal});FX.pos=FX.pos.filter(x=>x!==o);alertFX(why+' · '+o.name,`${o.dir>0?'BUY':'SELL'} ${o.lot} lot closed @ ${fm(o,px)} · ${mon(p)}`);if(o.mode==='AUTO')alog(`${why}: ${mon(p)}`);fxUI()}
-setInterval(()=>{if(!S.m.length||!S.a)return;const p=S.m.at(-1).c,sym=S.a.symbol,now=Date.now();
-FX.pos.filter(o=>o.sym===sym).forEach(o=>{
+function stepPrice(src,sym,name,p){const now=Date.now();
+FX.pos.filter(o=>o.sym===sym&&(o.src||'DERIV')===src).forEach(o=>{
 if(o.status==='pending'){if(o.type==='limit'?(o.dir>0?p<=o.entry:p>=o.entry):(o.dir>0?p>=o.entry:p<=o.entry)){o.status='open';if(o.hold)o.holdAt=now+o.hold*o.tfs*1000;alertFX('ORDER FILLED · '+o.name,`${o.dir>0?'BUY':'SELL'} ${o.type} @ ${fm(o,o.entry)}`)}
 else if(o.expAt&&now>o.expAt){FX.pos=FX.pos.filter(x=>x!==o);alertFX('ORDER EXPIRED · '+o.name,'Price did not come back in time, so the order was cancelled.');if(o.mode==='AUTO')alog('pending order expired unfilled')}}
-else{if(o.be&&!o.moved&&o.risk&&(p-o.entry)*o.dir>=o.be*o.risk){o.sl=o.entry;o.moved=1;alertFX('BREAKEVEN · '+o.name,'Stop moved to entry.')}
+else{o.last=p;if(o.be&&!o.moved&&o.risk&&(p-o.entry)*o.dir>=o.be*o.risk){o.sl=o.entry;o.moved=1;alertFX('BREAKEVEN · '+o.name,'Stop moved to entry.')}
 if(o.sl&&(o.dir>0?p<=o.sl:p>=o.sl))closePos(o,o.sl,o.moved?'BREAKEVEN STOP':'STOP LOSS');else if(o.tp&&(o.dir>0?p>=o.tp:p<=o.tp))closePos(o,o.tp,'TAKE PROFIT');else if(o.holdAt&&now>o.holdAt)closePos(o,p,'TIME EXIT')}});
-FX.alerts=FX.alerts.filter(al=>{if(al.sym!==sym||!(al.dir>0?p>=al.price:p<=al.price))return true;alertFX('PRICE ALERT · '+S.a.name,`Price ${al.dir>0?'reached':'fell to'} ${al.price}${al.note?' · '+al.note:''}`);return false});fxUI()},400);
+FX.alerts=FX.alerts.filter(al=>{if(al.sym!==sym||!(al.dir>0?p>=al.price:p<=al.price))return true;alertFX('PRICE ALERT · '+name,`Price ${al.dir>0?'reached':'fell to'} ${al.price}${al.note?' · '+al.note:''}`);return false})}
+/* A stale chart price must never close a trade. */
+setInterval(()=>{if(!S.m.length||!S.a||!S.lastTick||Date.now()-S.lastTick>60000){fxUI();return}stepPrice(S.source,S.a.symbol,S.a.name,S.m.at(-1).c);fxUI()},400);
 /* ---- scalp engine ---- */
 function momentum(c){const n=c.length;if(n<60)return null;const E9=ema(c,9),E21=ema(c,21),at=atrS(c.slice(-80)).at(-1),k=c[n-1],p=c[n-2],R=rsi(c),R1=rsi(c.slice(0,-1));if(!(at>0))return null;
 for(const d of[1,-1]){if(!((E9[n-1]-E21[n-1])*d>0&&(E21[n-1]-E21[n-6])*d>0))continue;
@@ -612,14 +642,15 @@ if(modes.momentum){const s=momentum(c);if(s)out.push({mode:'momentum',...s})}
 if(modes.trend&&c.length>=210){const s=strat(c,h);if(s)out.push({mode:'trend',type:'market',...s,at:atrS(c.slice(-60)).at(-1),id:'trend|'+c.at(-1).t+'|'+s.dir})}
 return out}
 /* Rejects setups whose stop is too wide to be a quick trade, or where the spread would eat the target. */
-function accept(s,at){const risk=Math.abs(s.entry-s.sl),sp=FX.cfg.spread*S.a.pip;if(!(risk>0))return'invalid stop';if(risk>FX.cfg.maxStop*at)return`stop too wide (${(risk/at).toFixed(1)} ATR, limit ${FX.cfg.maxStop})`;if(sp>.3*risk)return`spread would eat ${Math.round(sp/risk*100)}% of the stop`;return null}
+function accept(s,at,a=S.a){const risk=Math.abs(s.entry-s.sl),sp=FX.cfg.spread*a.pip;if(!(risk>0))return'invalid stop';if(risk>FX.cfg.maxStop*at)return`stop too wide (${(risk/at).toFixed(1)} ATR, limit ${FX.cfg.maxStop})`;if(sp>.3*risk)return`spread would eat ${Math.round(sp/risk*100)}% of the stop`;return null}
 const todayPnl=()=>{const d0=new Date();d0.setHours(0,0,0,0);return FX.hist.filter(o=>o.closedAt>=d0.getTime()).reduce((s,o)=>s+o.pnl,0)};
 const lossHit=()=>{const t=todayPnl();return FX.cfg.maxLoss>0&&t<0&&-t>=FX.cfg.maxLoss/100*(S.paper.bal-t)};
-const OX=window.OX={FX,hook:{signals:null}};
+Object.assign(OX,{place,accept,scalpSignals,stepPrice,lossHit,sessOK,alertFX,alog,force,atrS,todayPnl});
 function evaluate(){const mc=S.m.slice(0,-1);if(mc.length<60||!S.a)return;const hh=closedH1(S.h,S.m.at(-1).t),cands=(OX.hook.signals||scalpSignals)(mc,hh),at=atrS(mc.slice(-60)).at(-1);let pick=null;const why=[];
 for(const s of cands){const r=accept(s,s.at||at);if(r)why.push(s.mode+': '+r);else{pick=s;break}}
 if(!pick){FX.sig=null;if(FX.cfg.auto)alog(why[0]||'no setup on the last closed candle');return}
 FX.sig={...pick,sym:S.a.symbol,name:S.a.name};
+if(window.RADAR&&RADAR.on())return;
 if(!sessOK()){FX.sig.skip='outside London/New York hours';if(FX.cfg.auto)alog('setup found but outside session hours (change in Strategy)');return}
 if(FX.pos.some(o=>o.sym===S.a.symbol)){if(FX.cfg.auto)alog('setup found but you already have a trade on this pair');return}
 if(FX.sigId!==pick.id){FX.sigId=pick.id;alertFX('SETUP · '+pick.mode.toUpperCase()+' '+(pick.dir>0?'BUY':'SELL')+' '+S.a.name,`${pick.type==='limit'?'Limit ':'Entry ~'}${fm(S.a,pick.entry)} · SL ${fm(S.a,pick.sl)} · ${FX.cfg.R}R target`)}
@@ -745,7 +776,7 @@ const setAuto=v=>{FX.cfg.auto=v?1:0;if(v){if(!Object.values(FX.cfg.modes).some(B
 $('#fxauto').onclick=()=>setAuto(!FX.cfg.auto);$('#autotop').onclick=()=>setAuto(!FX.cfg.auto);
 [['#fxind',indPanel],['#tind',indPanel],['#fxdr',drawPanel],['#tdr',drawPanel],['#fxal',alertPanel],['#fxst',stratPanel]].forEach(([s,f])=>$(s).onclick=f);
 $('#fxall').onclick=()=>{const p=S.m.at(-1)?.c;FX.pos.filter(o=>o.status==='open'&&o.sym===S.a?.symbol).forEach(o=>closePos(o,p,'CLOSED'));FX.pos=FX.pos.filter(o=>o.status==='open')};
-const posClick=e=>{const t=e.target.closest('[data-fc],[data-fbe]');if(!t)return;const o=FX.pos.find(x=>x.id==(t.dataset.fc||t.dataset.fbe));if(!o)return;if(t.dataset.fc)o.status==='open'?closePos(o,S.m.at(-1).c,'CLOSED'):(FX.pos=FX.pos.filter(x=>x!==o));else{o.sl=o.entry;alertFX('BREAKEVEN','Stop moved to entry.')}fxUI()};
+const posClick=e=>{const t=e.target.closest('[data-fc],[data-fbe]');if(!t)return;const o=FX.pos.find(x=>x.id==(t.dataset.fc||t.dataset.fbe));if(!o)return;if(t.dataset.fc)o.status==='open'?closePos(o,o.sym===S.a?.symbol?S.m.at(-1).c:(o.last||o.entry),'CLOSED'):(FX.pos=FX.pos.filter(x=>x!==o));else{o.sl=o.entry;alertFX('BREAKEVEN','Stop moved to entry.')}fxUI()};
 $('#tab-trade').addEventListener('click',posClick);$('#orders').addEventListener('click',posClick);
 function fxUI(){const a=S.a,p=S.m.at(-1)?.c,lot=+$('#fxlot').value||0;$('#fxsym').textContent=a?a.name:'—';
 if(a&&p){$('#fxbp').textContent=$('#fxsp').textContent=fm(a,p);const sl=+$('#fxsl').value,rt=RATE[a.symbol]?.r;$('#fxrisk').textContent=sl&&rt?'$'+(sl*a.pip*lot*a.contract*rt).toFixed(2):'—';if(!RATE[a.symbol]&&!rb){rb=true;rateFor(a,p).finally(()=>rb=false)}}
@@ -754,8 +785,8 @@ $('#fxauto').classList.toggle('on',on);$('#autotop').textContent='AUTO: '+(on?'O
 setH($('#fxastat'),`<b class="${on?'up':''}">AUTO ${on?'ON':'OFF'}</b> · ${a?esc(a.name)+' '+TF_LABEL[S.tf]:'no market loaded'}<br><small>${MD} · target ${FX.cfg.R}R · exit after ${FX.cfg.hold||'∞'} candles · stop to entry at ${FX.cfg.be||'off'}R${on&&S.m.length?' · next check in '+mmss(left):''}</small>`);
 setH($('#fxalog'),FX.autolog.slice(-8).reverse().map(l=>`<div class="ord"><span>${esc(l.m)}${l.n>1?' ×'+l.n:''}</span><small>${new Date(l.t).toLocaleTimeString('en-GB',{hour12:false,...tzOpt()})}</small></div>`).join('')||'<div class="orders">Nothing yet.</div>');
 const s=FX.sig;$('#fxsig').innerHTML=s&&s.sym===a?.symbol?`<b class="${s.dir>0?'up':'down'}">${esc((s.mode||'').toUpperCase())} ${s.dir>0?'BUY':'SELL'}</b> ${s.type==='limit'?'limit ':'~'}${fm(a,s.entry)} · SL ${fm(a,s.sl)} · TP ${fm(a,s.entry+s.dir*FX.cfg.R*Math.abs(s.entry-s.sl))}<br><small>${esc(s.why)}${s.skip?' · '+s.skip:''}</small>`:'Strategy: no setup on the last closed candle.';
-const fl=FX.pos.reduce((q,o)=>q+(o.status==='open'&&o.sym===a?.symbol&&p?pnl(o,p):0),0);fxUI.fl=fl;
-const html=FX.pos.map(o=>{const f=o.status==='open'&&o.sym===a?.symbol&&p?pnl(o,p):null;return`<div class="ord"><span><b class="${o.dir>0?'up':'down'}">${o.dir>0?'BUY':'SELL'}</b> ${esc(o.name)} ${o.lot} · ${o.status==='pending'?esc(o.type)+' @ ':''}${fm(o,o.entry)}<br><small>SL ${o.sl?fm(o,o.sl):'—'} · TP ${o.tp?fm(o,o.tp):'—'} · ${esc(o.mode)}</small></span><span><b class="${f>=0?'up':'down'}">${f==null?'':mon(f)}</b><br><button class="close" data-fc="${o.id}">${o.status==='open'?'Close':'Cancel'}</button>${o.status==='open'?`<button class="close" data-fbe="${o.id}">BE</button>`:''}</span></div>`}).join('')||'<div class="orders">No positions or orders.</div>';
+const fl=FX.pos.reduce((q,o)=>{const px=o.sym===a?.symbol&&p?p:o.last;return q+(o.status==='open'&&px?pnl(o,px):0)},0);fxUI.fl=fl;
+const html=FX.pos.map(o=>{const px=o.sym===a?.symbol&&p?p:o.last,f=o.status==='open'&&px?pnl(o,px):null;return`<div class="ord"><span><b class="${o.dir>0?'up':'down'}">${o.dir>0?'BUY':'SELL'}</b> ${esc(o.name)} ${o.lot} · ${o.status==='pending'?esc(o.type)+' @ ':''}${fm(o,o.entry)}<br><small>SL ${o.sl?fm(o,o.sl):'—'} · TP ${o.tp?fm(o,o.tp):'—'} · ${esc(o.mode)}</small></span><span><b class="${f>=0?'up':'down'}">${f==null?'':mon(f)}</b><br><button class="close" data-fc="${o.id}">${o.status==='open'?'Close':'Cancel'}</button>${o.status==='open'?`<button class="close" data-fbe="${o.id}">BE</button>`:''}</span></div>`}).join('')||'<div class="orders">No positions or orders.</div>';
 if(fxUI.h!==html){fxUI.h=html;$('#fxpos').innerHTML=html;$('#orders').innerHTML=html}paperUI()}
 paperUI=function(){const p=S.m.at(-1)?.c,fl=fxUI.fl||0;$('#pbal').textContent='$'+S.paper.bal.toFixed(2);$('#peq').textContent='$'+(S.paper.bal+fl).toFixed(2);$('#ppnl').textContent=mon(fl);$('#ppnl').style.color=fl>0?'var(--green)':fl<0?'var(--red)':'var(--text)'};
 ['#fxlot','#fxsl','#fxtp'].forEach(s=>$(s).oninput=fxUI);
@@ -772,4 +803,163 @@ document.querySelectorAll('details.cp').forEach(d=>{const k='ox.cp.'+d.dataset.i
 const oldPanelL=panel;panel=function(n){if(n==='xylos'&&innerWidth>950){LAY.noxy=!LAY.noxy;return applyLay()}if(n==='side'){LAY.noright=!LAY.noright;return applyLay()}if(n==='desk'){LAY.nodesk=!LAY.nodesk;return applyLay()}if(n==='ai'&&LAY.noright){LAY.noright=0;applyLay()}oldPanelL(n)};
 $('#xyhide').onclick=()=>{LAY.noxy=1;applyLay()};$('#xyopen').onclick=()=>{LAY.noxy=0;applyLay();$('#drawer').classList.remove('open');$('#xylos').scrollIntoView({behavior:'smooth',block:'nearest'});$('#xylos').animate([{boxShadow:'0 0 0 3px #D4AF37'},{boxShadow:'0 0 0 0 #D4AF37'}],1500)};
 applyLay();fxUI();draw();
-})();</script></body></html>
+})();</script><script>'use strict';
+/* ===== MARKET RADAR: scans every chosen market in the background; chime at least 15 s before each signal call ===== */
+(()=>{
+const LEAD=15000,OX=window.OX,FX=OX.FX;
+let cfg={on:1,tf:5,off:['Stock Indices','Commodities','Other'],maxOpen:3,maxCcy:2,vol:60,xy:1,wake:0,note:1};
+try{Object.assign(cfg,JSON.parse(store.get('ox.radar')||'{}'))}catch{}
+const keep=()=>store.set('ox.radar',JSON.stringify(cfg));
+const R={items:new Map(),calls:new Map(),log:[],sig:'',skew:0,gen:0,socks:[],timers:[],xyBar:0};
+try{const l=JSON.parse(store.get('ox.radarlog')||'[]');if(Array.isArray(l))R.log=l}catch{}
+window.RADAR={on:()=>!!cfg.on,state:R,cfg};
+const now=()=>Date.now()/1000+R.skew,mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+/* ---- sound: soft bell chords, one shared audio engine ---- */
+let ac=null;
+const audio=()=>{try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext);if(ac.state!=='running')ac.resume()}catch{}return ac};
+const TUNES={soon:[[659,0],[831,.16],[988,.32],[1319,.52]],call:[[523,0],[659,.12],[784,.24],[1047,.36],[1319,.52],[1047,.72],[1319,.86]],cancel:[[587,0],[440,.22]],note:[[880,0],[1175,.12]]};
+let called=0;window.CHIME=(kind='note')=>{if(!FX.cfg.sound)return;if(kind==='call')called=Date.now();else if(kind==='note'&&Date.now()-called<2500)return;const c=audio();if(!c||!cfg.vol)return;const t0=c.currentTime+.02;
+for(const[f,d]of TUNES[kind])for(const[m,g,len]of[[1,1,.9],[2,.28,.5],[3,.1,.25]]){const o=c.createOscillator(),a=c.createGain();o.type='sine';o.frequency.value=f*m;a.gain.setValueAtTime(0,t0+d);a.gain.linearRampToValueAtTime(g*cfg.vol/100*(kind==='cancel'?.09:.2),t0+d+.015);a.gain.exponentialRampToValueAtTime(.0001,t0+d+len);o.connect(a);a.connect(c.destination);o.start(t0+d);o.stop(t0+d+len+.05)}};
+['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{audio();if(cfg.note&&window.Notification&&Notification.permission==='default')Notification.requestPermission()},{once:true}));
+const sysNote=(t,b,tag)=>{if(cfg.note&&document.hidden&&window.Notification&&Notification.permission==='granted')try{new Notification(t,{body:b,tag})}catch{}};
+
+/* ---- market data ---- */
+const universe=()=>S.list.filter(a=>!cfg.off.includes(a.group)).slice(0,90);
+function stop(){R.gen++;R.socks.forEach(h=>h.close());R.timers.forEach(clearInterval);R.socks=[];R.timers=[];R.items.clear();
+for(const c of R.calls.values())if(c.state!=='live')R.calls.delete(c.key)}
+/* One socket per 30 markets; requests are paced so the feed's rate limit is respected. */
+function derivGroup(list,res,gen){let ws=null,closed=false,pump=null,q=[],tries=0,got=0;const ids=new Map();let id=0;
+const want=(a,kind)=>q.push({a,kind});
+const connect=()=>{ws=new WebSocket(DERIV_URLS[tries%DERIV_URLS.length]);got=0;
+ws.onopen=()=>{q=[];list.forEach(a=>{want(a,'live');want(a,'h1')})};
+ws.onmessage=e=>{if(closed||gen!==R.gen)return;let j;try{j=JSON.parse(e.data)}catch{return}
+const meta=ids.get(j.req_id),sym=meta?.a.symbol||j.echo_req?.ticks_history||j.ohlc?.symbol,it=R.items.get(sym);if(!it)return;
+if(j.error){const m=j.error.message||'';if(/rate|limit|too many/i.test(m+j.error.code)){if(meta)setTimeout(()=>q.push(meta),8000)}else if(meta?.kind==='live'){it.closed=true;want(meta.a,'once')}return}
+got=1;S.retry=0;
+if(j.candles){const c=j.candles.map(x=>({t:+x.epoch,o:+x.open,h:+x.high,l:+x.low,c:+x.close,v:0})).filter(valid);if(meta?.kind==='h1'){it.h=c;it.hAt=Math.floor(now()/3600)}else{it.m=c;if(meta?.kind==='live'){it.closed=false;it.at=Date.now()}}}
+else if(j.ohlc){const o=j.ohlc,k={t:+o.open_time,o:+o.open,h:+o.high,l:+o.low,c:+o.close,v:0};if(+o.granularity!==res*60||!valid(k))return;apply_(it,k);it.closed=false;const d=+o.epoch-Date.now()/1000;if(Math.abs(d)<120)R.skew=d}};
+ws.onclose=()=>{if(closed)return;if(!got)tries++;setTimeout(()=>{if(!closed)connect()},5000)};ws.onerror=()=>{}};
+pump=setInterval(()=>{if(!ws||ws.readyState!==1||!q.length)return;const r=q.shift(),n=++id;ids.set(n,r);
+const g=r.kind==='h1'?3600:res*60;ws.send(JSON.stringify({ticks_history:r.a.symbol,end:'latest',count:r.kind==='h1'?260:320,style:'candles',granularity:g,req_id:n,...(r.kind==='live'?{subscribe:1}:{})}))},220);
+const hourly=setInterval(()=>{const h=Math.floor(now()/3600);for(const a of list){const it=R.items.get(a.symbol);if(it&&it.hAt&&it.hAt!==h){it.hAt=h;want(a,'h1')}}},5000);
+const retry=setInterval(()=>{for(const a of list)if(R.items.get(a.symbol)?.closed)want(a,'live')},600000);
+connect();R.socks.push({close(){closed=true;clearInterval(pump);clearInterval(hourly);clearInterval(retry);try{ws&&ws.close()}catch{}}})}
+function apply_(it,k){const l=it.m.at(-1);if(l&&k.t<l.t)return;if(l&&l.t===k.t)it.m[it.m.length-1]=k;else{it.m.push(k);if(it.m.length>400)it.m.shift()}it.at=Date.now();OX.stepPrice(it.src,it.a.symbol,it.a.name,k.c)}
+/* Sources without a multi-market stream are polled, four markets at a time. */
+function pollGroup(list,res,gen){let busy=false,i=0;const api_=SRC[S.source];
+const one=async()=>{if(busy||gen!==R.gen)return;busy=true;const batch=list.slice(i,i+4);i=i+4>=list.length?0:i+4;
+await Promise.all(batch.map(async a=>{const it=R.items.get(a.symbol);try{const c=await api_.candles(a,res,320),h=Math.floor(now()/3600);if(it.hAt!==h){it.h=await api_.candles(a,60,260);it.hAt=h}if(gen!==R.gen)return;const nw=c.at(-1);it.m=c;it.at=Date.now();it.closed=false;OX.stepPrice(it.src,a.symbol,a.name,nw.c)}catch{it.closed=!it.m.length}}));busy=false};
+R.timers.push(setInterval(one,S.source==='FINNHUB'?5000:1200))}
+function build(){stop();if(!cfg.on||!S.list.length)return;const gen=R.gen,list=universe(),res=+cfg.tf,src=S.source;
+list.forEach(a=>R.items.set(a.symbol,{a,src,m:[],h:[],at:0,closed:false,done:0,pre:0,hAt:0}));
+if(src==='DERIV')for(let i=0;i<list.length;i+=30)derivGroup(list.slice(i,i+30),res,gen);else pollGroup(src==='FINNHUB'?list.slice(0,12):list,res,gen)}
+/* Keep watching trades on markets that neither the chart nor the radar is streaming. */
+let watching=false;
+setInterval(async()=>{if(watching)return;watching=true;const seen=new Map();
+for(const o of[...FX.pos,...FX.alerts]){const src=o.src||(String(o.sym).startsWith('frx')?'DERIV':S.source),it=R.items.get(o.sym);if((src===S.source&&o.sym===S.a?.symbol&&Date.now()-S.lastTick<15000)||(it&&it.src===src&&Date.now()-it.at<15000))continue;seen.set(src+'|'+o.sym,[src,o.sym,o.name||o.sym])}
+for(const[src,sym,name]of seen.values())try{const c=await SRC[src].candles({symbol:sym},1,2);if(now()-c.at(-1).t<180)OX.stepPrice(src,sym,name,c.at(-1).c)}catch{}
+watching=false},5000);
+
+/* ---- setups ---- */
+function setups(it,c,h){const chart=S.a;S.a=it.a;try{return(OX.hook.signals||OX.scalpSignals)(c,h)}catch{return[]}finally{S.a=chart}}
+function best(it,c,h){if(c.length<60)return null;const at=OX.atrS(c.slice(-60)).at(-1);return setups(it,c,h).find(s=>!OX.accept(s,s.at||at,it.a))||null}
+/* A ranking of how cleanly the setup lines up. It is not a chance of winning. */
+function quality(it,s,c,h){const at=s.at||OX.atrS(c.slice(-60)).at(-1),f=OX.force(c)||0;let t=0;if(h.length>=20){const a=h.slice(-8).reduce((x,k)=>x+k.c,0)/8,b=h.slice(-20).reduce((x,k)=>x+k.c,0)/20;t=Math.sign(a-b)*s.dir}
+return Math.round(clamp(50+f*s.dir*.22+t*15+(FX.cfg.maxStop-Math.abs(s.entry-s.sl)/at)*7,1,99))}
+const record=(c,result)=>{R.log.push({t:Date.now(),name:c.a.name,tf:TF_LABEL[c.tf/60],dir:c.pick.dir,mode:c.pick.mode,result});R.log=R.log.slice(-120);store.set('ox.radarlog',JSON.stringify(R.log))};
+function warn(it,pick,q,bar,state){const key=it.a.symbol,cur=R.calls.get(key);if(cur&&cur.state==='live')return null;
+const c={key,a:it.a,src:it.src,tf:+cfg.tf*60,pick,q,bar,state,warnedAt:Date.now(),callAt:0};R.calls.set(key,c);return c}
+function scanNow(){if(!cfg.on)return;const sec=+cfg.tf*60,t=now(),bar=Math.floor(t/sec)*sec,left=bar+sec-t,lead=sec>60?45:38;let fresh=[],dropped=0;
+for(const it of R.items.values()){if(!it.m.length||it.closed||Date.now()-it.at>Math.max(90,sec)*1000)continue;const last=it.m.at(-1).t;
+/* 1. before the close: warn about setups that are forming */
+const stage=left<=lead&&left>=30?1:left<30&&left>=17?2:0;
+if(stage&&last===bar&&it.pre!==bar+stage){it.pre=bar+stage;if(!R.calls.has(it.a.symbol)){const h=closedH1(it.h,last),p=best(it,it.m,h);if(p){const c=warn(it,p,quality(it,p,it.m,h),bar+sec,'watch');if(c)fresh.push(c)}}}
+/* 2. after the close: confirm on finished candles only */
+const age=t-bar;if(it.done!==bar&&age>=3&&age<sec*.5&&(last===bar||age>=12)){it.done=bar;const m=it.m.filter(k=>k.t<bar);if(!m.length||m.at(-1).t!==bar-sec)continue;
+const h=closedH1(it.h,bar),p=best(it,m,h),w=R.calls.get(it.a.symbol),id=p&&it.a.symbol+'|'+p.id;
+if(p&&!FX.done.has(id)){FX.done.add(id);let c=w&&w.state==='watch'&&w.pick.dir===p.dir?w:null;if(!c){c=warn(it,p,0,bar,'armed');if(!c)continue;fresh.push(c)}
+Object.assign(c,{pick:p,q:quality(it,p,m,h),state:'armed',callAt:Math.max(Date.now(),c.warnedAt+LEAD+200)})}
+else if(w&&w.state==='watch'){record(w,'not confirmed');R.calls.delete(w.key);dropped++}}}
+for(const c of R.calls.values())if(c.state==='watch'&&t>c.bar+Math.min(30,sec*.5)){record(c,'not confirmed');R.calls.delete(c.key);dropped++}
+if(fresh.length){CHIME('soon');const txt=fresh.map(c=>`${c.a.name} ${c.pick.dir>0?'BUY':'SELL'}`).join(', ');sysNote('Signal coming: get ready',txt,'soon')}else if(dropped)CHIME('cancel')}
+
+/* ---- the signal call, and orders ---- */
+const price=c=>{const it=R.items.get(c.key);if(it&&it.src===c.src&&Date.now()-it.at<60000)return it.m.at(-1).c;if(S.a?.symbol===c.key&&S.source===c.src&&Date.now()-S.lastTick<30000)return S.m.at(-1).c;return 0};
+function invalid(c,px){const p=c.pick;if(!px)return'no fresh price';if((px-p.sl)*p.dir<=0)return'price already reached the stop';
+if(p.type==='limit')return(px-p.entry)*p.dir>0?'':'the limit price was already touched';
+const why=OX.accept({entry:px,sl:p.sl},p.at,c.a);if(why)return why;return(px-p.entry)*p.dir>.5*Math.abs(p.entry-p.sl)?'price ran away from the entry':''}
+const legs=(a,dir)=>a.pair&&a.pair.length===6?[[a.pair.slice(0,3),dir],[a.pair.slice(3),-dir]]:[];
+function guard(c){if(!OX.sessOK())return'outside London/New York hours';if(OX.lossHit())return'daily loss limit reached';
+if(FX.pos.length>=cfg.maxOpen)return`already ${FX.pos.length} trades (limit ${cfg.maxOpen})`;
+for(const[cur,d]of legs(c.a,c.pick.dir)){const n=FX.pos.filter(o=>legs({pair:o.sym.startsWith('frx')?o.sym.slice(3):''},o.dir).some(x=>x[0]===cur&&x[1]===d)).length;if(n>=cfg.maxCcy)return`too much ${cur} exposure`}return''}
+async function execute(c,auto){if(c.sending)return false;const p=c.pick,px=price(c);
+const why=invalid(c,px)||(FX.pos.some(o=>o.sym===c.key)?'you already have a trade on this market':'')||(auto?guard(c):'');
+if(why){c.note='Not taken: '+why;if(auto)OX.alog(`${c.a.name}: ${why}`);else toast('NOT PLACED',why);return false}
+c.sending=true;const en=p.type==='limit'?p.entry:px;
+const ok=await OX.place({asset:c.a,price:px,src:c.src,tf:c.tf/60,dir:p.dir,type:p.type,entry:en,sl:p.sl,tp:en+p.dir*FX.cfg.R*Math.abs(en-p.sl),lot:0,mode:auto?'AUTO':'RADAR',hold:FX.cfg.hold,be:FX.cfg.be,expire:FX.cfg.expire,note:p.why});
+c.sending=false;if(ok){record(c,auto?'auto trade':'you traded');R.calls.delete(c.key);if(auto)OX.alog(`${c.a.name} ${p.dir>0?'BUY':'SELL'} placed`)}else c.note='Order not placed';dock();return ok}
+let issuing=false;
+async function issue(){if(issuing)return;issuing=true;try{
+const due=[...R.calls.values()].filter(c=>c.state==='armed'&&Date.now()>=c.callAt).sort((a,b)=>b.q-a.q);if(!due.length)return;const good=[];
+for(const c of due){const why=invalid(c,price(c));if(why){record(c,'withdrawn: '+why);R.calls.delete(c.key);OX.alog(`${c.a.name} call withdrawn: ${why}`);continue}
+c.state='live';c.until=Date.now()+Math.min(Math.max(c.tf,60),120)*1000;good.push(c)}
+if(!good.length){CHIME('cancel');return}
+CHIME('call');const txt=good.map(c=>`${c.pick.dir>0?'BUY':'SELL'} ${c.a.name}`).join(', ');toast('SIGNAL CALL',txt);sysNote('SIGNAL CALL',txt,'call');dock();
+for(const c of good){if(FX.cfg.auto)await execute(c,true);if(R.calls.has(c.key))record(c,FX.cfg.auto?'auto skipped':'called')}}finally{issuing=false}}
+
+/* ---- on-screen call cards ---- */
+document.body.insertAdjacentHTML('beforeend','<div id="rddock" aria-live="assertive"></div>');
+const box=$('#rddock');
+function dock(){for(const c of R.calls.values())if(c.state==='live'&&Date.now()>c.until)R.calls.delete(c.key);
+const list=[...R.calls.values()].sort((a,b)=>(b.state==='live')-(a.state==='live')||b.q-a.q).slice(0,5),have=new Set();
+for(const c of list){have.add(c.key);let el=box.querySelector(`[data-k="${CSS.escape(c.key)}"]`);if(!el){el=document.createElement('div');el.dataset.k=c.key;box.appendChild(el)}
+const d=c.pick.dir>0,live=c.state==='live',px=price(c),wait=c.state==='armed'?Math.max(0,Math.ceil((c.callAt-Date.now())/1000)):Math.max(0,Math.ceil(c.bar-now())),p=c.pick,tp=p.entry+p.dir*FX.cfg.R*Math.abs(p.entry-p.sl),sig=c.state+(c.note||'')+p.dir;
+/* Buttons are only rebuilt when the card changes, so a tap is never lost. */
+if(el.dataset.s!==sig){el.dataset.s=sig;el.className='rc '+(d?'buy':'sell');
+el.innerHTML=`<h4><span>${live?'SIGNAL CALL':c.state==='armed'?'CONFIRMED · get ready':'FORMING · get ready'}<br><b class="${d?'up':'down'}">${d?'▲ BUY':'▼ SELL'}</b> ${esc(c.a.name)} ${TF_LABEL[c.tf/60]}</span><span class="cd"></span></h4><small class="lv"></small><small>${esc(p.why||p.mode)}</small>${c.note?`<small class="gd">${esc(c.note)}</small>`:''}<div class="rbar"><i></i></div><div class="quick">${live?'<button class="gold" data-r="go">EXECUTE</button>':''}<button class="close" data-r="view">View chart</button><button class="close" data-r="skip">Skip</button></div>`}
+el.querySelector('.cd').textContent=live?mmss(Math.max(0,(c.until-Date.now())/1000)):mmss(wait);
+el.querySelector('.lv').textContent=`${p.type==='limit'?'Limit':'Entry ~'} ${fmt(p.type==='limit'?p.entry:px||p.entry,c.a)} · SL ${fmt(p.sl,c.a)} · TP ${fmt(tp,c.a)} · quality ${c.q}/99`;
+el.querySelector('.rbar i').style.width=(live?clamp((c.until-Date.now())/1200,0,100):c.state==='armed'?clamp(100-wait*1000/LEAD*100,0,100):20)+'%'}
+[...box.children].forEach(el=>{if(!have.has(el.dataset.k))el.remove()})}
+function view(c){const i=S.list.findIndex(a=>a.symbol===c.key);if(i<0)return;$('#asset').value=i;$('#tf').value=c.tf/60;$('#drawer').classList.remove('open');scan()}
+box.onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const c=R.calls.get(b.closest('[data-k]').dataset.k);if(!c)return;if(b.dataset.r==='go')execute(c,false);else if(b.dataset.r==='view')view(c);else{record(c,'skipped');R.calls.delete(c.key);dock()}};
+
+/* ---- radar panel ---- */
+$('#autotop').insertAdjacentHTML('beforebegin','<button id="rdbtn" title="Market Radar"><i></i><span>RADAR</span></button>');
+const nb=$('[data-panel="scanner"]');nb.title='Market Radar';
+const isOpen=()=>$('#drawer').classList.contains('open')&&$('#dtitle').textContent==='MARKET RADAR';
+const chk=(k,l)=>`<label class="ord"><span>${l}</span><input type="checkbox" data-rk="${k}" ${cfg[k]?'checked':''}></label>`;
+function open_(){const groups=[...new Set(S.list.map(a=>a.group))];$('#drawer').classList.add('open','wide');$('#dtitle').textContent='MARKET RADAR';
+$('#dbody').innerHTML=`${chk('on','<b>Background scan</b>')}<div class="chips">${[1,2,5,15,60].map(n=>`<button class="fbtn ${+cfg.tf===n?'on':''}" data-rtf="${n}">${TF_LABEL[n]}</button>`).join('')}</div>
+<div class="chips">${groups.map(g=>`<button class="fbtn ${cfg.off.includes(g)?'':'on'}" data-rg="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+<div class="note" id="rdsum"></div><div id="rdboard"></div>
+<details class="cp"><summary>Alerts and safety</summary><div class="cpb"><label class="ord"><span>Chime volume</span><input type="range" min="0" max="100" data-rk="vol" value="${cfg.vol}"></label><div class="chips"><button class="close" data-test="soon">▶ Get ready</button><button class="close" data-test="call">▶ Signal call</button><button class="close" data-test="cancel">▶ Cancelled</button></div>
+${chk('note','Notify me when this tab is hidden')}${chk('wake','Keep the screen awake')}${chk('xy','Chime 15 s before each XYLOS call (chart market)')}<label class="ord"><span>Most trades at once</span><input type="number" min="1" max="10" data-rk="maxOpen" value="${cfg.maxOpen}" style="width:64px"></label><label class="ord"><span>Most same-way trades per currency</span><input type="number" min="1" max="5" data-rk="maxCcy" value="${cfg.maxCcy}" style="width:64px"></label></div></details>
+<details class="cp" open><summary>Recent calls</summary><div class="cpb" id="rdlog"></div></details><div class="quick"><button class="close" data-csv="1">Export trade journal (CSV)</button></div>
+<div class="note warn">The scan runs only while this page stays open. A phone that locks or closes the browser stops it. "Get ready" means a setup may be coming; some are cancelled at the candle close. Trades here are paper trades.</div>`;board()}
+function board(){if(!isOpen())return;const sec=+cfg.tf*60,items=[...R.items.values()];let live=0,shut=0;
+const rows=items.map(it=>{const ok=it.m.length&&!it.closed&&Date.now()-it.at<Math.max(90,sec)*1000,c=R.calls.get(it.a.symbol),f=ok?OX.force(it.m)||0:0;if(ok)live++;else if(it.closed||it.m.length)shut++;return{it,ok,c,f}}).sort((a,b)=>!!b.c-!!a.c||b.ok-a.ok||Math.abs(b.f)-Math.abs(a.f));
+$('#rdsum').innerHTML=!cfg.on?'Scan is off.':`Watching <b>${items.length}</b> markets on ${TF_LABEL[cfg.tf]} · <b class="up">${live}</b> live · ${shut} closed or quiet · ${items.length-live-shut} loading<br><small>Candle closes in ${mmss(sec-now()%sec)} · auto trade is <b>${FX.cfg.auto?'ON':'OFF'}</b></small>`;
+const html=rows.map(({it,ok,c,f})=>`<button class="rrow" data-sym="${esc(it.a.symbol)}"><span class="rdot ${c?'hot':ok?'ok':''}"></span><b>${esc(it.a.name)}</b><span class="fbar"><div style="${f>=0?'left:50%':'right:50%'};width:${Math.abs(f)/2}%;background:${f>=0?'var(--green)':'var(--red)'}"></div></span><small>${c?(c.state==='live'?'SIGNAL ':'soon ')+(c.pick.dir>0?'BUY':'SELL'):ok?'scanning':it.closed||it.m.length?'closed':'loading'}</small></button>`).join(''),el=$('#rdboard');if(el._h!==html){el._h=html;el.innerHTML=html}
+const lg=R.log.slice(-15).reverse().map(l=>`<div class="ord"><span><b class="${l.dir>0?'up':'down'}">${l.dir>0?'BUY':'SELL'}</b> ${esc(l.name)} ${l.tf}<br><small>${esc(l.result)}</small></span><small>${tlabel(l.t/1000,true)}</small></div>`).join('')||'<small>No calls yet.</small>',le=$('#rdlog');if(le._h!==lg){le._h=lg;le.innerHTML=lg}}
+$('#rdbtn').onclick=open_;
+const oldPanel=panel;panel=function(n){if(n==='scanner')return open_();$('#drawer').classList.remove('wide');oldPanel(n)};
+$('#dbody').addEventListener('change',e=>{const k=e.target.dataset.rk;if(!k)return;cfg[k]=e.target.type==='checkbox'?+e.target.checked:clamp(+e.target.value||0,k==='vol'?0:1,100);keep();if(k==='on'){R.sig='';if(!cfg.on){stop();R.calls.clear();dock()}}if(k==='wake')wake();board()});
+$('#dbody').addEventListener('click',e=>{const t=e.target.closest('[data-rtf],[data-rg],[data-test],[data-sym],[data-csv]');if(!t)return;const d=t.dataset;
+if(d.rtf){cfg.tf=+d.rtf;keep();open_()}else if(d.rg!==undefined){cfg.off=cfg.off.includes(d.rg)?cfg.off.filter(x=>x!==d.rg):[...cfg.off,d.rg];keep();open_()}else if(d.test){FX.cfg.sound=1;CHIME(d.test)}
+else if(d.sym){const i=S.list.findIndex(a=>a.symbol===d.sym);if(i>=0){$('#asset').value=i;$('#tf').value=cfg.tf;$('#drawer').classList.remove('open');scan()}}
+else{const q=v=>`"${String(v??'').replace(/"/g,'""').replace(/^[=+\-@](?!\d)/,"'$&")}"`,csv=['opened,closed,market,side,lot,entry,exit,stop,target,reason,mode,pnl,balance'].concat(FX.hist.map(o=>[new Date(o.openT).toISOString(),new Date(o.closedAt).toISOString(),o.name,o.dir>0?'BUY':'SELL',o.lot,o.entry,o.exit,o.sl,o.tp,o.why,o.mode,o.pnl,o.balAfter].map(q).join(','))).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='obsidian_journal.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}});
+
+/* ---- heartbeat: a worker keeps time even when the tab is in the background ---- */
+let lock=null;async function wake(){try{if(cfg.wake&&!document.hidden){if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}else if(lock){await lock.release();lock=null}}catch{}}
+document.addEventListener('visibilitychange',wake);
+function xyChime(){if(!cfg.xy||!S.ws||!XY.model||!S.m.length||S.source==='YAHOO'||!S.lastTick||Date.now()-S.lastTick>30000)return;const bar=S.m.at(-1).t,left=bar+S.tf*60-xyNow();if(left<=XY_LOCK+18&&left>=XY_LOCK+15&&R.xyBar!==bar){R.xyBar=bar;CHIME('soon');toast('XYLOS CALL SOON',`${S.a.name}: next-candle call in about ${Math.round(left-XY_LOCK)} seconds.`)}}
+let n=0;function beat(){const sig=[cfg.on,cfg.tf,cfg.off.join(),S.source,S.list.length,S.list[0]?.symbol].join('|');if(sig!==R.sig&&S.list.length){R.sig=sig;build()}
+scanNow();issue();xyTick();xyChime();dock();board();
+const b=$('#rdbtn');b.classList.toggle('on',!!cfg.on);const sec=+cfg.tf*60,txt=cfg.on?`RADAR ${TF_LABEL[cfg.tf]} · ${[...R.items.values()].filter(i=>!i.closed&&Date.now()-i.at<Math.max(90,sec)*1000).length}/${R.items.size} · ${mmss(sec-now()%sec)}`:'RADAR OFF';b.lastChild.textContent=txt+(cfg.on&&FX.cfg.sound&&ac?.state!=='running'?' · tap for sound':'');
+if(++n%30===0)wake()}
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),500)'],{type:'text/javascript'})));w.onmessage=beat;w.onerror=()=>setInterval(beat,500)}catch{setInterval(beat,500)}
+})();
+</script>
+</body></html>
