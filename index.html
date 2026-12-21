@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYLOS BINARY v9</title>
+<title>XYLOS BINARY v10</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#070b14;--p:#0f1626cc;--l:#ffffff14;--tx:#e9eefb;--mu:#8793ad;--au:#e8c15a;--up:#19d3a2;--dn:#ff5d73}
@@ -24,6 +24,11 @@ canvas{width:100%;height:min(60vh,520px);min-height:340px;display:block;touch-ac
 label{display:grid;font-size:12px;color:var(--mu);flex:1 1 100px}
 .st{flex:1;border:1px solid var(--l);border-radius:12px;padding:10px;text-align:center}.st.on{border-color:var(--au);background:#e8c15a1a}
 #hist{max-height:320px;overflow:auto}
+.desk{display:grid;gap:14px;grid-template-columns:3fr 2fr}.desk .p{display:flex;flex-direction:column;gap:10px}
+#cv{height:auto;flex:1;min-height:max(380px,56vh);cursor:grab}
+.trade{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trade button{padding:22px 8px;font-size:20px;font-weight:800;color:#04120d;border:0;background:var(--up)}.trade button+button{background:var(--dn)}.trade button:active{transform:scale(.97)}.trade button:disabled{opacity:.5}
+#tmsg{color:var(--au);min-height:20px}
+@media(max-width:860px){.desk{grid-template-columns:1fr}#cv{flex:none;height:50vh;min-height:300px}}
 </style></head><body>
 <header><h1>XYLOS BINARY</h1>
 <div class="row"><span id="badge" class="mu">Market data only</span><b id="balv"></b><button id="auto">Auto-trade off</button></div></header>
@@ -44,8 +49,15 @@ label{display:grid;font-size:12px;color:var(--mu);flex:1 1 100px}
  </div>
 </section>
 <section class="p"><div class="cards" id="cards"></div></section>
-<section class="p"><div class="row" style="justify-content:space-between"><h2 id="ct"></h2><span class="mu" id="ohlc">Drag to pan, scroll or pinch to zoom</span><button id="fit">Latest</button></div><canvas id="cv"></canvas>
-<div class="mu">Gold EMA 9, blue EMA 21, violet band Bollinger 20,2. Dashed lines are support and resistance. Triangles are entries, circles are exits.</div></section>
+<div class="desk">
+<section class="p"><div class="row" style="justify-content:space-between"><h2 id="ct" style="margin:0"></h2><button id="fit">Reset view</button></div>
+<div class="mu" id="ohlc">Drag to move. Drag the price scale to stretch candles.</div><canvas id="cv"></canvas></section>
+<section class="p"><h2 style="margin:0">Manual trade</h2>
+<div class="row"><label>Stake<input id="mstake" type="number" value="1" min="0.35" step="0.5"></label><label>Duration (minutes)<input id="mdur" type="number" value="15" min="1" step="1"></label></div>
+<div class="row" id="quick"><button data-v="1">1</button><button data-v="5">5</button><button data-v="10">10</button><button data-v="25">25</button></div>
+<div class="trade"><button id="buy">Buy ▲</button><button id="sell">Sell ▼</button></div>
+<div id="tmsg"></div><h2 style="margin:0">Open positions</h2><div id="pos"></div></section>
+</div>
 <div class="two">
 <section class="p"><h2>Pair checklist</h2><div id="chk"></div></section>
 <section class="p"><h2>3-step martingale</h2>
@@ -61,7 +73,8 @@ const KEY='xylosTradesV9';
 let ws,authUrl=false,acct=null,accounts=[],rid=0,cbs={},streams={},data={},sel='frxEURUSD',exp=1,auto=false,active=null,lock=null,fired={},retry,trades=[],view={n:80,off:0},cross=null;
 try{trades=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(trades.slice(0,500)))}catch(e){}};
-const say=t=>$('msg').textContent=t;
+const say=t=>$('msg').textContent=$('tmsg').textContent=t;
+const H=new Proxy({},{set(o,k,v){if(o[k]!==v){o[k]=v;$(k).innerHTML=v}return true}});
 const fx=v=>v.toFixed(v>100?3:5);
 
 /* ===== STRATEGY: unchanged from v8 ===== */
@@ -185,11 +198,12 @@ function fire(sym,dir,step,score){
 const watch=id=>send({proposal_open_contract:1,contract_id:id,subscribe:1});
 function settle(c){
  const t=trades.find(x=>x.id==c.contract_id);if(!t)return;
+ t.pl=c.profit;t.can=c.is_valid_to_sell;render();
  t.entry=c.entry_spot??t.entry;t.entryTime=c.entry_tick_time??t.entryTime;
  if(!c.is_sold||t.status!=='open')return;
  t.profit=+c.profit;t.status=t.profit>0?'won':'lost';t.exit=c.exit_spot??c.exit_tick;t.close=c.exit_tick_time??c.sell_time;save();
  const mine=active&&active.id==t.id;if(mine)active=null;
- const text=`${t.status==='won'?'Won':'Lost'} step ${t.step+1} on ${PAIRS[t.sym]}: ${t.profit.toFixed(2)}`;say(text);
+ const text=`${t.status==='won'?'Won':'Lost'} ${t.score==='manual'?'manual trade':'step '+(t.step+1)} on ${PAIRS[t.sym]}: ${t.profit.toFixed(2)}`;say(text);
  if(!mine)return render();
  if(t.status==='lost'&&t.step<2&&auto){
   lock={sym:t.sym,dir:t.dir,step:t.step+1};
@@ -200,71 +214,112 @@ function settle(c){
 
 function ladder(){
  const s=stakes(),cur=lock?lock.step:active?active.step:0;
- $('ladder').innerHTML=s.map((v,i)=>`<div class="st ${i===cur?'on':''}">Step ${i+1}<br><b>${v.toFixed(2)}</b></div>`).join('');
+ H.ladder=s.map((v,i)=>`<div class="st ${i===cur?'on':''}">Step ${i+1}<br><b>${v.toFixed(2)}</b></div>`).join('');
  $('risk').textContent=`A full 3-step loss costs ${(s[0]+s[1]+s[2]).toFixed(2)}.`+(lock?` Locked on ${PAIRS[lock.sym]} ${lock.dir}.`:'');
 }
-let queued;const render=()=>queued||(queued=requestAnimationFrame(paint));
+let queued;const render=()=>queued||(queued=setTimeout(paint,250));
 function paint(){
  queued=0;const min=+$('min').value;
- $('cards').innerHTML=Object.keys(PAIRS).map(s=>{const d=data[s]||{},g=d.sg,n=g?.nPass||0;
+ H.cards=Object.keys(PAIRS).map(s=>{const d=data[s]||{},g=d.sg,n=g?.nPass||0;
   return`<button class="c ${s===sel?'sel':''} ${g?.dir&&n>=min?g.dir:''}" data-s="${s}"><b>${PAIRS[s]}</b><div class="mu">${d.error||(g?fx(d.c.at(-1).c)+' '+(g.dir||'No side')+' '+n+'/8':'Loading')}</div><div class="seg">${[...Array(8)].map((_,i)=>`<i class="${i<n?'y':''}"></i>`).join('')}</div></button>`}).join('');
  const g=data[sel]?.sg;
- $('chk').innerHTML=g?g.checks.map(x=>`<div class="line"><span class="${x.ok?'up':'dn'}">${x.ok?'✓':'✗'} ${x.t}</span><span class="mu">${x.d}</span></div>`).join(''):'<div class="mu">No data yet</div>';
+ H.chk=g?g.checks.map(x=>`<div class="line"><span class="${x.ok?'up':'dn'}">${x.ok?'✓':'✗'} ${x.t}</span><span class="mu">${x.d}</span></div>`).join(''):'<div class="mu">No data yet</div>';
  const a=active||lock,ready=Object.keys(PAIRS).find(s=>data[s]?.sg?.dir&&data[s].sg.nPass>=min),s=a?a.sym:ready,dir=a?a.dir:ready&&data[ready].sg.dir;
  $('sig').textContent=s?dir+' '+PAIRS[s]:'Scanning';$('sig').className=dir==='CALL'?'up':dir==='PUT'?'dn':'';
  $('sub').textContent=a?`Martingale step ${a.step+1} of 3`:ready?'Setup qualifies':'Waiting for a qualifying setup';
  const done=trades.filter(t=>t.status!=='open'),w=done.filter(t=>t.status==='won').length,pl=done.reduce((q,t)=>q+t.profit,0);
  $('kpi').textContent=`${w} W / ${done.length-w} L, P&L ${pl.toFixed(2)}`;
- $('hist').innerHTML=trades.map(t=>`<details class="line"><summary>${new Date(t.time*1000).toLocaleTimeString()} ${PAIRS[t.sym]} ${t.dir} S${t.step+1} <b class="${t.status==='won'?'up':t.status==='lost'?'dn':''}">${t.status==='open'?'open':(+t.profit).toFixed(2)}</b></summary><div class="mu">Contract ${t.id}, transaction ${t.tx||''}<br>Stake ${t.stake}, payout ${t.payout}, expiry ${t.exp||''}m, score ${t.score}<br>Entry ${t.entry||'-'}, exit ${t.exit||'-'}<br>${t.longcode||''}</div></details>`).join('')||'<div class="mu">No trades yet. Connect a demo account and turn on auto-trade.</div>';
- ladder();draw();
+ H.hist=trades.map(t=>`<details class="line"><summary>${new Date(t.time*1000).toLocaleTimeString()} ${PAIRS[t.sym]} ${t.dir} ${t.score==='manual'?'manual':'S'+(t.step+1)} <b class="${t.status==='won'?'up':t.status==='lost'?'dn':''}">${t.status==='open'?'open':(+t.profit).toFixed(2)}</b></summary><div class="mu">Contract ${t.id}, transaction ${t.tx||''}<br>Stake ${t.stake}, payout ${t.payout}, expiry ${t.exp||''}m, score ${t.score}<br>Entry ${t.entry||'-'}, exit ${t.exit||'-'}<br>${t.longcode||''}</div></details>`).join('')||'<div class="mu">No trades yet. Connect a demo account and turn on auto-trade.</div>';
+ ladder();
+ H.pos=trades.filter(t=>t.status==='open').map(t=>`<div class="line"><span class="${t.dir==='CALL'?'up':'dn'}">${t.dir==='CALL'?'Buy':'Sell'} ${PAIRS[t.sym]}, ${t.stake}</span><span>${t.pl!=null?(+t.pl).toFixed(2):'...'}</span>${t.score==='manual'&&t.can?`<button data-close="${t.id}">Close now</button>`:''}</div>`).join('')||'<div class="mu">None</div>';
 }
 
+let shown=null,shownKey='',cache={},geo={pw:1,ph:1,sp:1};
+const reset=()=>{view={n:80,off:-4,vz:1,vo:0}};reset();
 function draw(){
- const cv=$('cv'),r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight,x=cv.getContext('2d');
- cv.width=W*r;cv.height=H*r;x.scale(r,r);x.font='11px Sora,sans-serif';
+ requestAnimationFrame(draw);
+ const cv=$('cv'),r=devicePixelRatio||1,W=cv.clientWidth,H0=cv.clientHeight,x=cv.getContext('2d');
+ if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H0*r)){cv.width=Math.round(W*r);cv.height=Math.round(H0*r)}
+ x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H0);x.font='11px Sora,sans-serif';
  $('ct').textContent=PAIRS[sel]+', '+exp+' min';
  const d=data[sel];if(!d?.c.length){x.fillStyle='#8793ad';x.fillText(d?.error||'Loading',20,30);return}
- const all=d.c,cl=all.map(q=>q.c);view.off=Math.max(0,Math.min(view.off,all.length-20));
- const end=all.length-view.off,start=Math.max(0,end-view.n),cs=all.slice(start,end);
- const e9=ema(cl,9).slice(start,end),e21=ema(cl,21).slice(start,end),bb=bbS(cl).slice(start,end);
- let hi=Math.max(...cs.map(q=>q.h)),lo=Math.min(...cs.map(q=>q.l));const pad=(hi-lo)*.12||1e-4;hi+=pad;lo-=pad;
- const pw=W-70,ph=H-24,sp=pw/view.n,X=i=>sp*(i+.5),Y=v=>(hi-v)/(hi-lo)*ph;
- const line=(pts,col,dash=[])=>{x.beginPath();x.setLineDash(dash);x.strokeStyle=col;x.lineWidth=1.4;pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.stroke();x.setLineDash([])};
- for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5;line([[0,Y(v)],[pw,Y(v)]],'#ffffff0d');x.fillStyle='#8793ad';x.fillText(fx(v),pw+6,Y(v)+4)}
+ const all=d.c,N=all.length,real=all[N-1].c,key=sel+exp;
+ if(shownKey!==key){shownKey=key;shown=real}
+ shown+=(real-shown)*.18;
+ if(cache.d!==d||cache.at!==d.at){const cl=all.map(q=>q.c);cache={d,at:d.at,e9:ema(cl,9),e21:ema(cl,21),bb:bbS(cl)}}
+ view.off=Math.max(-view.n*.6,Math.min(view.off,N-10));
+ const pw=W-68,ph=H0-22,sp=pw/view.n,first=N-view.n-view.off,i0=Math.max(0,Math.floor(first)),i1=Math.min(N,Math.ceil(first+view.n));
+ const q=i=>i===N-1?{...all[i],c:shown,h:Math.max(all[i].h,shown),l:Math.min(all[i].l,shown)}:all[i];
+ let hi=-Infinity,lo=Infinity;for(let i=i0;i<i1;i++){hi=Math.max(hi,all[i].h);lo=Math.min(lo,all[i].l)}
+ if(hi<lo){hi=real*1.001;lo=real*.999}
+ const base=(hi-lo)*1.25||real*1e-4,range=base*view.vz,mid=(hi+lo)/2+view.vo*base,top=mid+range/2;
+ const X=i=>(i-first+.5)*sp,Y=v=>(top-v)/range*ph;geo={pw,ph,sp,base,range};
+ const line=(pts,col,dash=[],w=1.3)=>{x.beginPath();x.setLineDash(dash);x.strokeStyle=col;x.lineWidth=w;pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.stroke();x.setLineDash([])};
+ const tag=(v,col,text)=>{const y=Math.max(9,Math.min(ph-9,Y(v)));x.fillStyle=col;x.fillRect(pw+1,y-9,66,18);x.fillStyle='#070b14';x.fillText(text,pw+5,y+4)};
+ for(let i=0;i<=6;i++){const v=top-range*i/6;line([[0,Y(v)],[pw,Y(v)]],'#ffffff0a');x.fillStyle='#8793ad';x.fillText(fx(v),pw+6,Y(v)+4)}
  x.save();x.beginPath();x.rect(0,0,pw,ph);x.clip();
- const band=k=>bb.map((b,i)=>b&&[X(i),Y(b.m+k*b.s)]).filter(Boolean),U=band(2),D=band(-2);
- if(U.length){x.beginPath();[...U,...D.slice().reverse()].forEach(p=>x.lineTo(...p));x.fillStyle='#8b6cff1c';x.fill();line(U,'#8b6cff88');line(D,'#8b6cff88')}
- cs.forEach((q,i)=>{const col=q.c>=q.o?'#19d3a2':'#ff5d73';line([[X(i),Y(q.h)],[X(i),Y(q.l)]],col);x.fillStyle=col;x.fillRect(X(i)-sp*.32,Y(Math.max(q.o,q.c)),sp*.64,Math.max(1,Math.abs(Y(q.o)-Y(q.c))))});
- line(e21.map((v,i)=>[X(i),Y(v)]),'#4f8dff');line(e9.map((v,i)=>[X(i),Y(v)]),'#e8c15a');
- for(const[v,col]of[[d.sg?.res,'#ff5d73'],[d.sg?.sup,'#19d3a2']])if(v!=null)line([[0,Y(v)],[pw,Y(v)]],col,[6,5]);
- const at=t=>cs.findIndex(q=>t>=q.t&&t<q.t+exp*60);
+ const seg=f=>{const o=[];for(let i=i0;i<i1;i++){const v=f(i);if(v!=null)o.push([X(i),Y(v)])}return o};
+ const U=seg(i=>cache.bb[i]&&cache.bb[i].m+2*cache.bb[i].s),D=seg(i=>cache.bb[i]&&cache.bb[i].m-2*cache.bb[i].s);
+ if(U.length){x.beginPath();[...U,...D.slice().reverse()].forEach(p=>x.lineTo(...p));x.fillStyle='#8b6cff14';x.fill();line(U,'#8b6cff77');line(D,'#8b6cff77')}
+ for(let i=i0;i<i1;i++){const k=q(i),col=k.c>=k.o?'#19d3a2':'#ff5d73';line([[X(i),Y(k.h)],[X(i),Y(k.l)]],col);x.fillStyle=col;x.fillRect(X(i)-sp*.34,Y(Math.max(k.o,k.c)),sp*.68,Math.max(1,Math.abs(Y(k.o)-Y(k.c))))}
+ line(seg(i=>cache.e21[i]),'#4f8dff');line(seg(i=>cache.e9[i]),'#e8c15a');
+ for(const[v,col]of[[d.sg?.res,'#ff5d7399'],[d.sg?.sup,'#19d3a299']])if(v!=null)line([[0,Y(v)],[pw,Y(v)]],col,[6,5]);
+ const at=t=>all.findIndex(k=>t>=k.t&&t<k.t+exp*60);
  trades.filter(t=>t.sym===sel).forEach(t=>{
-  const col=t.status==='won'?'#19d3a2':t.status==='lost'?'#ff5d73':'#e8c15a';x.fillStyle=col;
-  let i=at(t.entryTime||t.time);if(i>=0&&t.entry){const y=Y(+t.entry),s=t.dir==='CALL'?1:-1;x.beginPath();x.moveTo(X(i),y);x.lineTo(X(i)-6,y+10*s);x.lineTo(X(i)+6,y+10*s);x.fill()}
+  x.fillStyle=t.status==='won'?'#19d3a2':t.status==='lost'?'#ff5d73':'#e8c15a';
+  if(t.status==='open'&&t.entry){line([[0,Y(+t.entry)],[pw,Y(+t.entry)]],'#e8c15a',[2,4]);x.fillText((t.dir==='CALL'?'Buy ':'Sell ')+t.stake,6,Y(+t.entry)-5)}
+  let i=at(t.entryTime||t.time);if(i>=0&&t.entry){const y=Y(+t.entry),u=t.dir==='CALL'?1:-1;x.beginPath();x.moveTo(X(i),y);x.lineTo(X(i)-6,y+10*u);x.lineTo(X(i)+6,y+10*u);x.fill()}
   i=at(t.close);if(i>=0&&t.exit){x.beginPath();x.arc(X(i),Y(+t.exit),5,0,7);x.fill()}
  });
- if(cross){const i=Math.floor(cross.x/sp),q=cs[i];if(q){line([[X(i),0],[X(i),ph]],'#ffffff55',[3,3]);line([[0,cross.y],[pw,cross.y]],'#ffffff55',[3,3]);
-  $('ohlc').textContent=`${new Date(q.t*1000).toLocaleTimeString()} O ${fx(q.o)} H ${fx(q.h)} L ${fx(q.l)} C ${fx(q.c)}`}}
+ const col=shown>=all[N-1].o?'#19d3a2':'#ff5d73';line([[0,Y(shown)],[pw,Y(shown)]],col,[3,3],1);
+ x.beginPath();x.arc(X(N-1),Y(shown),3+Math.sin(Date.now()/250),0,7);x.fillStyle=col;x.fill();
+ if(cross){const i=Math.floor(first+cross.x/sp),k=all[i];line([[cross.x,0],[cross.x,ph]],'#ffffff44',[3,3]);line([[0,cross.y],[pw,cross.y]],'#ffffff44',[3,3]);
+  if(k)$('ohlc').textContent=`${new Date(k.t*1000).toLocaleTimeString()}  O ${fx(k.o)}  H ${fx(k.h)}  L ${fx(k.l)}  C ${fx(k.c)}`}
  x.restore();
- const last=all.at(-1).c;x.fillStyle='#e8c15a';x.fillText(fx(last),pw+6,Math.max(10,Math.min(ph,Y(last)))+4);
- x.fillStyle='#8793ad';for(let i=0;i<cs.length;i+=Math.ceil(80/sp))x.fillText(new Date(cs[i].t*1000).toTimeString().slice(0,5),X(i),H-6);
+ tag(shown,col,fx(shown));
+ const left=Math.max(0,exp*60-Math.floor(Date.now()/1000)%(exp*60));
+ x.fillStyle='#e9eefb';x.fillText((left/60|0)+':'+String(left%60).padStart(2,'0'),pw+6,Math.max(9,Math.min(ph-9,Y(shown)))+21);
+ if(cross&&cross.x<pw)tag(top-cross.y/ph*range,'#8793ad',fx(top-cross.y/ph*range));
+ x.fillStyle='#8793ad';const every=Math.max(1,Math.ceil(70/sp));
+ for(let i=i0;i<i1;i++)if(i%every===0)x.fillText(new Date(all[i].t*1000).toTimeString().slice(0,5),X(i)-14,H0-6);
 }
-
-const cv=$('cv'),pts=new Map();let drag=0,pinch=0;
-const zoom=f=>{view.n=Math.round(Math.max(20,Math.min(300,view.n*f)));render()};
-cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89)};
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e.offsetX);drag=0;pinch=0};
-cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0};
-cv.onpointerleave=()=>{cross=null;render()};
+const cv=$('cv'),pts=new Map();let axis=false,pinch=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const zoomX=f=>view.n=clamp(view.n*f,15,400),zoomY=f=>view.vz=clamp(view.vz*f,.15,8);
+const pos=e=>({x:e.offsetX,y:e.offsetY});
+cv.onwheel=e=>{e.preventDefault();const f=Math.exp(clamp(e.deltaY,-100,100)*.0015);e.offsetX>geo.pw||e.shiftKey?zoomY(f):zoomX(f)};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e));axis=e.offsetX>geo.pw;pinch=null};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pinch=null};
+cv.onpointerleave=()=>cross=null;
+cv.ondblclick=reset;
 cv.onpointermove=e=>{
- cross={x:e.offsetX,y:e.offsetY};
- if(pts.has(e.pointerId)){const old=pts.get(e.pointerId);pts.set(e.pointerId,e.offsetX);
-  if(pts.size>1){const[a,b]=[...pts.values()],g=Math.abs(a-b)||1;if(pinch)zoom(pinch/g);pinch=g}
-  else{drag+=e.offsetX-old;const step=(cv.clientWidth-70)/view.n,n=Math.trunc(drag/step);view.off+=n;drag-=n*step}}
- render();
+ const p=pos(e),old=pts.get(e.pointerId);cross=p;if(!old)return;pts.set(e.pointerId,p);
+ if(pts.size>1){const[a,b]=[...pts.values()],g={x:Math.abs(a.x-b.x),y:Math.abs(a.y-b.y)};
+  if(pinch){if(g.x>40&&pinch.x>40)zoomX(pinch.x/g.x);if(g.y>40&&pinch.y>40)zoomY(pinch.y/g.y)}pinch=g;return}
+ if(axis)return void zoomY(Math.exp((p.y-old.y)*.008));
+ view.off+=(p.x-old.x)/geo.sp;view.vo+=(p.y-old.y)/geo.ph*geo.range/geo.base;
 };
-$('fit').onclick=()=>{view={n:80,off:0};render()};
-$('cards').onclick=e=>{const b=e.target.closest('[data-s]');if(b){sel=b.dataset.s;view.off=0;render()}};
+$('fit').onclick=reset;
+
+function manual(dir){
+ if(!authUrl||ws.readyState!==1)return say('Connect an account first.');
+ const stake=+$('mstake').value,dur=Math.round(+$('mdur').value),sym=sel,account=acct.account_id;
+ if(!(stake>=.35&&dur>=1))return say('Enter a stake of at least 0.35 and a duration of 1 minute or more.');
+ const lockBtns=v=>$('buy').disabled=$('sell').disabled=v;lockBtns(true);const t0=setTimeout(()=>{lockBtns(false);say('No reply. Check open positions before retrying.')},10000);
+ const done=m=>{clearTimeout(t0);lockBtns(false);say(m)};
+ send({proposal:1,amount:stake,basis:'stake',contract_type:dir,currency:acct.currency,duration:dur,duration_unit:'m',underlying_symbol:sym},r=>{
+  if(r.error)return done(r.error.message);
+  send({buy:r.proposal.id,price:+r.proposal.ask_price},b=>{
+   if(b.error)return done(b.error.message);
+   const y=b.buy;trades.unshift({id:y.contract_id,tx:y.transaction_id,account,sym,dir,step:0,stake:y.buy_price,payout:y.payout,score:'manual',exp:dur,time:y.purchase_time,status:'open',profit:0,longcode:y.longcode});
+   save();watch(y.contract_id);render();done((dir==='CALL'?'Bought ':'Sold ')+PAIRS[sym]+', payout '+y.payout);
+  });
+ });
+}
+$('buy').onclick=()=>manual('CALL');$('sell').onclick=()=>manual('PUT');
+$('quick').onclick=e=>{if(e.target.dataset.v)$('mstake').value=e.target.dataset.v};
+$('pos').onclick=e=>{const id=e.target.dataset.close;if(id)send({sell:+id,price:0},r=>say(r.error?r.error.message:'Position closed.'))};
+$('cards').onclick=e=>{const b=e.target.closest('[data-s]');if(b){sel=b.dataset.s;reset();render()}};
 $('find').onclick=async()=>{
  try{say('Checking token');accounts=await rest('/accounts','GET');
   accounts.sort((a,b)=>(a.account_type!=='demo')-(b.account_type!=='demo'));
@@ -283,11 +338,10 @@ $('auto').onclick=()=>{
  if(!authUrl)return say('Connect an account first.');
  auto=true;$('auto').className='on';$('auto').textContent='Auto-trade on';say('Scanning for setups.');
 };
-$('exp').onchange=()=>{if(active||lock){$('exp').value=exp;return say('Change expiry after this cycle ends.')}exp=+$('exp').value;view.off=0;if(ws.readyState===1)send({forget_all:'candles'});subscribe()};
+$('exp').onchange=()=>{if(active||lock){$('exp').value=exp;return say('Change expiry after this cycle ends.')}exp=+$('exp').value;reset();if(ws.readyState===1)send({forget_all:'candles'});subscribe()};
 $('mode').onchange=()=>{fired={};for(const s in data){const d=data[s];if(!d.error)d.sg=evaluate(($('mode').value==='closed'?d.c.slice(0,-1):d.c).slice(-180))}render()};
 $('min').onchange=render;$('base').oninput=$('mult').oninput=ladder;
 $('clr').onclick=()=>{if(confirm('Clear closed trade receipts?')){trades=trades.filter(t=>t.status==='open');save();render()}};
 setInterval(()=>{const per=exp*60,left=per-Math.floor(Date.now()/1000)%per;$('cd').textContent=String(left/60|0).padStart(2,'0')+':'+String(left%60).padStart(2,'0');$('ring').style.setProperty('--a',(1-left/per)*100+'%')},250);
-addEventListener('resize',render);
-render();connect();
+render();draw();connect();
 </script></body></html>
