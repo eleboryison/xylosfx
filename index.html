@@ -635,10 +635,11 @@ function onScan(r){
  if(!s?.ready||seen[key]||r.age>entryWindow(r.tf)||!sideAllowed(r.sym,s.dir))return;
  if(Date.now()/1000-r.lastOpen>r.tf*2)return;
  seen[key]=1;
- const sig={sym:r.sym,tf:r.tf,side:s.dir,score:s.score+'/'+s.total,at:Date.now(),price:r.price,outcome:auto?'executing':'alert only (Auto-Trade off)'};signals.unshift(sig);signals.length=Math.min(signals.length,30);
+ const sig={sym:r.sym,tf:r.tf,side:s.dir,score:s.score+'/'+s.total,id:key,sl:s.sl,atr:s.atr,at:Date.now(),price:r.price,outcome:auto?'executing':'alert only (Auto-Trade off)'};signals.unshift(sig);signals.length=Math.min(signals.length,30);
  if(!STRICT||s.score>=9)alertSignal(sig);
- if(!auto||!broker.authed||!leader())return;
- const skip=why=>{sig.outcome='not traded: '+why;note('Not traded '+nameOf(r.sym)+' '+TFN[r.tf]+': '+why);render()};
+ if(!auto||!broker.authed)return;
+ if(!leader()){sig.outcome='not traded: XYLOS FX is trading in another tab';paintInbox();return}
+ const skip=why=>{sig.outcome='not traded: '+why;note('Not traded '+nameOf(r.sym)+' '+TFN[r.tf]+': '+why);paintInbox();render()};
  if(STRICT&&s.score<AUTOMIN)return skip('score '+s.score+'/'+s.total+' is below the Auto-Trade minimum of '+AUTOMIN);
  if(blackout())return skip('inside a no-trade time window');
  if(Date.now()/1000<(blockedUntil[r.sym]||0))return skip('you closed this market on this candle');
@@ -647,7 +648,7 @@ function onScan(r){
  const c=cfg(),o=sizeTrade(r.sym,s.dir,r.price,s.sl,c.riskusd,c.rr);
  if(o.err)return skip(o.err);
  o.tf=r.tf;
- return execute(o,'BOT',0.25*s.atr,s).then(ok=>{sig.outcome=ok===true?'trade opened':'not traded: '+ok;render()});
+ return execute(o,'BOT',0.25*s.atr,s).then(ok=>{sig.outcome=ok===true?'trade opened':'not traded: '+ok;paintInbox();render()});
 }
 async function execute(o,source,maxSlip,setup){
  const why=gate(o.sym,o.side,o.risk,o.at);
@@ -750,9 +751,9 @@ function post(text,me){chatLog.push(1);const d=document.createElement('div');d.c
 let inbox=[],unread=0;
 function paintInbox(){
  $('ncount').textContent=unread>99?'99+':unread;$('ncount').hidden=!unread;
- $('notices').innerHTML=inbox.map(n=>`<div class="line"><div>${esc(n.text)}<div class="mu">${new Date(n.at).toLocaleTimeString()}</div></div>${n.go?`<button class="go" data-go="${esc(n.go)}">View</button>`:''}</div>`).join('')||'<div class="mu">No notifications yet.</div>';
+ $('notices').innerHTML=inbox.map(n=>`<div class="line"><div>${esc(n.text)}<div class="mu">${new Date(n.at).toLocaleTimeString()}${n.sig?' · '+esc(n.sig.outcome):''}</div>${n.go?`<div class="row" style="margin-top:6px"><button class="go" data-go="${esc(n.go)}">View</button>${n.sig&&canExecute(n.sig)?`<button data-exec="${esc(n.sig.id)}">Execute</button>`:''}</div>`:''}</div></div>`).join('')||'<div class="mu">No notifications yet.</div>';
 }
-function hold(text,go){inbox.unshift({text,go,at:Date.now()});inbox.length=Math.min(inbox.length,50);if($('notices').hidden)unread++;paintInbox()}
+function hold(text,go,sig){inbox.unshift({text,go,sig,at:Date.now()});inbox.length=Math.min(inbox.length,50);if($('notices').hidden)unread++;paintInbox()}
 function showInbox(v){$('notices').hidden=!v;$('chat').hidden=$('ask').hidden=v;$('rules').hidden=v;$('nbell').setAttribute('aria-expanded',v);if(v)unread=0;paintInbox()}
 /* plain text only: remove the formatting marks that AI models add */
 const clean=t=>String(t).replace(/^\s*```.*$/gm,'').replace(/`/g,'').replace(/\*\*|__(?=\S)|(?<=\S)__/g,'')
@@ -1134,6 +1135,34 @@ $('auto').onchange=()=>{
  setAuto(true);store.set('autoWanted',auto);if(auto){if(window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});note('Auto-Trade ON. Waiting for a setup that passes every check on a closed candle.')}
 };
 $('kill').onclick=()=>{if(confirm('Turn Auto-Trade off, cancel price orders and CLOSE every open trade?')){stopAll();note('STOP ALL pressed.')}};
+/* your own tap on a signal the bot did not take. Score limits and bot-only rules are skipped; money limits still apply. */
+const canExecute=g=>!g.busy&&g.outcome!=='trade opened'&&g.outcome!=='executing';
+async function executeAnyway(id){
+ const g=signals.find(x=>x.id===id)||inbox.find(n=>n.sig?.id===id)?.sig;
+ if(!g||!canExecute(g))return;
+ const stop=why=>{say(why);alert(why)},name=nameOf(g.sym)+' '+TFN[g.tf],word=g.side>0?'BUY':'SELL';
+ if(!acct||!broker.authed)return stop('Connect your account first.');
+ const age=Date.now()-g.at;
+ if(age>g.tf*3000)return stop('This '+name+' signal is more than 3 candles old, so it is no longer valid.');
+ g.busy=true;paintInbox();
+ try{
+  const k=(await broker.ask({ticks_history:g.sym,adjust_start_time:1,count:1,end:'latest',style:'candles',granularity:g.tf})).candles?.at(-1);
+  if(!k||Date.now()/1000-k.epoch>g.tf*2)return stop('No live price for '+name+'. The market may be closed.');
+  const price=+k.close;
+  if(g.side*(price-g.sl)<0.5*g.atr)return stop('Price is at or too close to the stop loss of this signal. Not placed.');
+  const c=cfg(),o=sizeTrade(g.sym,g.side,price,g.sl,c.riskusd,c.rr);
+  if(o.err)return stop(o.err);
+  const moved=(price-g.price)*g.side/g.atr;
+  if(!confirm((acct.account_type==='demo'?'DEMO':'REAL MONEY')+': '+word+' '+name+'?\n\nSignal '+g.score+', '+Math.round(age/60000)+' min ago\nPrice now '+fx(price,g.sym)+' ('+Math.abs(moved).toFixed(1)+' ATR '+(moved>=0?'further in the signal direction':'against the signal')+')\nStop loss '+fx(o.sl,g.sym)+', take profit '+fx(o.tp,g.sym)+'\nStake $'+o.stake.toFixed(2)+' x'+o.mult+', risk $'+o.risk.toFixed(2)+'\nAuto-Trade result: '+g.outcome))return;
+  o.tf=g.tf;o.at=Date.now();   /* price was read just before you confirmed */
+  const ok=await execute(o,'MANUAL',0.25*g.atr);
+  g.outcome=ok===true?'trade opened':'not traded: '+ok;
+  if(ok!==true)alert('Not placed: '+ok);
+ }catch(e){stop('Could not place the trade: '+e.message)}
+ finally{g.busy=false;paintInbox();render()}
+}
+$('notices').addEventListener('click',e=>{const b=e.target.closest('[data-exec]');if(b)executeAnyway(b.dataset.exec)});
+
 function viewTrade(id){
  const t=trades.find(x=>x.id==id);if(!t)return;
  setCollapsed(false);show(t.sym,TFS.includes(t.tf)?t.tf:tf);reset();
@@ -1215,7 +1244,7 @@ function notify(title,body){if(!window.Notification||Notification.permission!=='
 let toastT;
 function alertSignal(g){
  const title=(g.side>0?'BUY':'SELL')+' signal '+g.score+': '+nameOf(g.sym)+' '+TFN[g.tf],body='Price '+fx(g.price,g.sym)+(auto?'. Auto-Trade is checking its rules.':'. Auto-Trade is off.');
- chime();notify(title,body);hold(title+'. '+body,g.sym+'|'+g.tf);say(title);
+ chime();notify(title,body);hold(title+'. '+body,g.sym+'|'+g.tf,g);say(title);
  if($('onenu').classList.contains('open'))return;   /* the bell holds it, nothing pops over the chat */
  $('toast').innerHTML=`<b class="${g.side>0?'up':'dn'}">${esc(title)}</b><div class="mu">${esc(body)}</div><div class="row" style="margin-top:8px"><button class="go" data-go="${esc(g.sym)}|${g.tf}">View chart</button><button id="dismiss">Dismiss</button></div>`;
  $('toast').classList.add('open');$('dismiss').onclick=()=>$('toast').classList.remove('open');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('open'),15000);
