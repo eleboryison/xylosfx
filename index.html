@@ -211,6 +211,8 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
   <label>Volume<input id="vol" type="range" min="0" max="1" step="0.1" value="0.7"></label>
   <label class="switch"><input id="follow" type="checkbox" role="switch" checked><span class="tr"></span><span>Chart jumps to new signals</span></label>
   <label class="switch"><input id="strict" type="checkbox" role="switch"><span class="tr"></span><span>High confidence trades only</span></label>
+  <div class="row"><label>Signal when score is at least<select id="minsig"><option value="8">8 of 10</option><option value="9">9 of 10</option><option value="10">10 of 10</option></select></label>
+  <label>Auto-Trade when score is at least<select id="minauto"><option value="9">9 of 10</option><option value="10">10 of 10</option></select></label></div>
   <div class="row"><button id="testsound">Test alarm</button><button id="askperm">Allow notifications</button></div>
  </section>
  <section class="p"><h2>Timeframes to scan</h2><div class="chips" id="tfchips"></div><div class="mu" style="margin-top:6px">On M1 to M5 the commission is often too large for the stop, so many signals there are refused.</div></section>
@@ -305,7 +307,7 @@ function stopFor(c,I,i,side,entry=c[i].c){
  const dist=Math.max(side*(entry-(ext-side*0.5*A)),1.5*A);
  return{sl:entry-side*dist,tooWide:dist>3.5*A};
 }
-let STRICT=true;   /* high confidence: extra confirmations must pass too */
+let STRICT=true, MIN=8, AUTOMIN=9;   /* high confidence: extra confirmations must pass too */
 function setupAt(c,I,i,reg,tf){
  if(!reg||i<60||!I.a[i])return null;
  const k=c[i],p=c[i-1],A=I.a[i],e9=I.e9[i],e21=I.e21[i],r=I.r[i],r0=I.r[i-1],d=reg.dir,checks=[];
@@ -334,7 +336,7 @@ function setupAt(c,I,i,reg,tf){
   add(d&&room>=1,'Room before next '+(d>0?'resistance':'support'),room===Infinity?'none in the last 100 candles':room.toFixed(1)+'R away');
  }
  const score=checks.filter(x=>x.ok).length;
- return{dir:d,score,checks,atr:A,entry:k.c,time:k.t,sl:lv.sl,tooWide:lv.tooWide,total:checks.length,ready:d!==0&&score===checks.length&&!lv.tooWide,rsi:r,e9,e21,e50:I.e50[i]};
+ return{dir:d,score,checks,atr:A,entry:k.c,time:k.t,sl:lv.sl,tooWide:lv.tooWide,total:checks.length,ready:d!==0&&score>=(STRICT?MIN:checks.length)&&!lv.tooWide,rsi:r,e9,e21,e50:I.e50[i]};
 }
 const entryWindow=tf=>Math.min(90,Math.max(20,tf*0.25));
 
@@ -621,11 +623,12 @@ function onScan(r){
  if(!s?.ready||seen[key]||r.age>entryWindow(r.tf)||!sideAllowed(r.sym,s.dir))return;
  if(Date.now()/1000-r.lastOpen>r.tf*2)return;
  seen[key]=1;
- const sig={sym:r.sym,tf:r.tf,side:s.dir,at:Date.now(),price:r.price,outcome:auto?'executing':'alert only (Auto-Trade off)'};signals.unshift(sig);signals.length=Math.min(signals.length,30);
+ const sig={sym:r.sym,tf:r.tf,side:s.dir,score:s.score+'/'+s.total,at:Date.now(),price:r.price,outcome:auto?'executing':'alert only (Auto-Trade off)'};signals.unshift(sig);signals.length=Math.min(signals.length,30);
  if($('follow').checked&&!document.querySelector('.page.open,#modal.open'))show(r.sym,r.tf);
  alertSignal(sig);
  if(!auto||!broker.authed||!leader())return;
  const skip=why=>{sig.outcome='not traded: '+why;note('Not traded '+nameOf(r.sym)+' '+TFN[r.tf]+': '+why);render()};
+ if(STRICT&&s.score<AUTOMIN)return skip('score '+s.score+'/'+s.total+' is below the Auto-Trade minimum of '+AUTOMIN);
  if(blackout())return skip('inside a no-trade time window');
  if(Date.now()/1000<(blockedUntil[r.sym]||0))return skip('you closed this market on this candle');
  const n=new Date();if(mkt(r.sym)?.market!=='cryptocurrency'&&n.getUTCDay()===5&&n.getUTCHours()>=18)return skip('no new bot entries late Friday');
@@ -808,7 +811,7 @@ function answer(q){
  }
  if(sym)return describe(sym);
   if(/market|pairs|scan|setup/.test(l)){const best=Object.values(results).filter(r=>r.s?.dir).sort((a,b)=>b.s.score-a.s.score).slice(0,8);return best.length?'Closest setups:\n'+best.map(r=>nameOf(r.sym)+' '+TFN[r.tf]+': '+r.reg.name+' '+r.s.score+'/'+r.s.total).join('\n'):'No trending markets analysed yet.'}
- if(/strateg|rule|regime|adx|ema|rsi|pullback/.test(l))return'Trend pullback: the higher timeframe must trend (price beyond a sloping EMA 50, ADX above 20). Then the entry timeframe pulls back to EMA 9/21, prints a rejection or engulfing candle, RSI turns with the trend and no candle is over 3 ATR. With High confidence on, it also needs ADX 25+, EMAs lined up, a strong close, RSI not overstretched and room before the next level. Every check must pass on a closed candle.';
+ if(/strateg|rule|regime|adx|ema|rsi|pullback/.test(l))return'Trend pullback: the higher timeframe must trend (price beyond a sloping EMA 50, ADX above 20). Then the entry timeframe pulls back to EMA 9/21, prints a rejection or engulfing candle, RSI turns with the trend and no candle is over 3 ATR. With High confidence on, it also needs ADX 25+, EMAs lined up, a strong close, RSI not overstretched and room before the next level. Signals need at least your chosen score out of 10 on a closed candle, and always a trend.';
  if(/lock|drawdown/.test(l))return'The Daily Drawdown Lock stops Auto-Trade and all new entries once realised losses today reach '+cfg().dll+'% of the day\'s starting balance. It stays until tomorrow or until you press Reset Daily Lock.';
  return'I did not understand that as an order, so I have done nothing. Type help to see the exact wording.';
 }
@@ -886,7 +889,7 @@ function paint(){
   const text=(!m.open?'⚫':!r?'⚪':r.s.ready?'🟢':r.reg.dir?'🟡':'🔴')+' '+m.name+(px?'   '+fx(px,m.sym):'')+(!m.open?'   closed':r?'   '+TFN[r.tf]+' '+r.s.score+'/'+r.s.total:'');
   if(opts[m.sym].textContent!==text)opts[m.sym].textContent=text;
  }
- set('signals',signals.length?signals.slice(0,8).map(g=>`<div class="line"><div><b class="${g.side>0?'up':'dn'}">${g.side>0?'BUY':'SELL'} ${esc(nameOf(g.sym))} ${TFN[g.tf]}</b><div class="mu">${new Date(g.at).toLocaleTimeString()} at ${fx(g.price,g.sym)} · ${esc(g.outcome)}</div></div><button data-go="${esc(g.sym)}|${g.tf}">View</button></div>`).join(''):'None yet.');
+ set('signals',signals.length?signals.slice(0,8).map(g=>`<div class="line"><div><b class="${g.side>0?'up':'dn'}">${g.side>0?'BUY':'SELL'} ${esc(nameOf(g.sym))} ${TFN[g.tf]} · ${g.score}</b><div class="mu">${new Date(g.at).toLocaleTimeString()} at ${fx(g.price,g.sym)} · ${esc(g.outcome)}</div></div><button data-go="${esc(g.sym)}|${g.tf}">View</button></div>`).join(''):'None yet.');
  scanMeter();
  const use=cfg(),ri=$('riskinfo'),eqv=equity(),over=eqv!=null&&use.riskusd>capAmount();
  ri.textContent=eqv==null?'Win target $'+(use.riskusd*use.rr).toFixed(2)+' per trade':over?'No trade can open: $'+use.riskusd+' risk is above your daily loss cap of $'+capAmount().toFixed(2)+'.':'Win target $'+(use.riskusd*use.rr).toFixed(2)+' · risk is '+(use.riskusd/eqv*100).toFixed(1)+'% of your account';
@@ -894,7 +897,7 @@ function paint(){
  const d=data[sel],s=d?.s;
  set('chk',s?s.checks.map(c=>`<div class="line"><span class="${c.ok?'up':'dn'}">${c.ok?'✓':'✗'} ${c.t}</span><span class="mu">${esc(c.n)}</span></div>`).join(''):'<div class="mu">No data yet</div>');
  const side=s?.dir||((d?.c?.at(-1)?.c??0)>=(s?.e50??0)?1:-1),p=s?manualPlan(side):{err:'Waiting for data.'};plan=p;
- set('verdict',s?s.ready?`<span class="${s.dir>0?'up':'dn'}">READY ${s.dir>0?'BUY':'SELL'}</span>`:'<span class="mu">WAITING '+s.score+'/'+s.total+'</span>':'');
+ set('verdict',s?s.ready?`<span class="${s.dir>0?'up':'dn'}">READY ${s.dir>0?'BUY':'SELL'} ${s.score}/${s.total}</span>`:'<span class="mu">WAITING '+s.score+'/'+s.total+'</span>':'');
  const kv=(k,v,c='')=>`<div class="kv"><span class="mu">${k}</span><b class="${c}">${v}</b></div>`;
  set('setup',s?kv('Preview side',side>0?'BUY':'SELL',side>0?'up':'dn')+kv('ATR 14',fx(s.atr,sel))+(p.err?`<div class="mu" style="grid-column:1/-1">${esc(p.err)}</div>`:kv('Entry',fx(p.entry,sel),'au')+kv('R:R','1:'+p.rr.toFixed(1))+kv('Stop loss',fx(p.sl,sel),'dn')+kv('Take profit',fx(p.tp,sel),'up')+kv('Risk','$'+p.risk.toFixed(2)+' ('+p.riskPct+'%)','dn')+kv('Target','$'+p.tpAmt.toFixed(2),'up')+kv('Stake','$'+p.stake.toFixed(2)+' x'+p.mult)+kv('Est. commission','$'+p.commission.toFixed(2))):'<div class="mu">No data yet</div>');
  const open=openTrades(),locked=lockState().locked;
@@ -1130,8 +1133,9 @@ $('reset').onclick=()=>{
 $('pair').onchange=()=>select($('pair').value);
 $('jump').onclick=()=>readyHit&&show(readyHit.sym,readyHit.tf);
 $('riskusd').oninput=$('rr').oninput=render;
-$('fit').onclick=reset;$('bt').onclick=()=>{const was=STRICT;STRICT=false;const basic=backtest();STRICT=true;const high=backtest();STRICT=was;
- $('btout').textContent='Basic (5 checks): '+basic+'\n\nHigh confidence (10 checks): '+high};
+$('fit').onclick=reset;$('bt').onclick=()=>{const was=STRICT,min=MIN;STRICT=false;const out=['Basic (5 checks): '+backtest()];
+ STRICT=true;for(MIN of[8,9,10])out.push(MIN+' of 10 or better: '+backtest());
+ STRICT=was;MIN=min;$('btout').textContent=out.join('\n\n')};
 for(const id of['riskusd','rr','dll','maxpos','maxday','autobe']){const saved=store.get('cfg_'+id,null);if(saved!=null)$(id).value=saved;$(id).onchange=()=>{const c=cfg();if(id!=='autobe')$(id).value=c[id];store.set('cfg_'+id,$(id).value);checkLock();render()}}
 ['multsel','csl','ctp'].forEach(i=>$(i).oninput=render);
 
@@ -1164,7 +1168,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 function notify(title,body){if(!window.Notification||Notification.permission!=='granted')return;try{if(swReg)swReg.showNotification(title,{body,tag:title,renotify:true,vibrate:[120,60,120]});else new Notification(title,{body})}catch(e){}}
 let toastT;
 function alertSignal(g){
- const title=(g.side>0?'BUY':'SELL')+' signal: '+nameOf(g.sym)+' '+TFN[g.tf],body='Price '+fx(g.price,g.sym)+(auto?'. Auto-Trade is checking limits.':'. Auto-Trade is off.');
+ const title=(g.side>0?'BUY':'SELL')+' signal '+g.score+': '+nameOf(g.sym)+' '+TFN[g.tf],body='Price '+fx(g.price,g.sym)+(auto?'. Auto-Trade is checking its rules.':'. Auto-Trade is off.');
  chime();notify(title,body);note(title+'. '+body);
  $('toast').innerHTML=`<b class="${g.side>0?'up':'dn'}">${esc(title)}</b><div class="mu">${esc(body)}</div><div class="row" style="margin-top:8px"><button class="go" data-go="${esc(g.sym)}|${g.tf}">View chart</button><button id="dismiss">Dismiss</button></div>`;
  $('toast').classList.add('open');$('dismiss').onclick=()=>$('toast').classList.remove('open');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('open'),15000);
@@ -1178,6 +1182,10 @@ $('askperm').onclick=async()=>{if(!window.Notification)return say('This browser 
 
 STRICT=store.get('strict',true);$('strict').checked=STRICT;
 $('strict').onchange=()=>{STRICT=$('strict').checked;store.set('strict',STRICT);results={};scanner.reset();analyse(sel);$('btout').textContent='';render()};
+
+MIN=store.get('min',8);AUTOMIN=Math.max(9,store.get('automin',9));$('minsig').value=MIN;$('minauto').value=AUTOMIN;
+$('minsig').onchange=()=>{MIN=+$('minsig').value;store.set('min',MIN);results={};scanner.reset();analyse(sel);$('btout').textContent='';render()};
+$('minauto').onchange=()=>{AUTOMIN=+$('minauto').value;store.set('automin',AUTOMIN);render()};
 
 /* ---- what to scan ---- */
 $('tfchips').innerHTML=TFS.map(g=>`<label><input type="checkbox" value="${g}" ${scanTfs.includes(g)?'checked':''}>${TFN[g]}</label>`).join('');
