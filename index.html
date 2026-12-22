@@ -141,7 +141,7 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
     <label>Custom TP price<input id="ctp" type="number" step="any" placeholder="bot"></label>
    </div>
    <div class="row" style="margin-top:10px">
-    <label>Auto-Trade minimum score<select id="minauto"><option value="9">9 of 10</option><option value="10">10 of 10</option></select></label>
+    <label>Auto-Trade minimum score<select id="minauto"><option value="8">8 of 10</option><option value="9">9 of 10</option><option value="10">10 of 10</option></select></label>
     <label>Manual minimum score<select id="minman"><option value="8">8 of 10</option><option value="9">9 of 10</option><option value="10">10 of 10</option></select></label>
    </div>
    <label class="switch" style="margin-top:8px"><input id="manlimit" type="checkbox" role="switch"><span class="tr"></span><span>Limit manual trades by score</span></label>
@@ -1279,7 +1279,7 @@ $('askperm').onclick=async()=>{if(!window.Notification)return say('This browser 
 STRICT=store.get('strict',true);$('strict').checked=STRICT;
 $('strict').onchange=()=>{STRICT=$('strict').checked;store.set('strict',STRICT);results={};scanner.reset();analyse(sel);$('btout').textContent='';render()};
 
-MIN=store.get('min',8);AUTOMIN=Math.max(9,store.get('automin',9));$('minsig').value=MIN;$('minauto').value=AUTOMIN;
+MIN=store.get('min',8);AUTOMIN=store.get('automin',9);$('minsig').value=MIN;$('minauto').value=AUTOMIN;
 $('minsig').onchange=()=>{MIN=+$('minsig').value;store.set('min',MIN);results={};scanner.reset();analyse(sel);$('btout').textContent='';render()};
 $('minauto').onchange=()=>{AUTOMIN=+$('minauto').value;store.set('automin',AUTOMIN);render()};
 
