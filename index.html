@@ -194,7 +194,7 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
 <div id="veil"></div>
 <nav id="side" aria-label="Menu">
  <b class="au">XYLOS FX</b>
- <button data-page="">Dashboard</button><button data-page="settings">Account &amp; security</button><button data-page="alerts">Alerts &amp; scanner</button><button data-page="ai">ONENU AI chat keys</button><button data-page="bg">Trading while app is closed</button><button data-page="help">Help &amp; risk notice</button><button data-page="about">About</button><button data-page="contact">Contact</button>
+ <button data-page="">Dashboard</button><button data-page="settings">Account &amp; security</button><button data-page="alerts">Alerts &amp; scanner</button><button data-page="ai">ONENU AI chat keys</button><button data-page="bg">Trading while app is closed</button><button data-page="help">Help &amp; risk notice</button><button data-page="about">About</button><button data-page="contact">Contact</button><button id="refresh">⟳ Refresh app</button>
  <span class="mu" style="margin-top:auto">© 2026 Endurance Peter</span>
 </nav>
 
@@ -286,9 +286,9 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
 const $=i=>document.getElementById(i);
 let PAIRS={}, DIGITS={}, markets=[];
 /*CORE-START: shared by the app and the background engine. No DOM here.*/
-const TFS=[60,120,180,300,600,900];
-const HTF={60:300,120:600,180:900,300:900,600:3600,900:3600};
-const TFN={60:'M1',120:'M2',180:'M3',300:'M5',600:'M10',900:'M15',3600:'H1'};
+const TFS=[60,120,180,300,600,900,1800,3600];
+const HTF={60:300,120:600,180:900,300:900,600:3600,900:3600,1800:14400,3600:14400};
+const TFN={60:'M1',120:'M2',180:'M3',300:'M5',600:'M10',900:'M15',1800:'M30',3600:'H1',14400:'H4'};
 const FEES={forex:0.0002,commodities:0.0003,cryptocurrency:0.001,indices:0.0004,stocks:0.0005};
 const MARKETS={commodities:'Metals & commodities',forex:'Forex',cryptocurrency:'Crypto',indices:'Stock indices',stocks:'Stocks'};
 const RANK={commodities:0,forex:1,cryptocurrency:2,indices:3,stocks:4};
@@ -445,6 +445,8 @@ let data={}, sel=store.get('sel','frxXAUUSD'), tf=store.get('tf',900), auto=fals
 PAIRS=store.get('names',{});DIGITS=store.get('digits',{});
 let results={}, signals=[], fees=store.get('fees',{}), secret={token:'',app:''}, blockedUntil=store.get('blockedUntil',{});
 let scanTfs=store.get('scanTfs',TFS), scanMk=store.get('scanMk',Object.keys(MARKETS));
+/* one time: tick M15, M30 and H1 for anyone who already had a saved scan list */
+if(!store.get('tfsAdded',false)){scanTfs=TFS.filter(g=>scanTfs.includes(g)||g>=900);store.set('scanTfs',scanTfs);store.set('tfsAdded',true)}
 const mkt=s=>markets.find(m=>m.sym===s);
 const nameOf=s=>PAIRS[s]||s;
 const feeFor=s=>fees[s]??FEES[mkt(s)?.market]??0.0005;
@@ -887,7 +889,7 @@ function fillMultipliers(){const v=$('multsel').value,list=mkt(sel)?.mults||[];s
 function paintTfs(){set('tfs',TFS.map(g=>`<button data-tf="${g}" class="${g===tf?'sel':''}">${TFN[g]}</button>`).join(''))}
 let tick=0,readyHit=null;
 function scanMeter(){
- const live=broker.ready&&lastScan&&Date.now()-lastScan.at<120000;
+ const live=broker.ready&&lastScan&&Date.now()-lastScan.at<Math.max(120,Math.min(...scanTfs)+60)*1000;
  readyHit=live?Object.values(results).find(r=>r.s?.ready&&Date.now()/1000-r.s.time-r.tf<r.tf&&sideAllowed(r.sym,r.s.dir))||null:null;
  const cl='lights '+(!live?'off':readyHit?'found':'scanning');if($('lights').className!==cl)$('lights').className=cl;
  const open=markets.filter(m=>m.open&&scanMk.includes(m.market)).length,r=lastScan;
@@ -1229,6 +1231,15 @@ $('t-trades').onclick=()=>{openPage('');$('tradesec').scrollIntoView({behavior:'
 $('t-ai').onclick=()=>{openPage('');toggleChat()};
 function setCollapsed(v){$('chartp').classList.toggle('shut',v);$('collapse').textContent=v?'Show chart ▼':'Hide chart ▲';$('collapse').setAttribute('aria-expanded',!v);store.set('shut',v)}
 $('collapse').onclick=()=>setCollapsed(!$('chartp').classList.contains('shut'));setCollapsed(store.get('shut',false));
+
+/* ---- refresh: reload the app and pick up a newer version if there is one ---- */
+$('refresh').onclick=async()=>{
+ if(Object.keys(pending).length){openSide(false);return say('Wait for the order in progress, then refresh.')}
+ $('refresh').disabled=true;$('refresh').textContent='Refreshing…';
+ try{await Promise.race([swReg?.update(),sleep(3000)])}catch(e){}
+ location.reload();
+ setTimeout(()=>{$('refresh').disabled=false;$('refresh').textContent='⟳ Refresh app'},1500);   /* still here if the reload was cancelled */
+};
 
 /* ---- alarm and notifications ---- */
 let audio,swReg;
