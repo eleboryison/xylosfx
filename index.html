@@ -169,8 +169,11 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
    <div class="row">
     <label>Daily max loss %<input id="dll" type="number" min="1" max="10" step="0.5" value="3"></label>
         <label>Max trades per day<input id="maxday" type="number" min="1" max="100" value="6"></label>
+    <label>Max commission (% of risk)<input id="maxfee" type="number" min="5" max="50" step="1" value="25"></label>
     <label>At +1R<select id="autobe"><option value="0">Alert me</option><option value="1">Move SL to break-even</option></select></label>
    </div>
+   <label class="switch" style="margin-top:10px"><input id="free" type="checkbox" role="switch"><span class="tr"></span><span>Execute every signal that hits the threshold</span></label>
+   <label class="switch" style="margin-top:8px"><input id="capon" type="checkbox" role="switch"><span class="tr"></span><span>Daily loss cap</span></label>
    <div class="row between" style="margin-top:10px"><span id="ddtext"></span><button id="reset">Reset Daily Lock</button></div>
    <div class="bar"><i id="ddbar"></i></div>
    <div class="mu">The lock counts realised losses. New trades are also refused when open stop losses plus the new one could break the daily cap. The day follows this device's clock.</div>
@@ -195,7 +198,8 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
 <nav id="side" aria-label="Menu">
  <b class="au">XYLOS FX</b>
  <button data-page="">Dashboard</button><button data-page="settings">Account &amp; security</button><button data-page="alerts">Alerts &amp; scanner</button><button data-page="ai">ONENU AI chat keys</button><button data-page="bg">Trading while app is closed</button><button data-page="help">Help &amp; risk notice</button><button data-page="about">About</button><button data-page="contact">Contact</button>
- <span class="mu" style="margin-top:auto">© 2026 Endurance Peter</span>
+ <button id="refresh" class="go" style="margin-top:auto;text-align:center">↻ Refresh app</button>
+ <span class="mu" style="text-align:center">© 2026 Endurance Peter</span>
 </nav>
 
 <div class="page" id="pg-settings"><div>
@@ -227,7 +231,7 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
   <div class="row"><label>Signal when score is at least<select id="minsig"><option value="8">8 of 10</option><option value="9">9 of 10</option><option value="10">10 of 10</option></select></label></div>
   <div class="row"><button id="testsound">Test alarm</button><button id="askperm">Allow notifications</button></div>
  </section>
- <section class="p"><h2>Timeframes to scan</h2><div class="chips" id="tfchips"></div><div class="mu" style="margin-top:6px">On M1 to M5 the commission is often too large for the stop, so many signals there are refused.</div></section>
+ <section class="p"><h2>Timeframes to scan</h2><div class="chips" id="tfchips"></div><div class="mu" style="margin-top:6px">On M1 to M5 the commission is often too large for the stop, so many signals there are refused. M30 and H1 pay less commission for each dollar risked, but signal less often and take longer to finish.</div></section>
  <section class="p"><h2>Markets to scan</h2><div class="chips" id="mkchips"></div></section>
 </div></div>
 
@@ -286,9 +290,9 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
 const $=i=>document.getElementById(i);
 let PAIRS={}, DIGITS={}, markets=[];
 /*CORE-START: shared by the app and the background engine. No DOM here.*/
-const TFS=[60,120,180,300,600,900];
-const HTF={60:300,120:600,180:900,300:900,600:3600,900:3600};
-const TFN={60:'M1',120:'M2',180:'M3',300:'M5',600:'M10',900:'M15',3600:'H1'};
+const TFS=[60,120,180,300,600,900,1800,3600];
+const HTF={60:300,120:600,180:900,300:900,600:3600,900:3600,1800:14400,3600:14400};
+const TFN={60:'M1',120:'M2',180:'M3',300:'M5',600:'M10',900:'M15',1800:'M30',3600:'H1',14400:'H4'};
 const FEES={forex:0.0002,commodities:0.0003,cryptocurrency:0.001,indices:0.0004,stocks:0.0005};
 const MARKETS={commodities:'Metals & commodities',forex:'Forex',cryptocurrency:'Crypto',indices:'Stock indices',stocks:'Stocks'};
 const RANK={commodities:0,forex:1,cryptocurrency:2,indices:3,stocks:4};
@@ -365,13 +369,13 @@ function sizeOrder({equity,balance,riskUsd,rr,entry,sl,side,fee,mults,forced}){
  return{entry,sl,side,mult,stake,risk,rr,tpAmt,commission,fee,tp:entry+side*entry*(tpAmt+commission)/(stake*mult)};
 }
 /* Quote, learn the real commission, resize once, refuse costly trades, then buy with SL and TP attached */
-async function placeOrder(ask,{currency,sym,plan,resize,maxSlip}){
+async function placeOrder(ask,{currency,sym,plan,resize,maxSlip,maxFee=25}){
  const quote=p=>ask({proposal:1,amount:p.stake,basis:'stake',contract_type:p.side>0?'MULTUP':'MULTDOWN',currency,underlying_symbol:sym,multiplier:p.mult,limit_order:{stop_loss:p.risk,take_profit:p.tpAmt}}).then(j=>j.proposal);
  let o=plan,q=await quote(o);
  let real=q.commission!=null?+q.commission/(o.stake*o.mult):o.fee;
  if(Math.abs(real-o.fee)>o.fee*0.2){const n=resize(real);if(n.err)throw Error(n.err);o={...o,...n};q=await quote(o);real=q.commission!=null?+q.commission/(o.stake*o.mult):o.fee}
  const commission=o.stake*o.mult*real;
- if(commission>o.risk*0.25)throw Object.assign(Error('cost too high: commission $'+commission.toFixed(2)+' is over a quarter of the $'+o.risk+' risk (stop too tight for this timeframe)'),{fee:real});
+ if(commission>o.risk*maxFee/100)throw Object.assign(Error('cost too high: commission $'+commission.toFixed(2)+' is over '+maxFee+'% of the $'+o.risk+' risk (stop too tight for this timeframe)'),{fee:real});
  if(maxSlip&&q.spot&&Math.abs(q.spot-o.entry)>maxSlip)throw Error('price moved too far from the signal');
  try{const b=(await ask({buy:q.id,price:+q.ask_price})).buy;return{buy:b,plan:{...o,commission},fee:real}}
  catch(e){if(e.unknown||e.message==='Connection lost')e.unknownOrder=true;throw e}
@@ -444,7 +448,9 @@ let trades=store.get('trades',[]), rules=store.get('rules',[]), locks=store.get(
 let data={}, sel=store.get('sel','frxXAUUSD'), tf=store.get('tf',900), auto=false, acct=null, accounts=[], balance=null, external={}, pending={}, plan=null;
 PAIRS=store.get('names',{});DIGITS=store.get('digits',{});
 let results={}, signals=[], fees=store.get('fees',{}), secret={token:'',app:''}, blockedUntil=store.get('blockedUntil',{});
-let scanTfs=store.get('scanTfs',TFS), scanMk=store.get('scanMk',Object.keys(MARKETS));
+let scanTfs=store.get('scanTfs',TFS.filter(g=>g<=900)), scanMk=store.get('scanMk',Object.keys(MARKETS));
+/* scalping: M30 and H1 start unticked; tick them again in Alerts & scanner if wanted */
+if(!store.get('scalpV1',false)){scanTfs=scanTfs.filter(g=>g<=900);store.set('scanTfs',scanTfs);store.set('scalpV1',true)}
 const mkt=s=>markets.find(m=>m.sym===s);
 const nameOf=s=>PAIRS[s]||s;
 const feeFor=s=>fees[s]??FEES[mkt(s)?.market]??0.0005;
@@ -462,7 +468,10 @@ function analyse(sym){
 const stale=sym=>{const d=data[sym],now=Date.now()/1000;return !d?.c?.length||Date.now()-d.at>90000||now-d.c.at(-1).t>tf*2};
 
 /* ================= RISK ================= */
-const cfg=()=>({riskusd:Math.max(1,num($('riskusd').value,5)),rr:clamp(num($('rr').value,2),1,10),dll:clamp(num($('dll').value,3),1,10),maxpos:Math.round(clamp(num($('maxpos').value,3),1,20)),maxday:Math.round(clamp(num($('maxday').value,6),1,100)),autobe:$('autobe').value==='1'});
+let FREE=store.get('free',true);   /* threshold hit = trade: no count, correlation or price-moved blocks (commission limit still applies) */
+const capKey=()=>acct?.account_type==='real'?'cap_real':'cap_demo';
+const capOn=()=>store.get(capKey(),capKey()==='cap_real');
+const cfg=()=>({riskusd:Math.max(1,num($('riskusd').value,5)),rr:clamp(num($('rr').value,2),1,10),dll:clamp(num($('dll').value,3),1,10),maxpos:Math.round(clamp(num($('maxpos').value,3),1,20)),maxday:Math.round(clamp(num($('maxday').value,6),1,100)),maxfee:clamp(num($('maxfee').value,25),5,50),autobe:$('autobe').value==='1'});
 const mine=()=>acct?trades.filter(t=>t.account===acct.account_id):[];
 const openTrades=()=>mine().filter(t=>t.status==='open');
 const equity=()=>balance==null?null:balance+openTrades().reduce((q,t)=>q+t.stake+(t.pl||0),0);
@@ -472,7 +481,7 @@ function dayPnl(since=0){
  for(const id in external){const e=external[id];if(!known.has(id)&&dayKey(e.time*1000)===k&&e.time>since)s+=e.profit}
  return s;
 }
-const lockState=()=>{const l=acct&&locks[acct.account_id];return l&&l.day===dayKey()?l:{day:dayKey(),locked:false,since:0}};
+const lockState=()=>{const l=capOn()&&acct&&locks[acct.account_id];return l&&l.day===dayKey()?l:{day:dayKey(),locked:false,since:0}};
 function startBalance(){
  if(!acct||balance==null)return 0;const k=acct.account_id;
  if(dayBase[k]?.day!==dayKey()){dayBase[k]={day:dayKey(),v:balance+openTrades().reduce((q,t)=>q+t.stake,0)-dayPnl()};store.set('daybase',dayBase)}
@@ -480,7 +489,7 @@ function startBalance(){
 }
 const capAmount=()=>startBalance()*cfg().dll/100;
 function checkLock(){
- if(!acct||balance==null)return;const L=lockState(),loss=-dayPnl(L.since),cap=capAmount();
+ if(!acct||balance==null||!capOn())return;const L=lockState(),loss=-dayPnl(L.since),cap=capAmount();
  if(!L.locked&&cap>0&&loss>=cap-0.005){locks[acct.account_id]={...L,locked:true};store.set('locks',locks);setAuto(false);
   note('Daily Drawdown Lock triggered. Realised loss $'+loss.toFixed(2)+' reached the $'+cap.toFixed(2)+' cap. Auto-Trade is OFF and new entries are blocked.',true)}
 }
@@ -502,11 +511,11 @@ function gate(sym,side,risk,at){
  if(broker.uncertain)return'An earlier order is unconfirmed. Waiting for Deriv to confirm open positions.';
  const open=openTrades(),n=open.length+Object.keys(pending).length;
  if(open.some(t=>t.sym===sym))return'A '+PAIRS[sym]+' trade is already open.';
- if(n>=c.maxpos)return'Maximum open trades reached ('+c.maxpos+').';
- if(mine().filter(t=>t.openTime&&dayKey(t.openTime*1000)===dayKey()).length+Object.keys(pending).length>=c.maxday)return'Maximum trades for today reached ('+c.maxday+').';
+ if(!FREE&&n>=c.maxpos)return'Maximum open trades reached ('+c.maxpos+').';
+ if(!FREE&&mine().filter(t=>t.openTime&&dayKey(t.openTime*1000)===dayKey()).length+Object.keys(pending).length>=c.maxday)return'Maximum trades for today reached ('+c.maxday+').';
  const legs=(s,d)=>{const p=nameOf(s).split('/');return p.length===2?[[p[0],d],[p[1],-d]]:[]};
- for(const[ccy,d]of legs(sym,side)){const same=open.filter(t=>legs(t.sym,t.side).some(x=>x[0]===ccy&&x[1]===d)).length;if(same>=2)return'Already two trades '+(d>0?'long ':'short ')+ccy+'. Correlated exposure limit.'}
- if(-dayPnl(L.since)+openRisk()+risk>capAmount()+0.01)return'This trade could push the day past the loss cap.';
+ for(const[ccy,d]of legs(sym,side)){const same=open.filter(t=>legs(t.sym,t.side).some(x=>x[0]===ccy&&x[1]===d)).length;if(!FREE&&same>=2)return'Already two trades '+(d>0?'long ':'short ')+ccy+'. Correlated exposure limit.'}
+ if(capOn()&&-dayPnl(L.since)+openRisk()+risk>capAmount()+0.01)return'This trade could push the day past the loss cap.';
  return null;
 }
 
@@ -586,8 +595,8 @@ const broker={
  async open(o,maxSlip){
   const held=((await this.ask({portfolio:1})).portfolio?.contracts||[]).filter(c=>/^MULT/.test(c.contract_type));
   if(held.some(c=>(c.underlying_symbol||c.symbol)===o.sym))throw Error('a trade on this market is already open on the account');
-  if(held.length>=cfg().maxpos)throw Error('the account already holds '+held.length+' open trades');
-  return placeOrder(x=>this.ask(x),{currency:acct.currency,sym:o.sym,plan:o,maxSlip,resize:fee=>sizeTrade(o.sym,o.side,o.entry,o.sl,o.risk,o.rr,fee)});
+  if(!FREE&&held.length>=cfg().maxpos)throw Error('the account already holds '+held.length+' open trades');
+  return placeOrder(x=>this.ask(x),{currency:acct.currency,sym:o.sym,plan:o,maxSlip:FREE?0:maxSlip,maxFee:cfg().maxfee,resize:fee=>sizeTrade(o.sym,o.side,o.entry,o.sl,o.risk,o.rr,fee)});
  },
  async close(id){return(await this.ask({sell:+id,price:0})).sell},
  async modify(id,limit_order){return(await this.ask({contract_update:1,contract_id:+id,limit_order})).contract_update},
@@ -642,9 +651,9 @@ function onScan(r){
  const skip=why=>{sig.outcome='not traded: '+why;note('Not traded '+nameOf(r.sym)+' '+TFN[r.tf]+': '+why);paintInbox();render()};
  if(STRICT&&s.score<AUTOMIN)return skip('score '+s.score+'/'+s.total+' is below the Auto-Trade minimum of '+AUTOMIN);
  if(blackout())return skip('inside a no-trade time window');
- if(Date.now()/1000<(blockedUntil[r.sym]||0))return skip('you closed this market on this candle');
- const n=new Date();if(mkt(r.sym)?.market!=='cryptocurrency'&&n.getUTCDay()===5&&n.getUTCHours()>=18)return skip('no new bot entries late Friday');
- if(Math.abs(r.price-s.entry)>0.5*s.atr)return skip('price ran more than 0.5 ATR past the signal');
+ if(!FREE&&Date.now()/1000<(blockedUntil[r.sym]||0))return skip('you closed this market on this candle');
+ const n=new Date();if(!FREE&&mkt(r.sym)?.market!=='cryptocurrency'&&n.getUTCDay()===5&&n.getUTCHours()>=18)return skip('no new bot entries late Friday');
+ if(!FREE&&Math.abs(r.price-s.entry)>0.5*s.atr)return skip('price ran more than 0.5 ATR past the signal');
  const c=cfg(),o=sizeTrade(r.sym,s.dir,r.price,s.sl,c.riskusd,c.rr);
  if(o.err)return skip(o.err);
  o.tf=r.tf;
@@ -915,7 +924,7 @@ function paint(){
  }
  set('signals',signals.length?signals.slice(0,8).map(g=>`<div class="line"><div><b class="${g.side>0?'up':'dn'}">${g.side>0?'BUY':'SELL'} ${esc(nameOf(g.sym))} ${TFN[g.tf]} · ${g.score}</b><div class="mu">${new Date(g.at).toLocaleTimeString()} at ${fx(g.price,g.sym)} · ${esc(g.outcome)}</div></div><button data-go="${esc(g.sym)}|${g.tf}">View</button></div>`).join(''):'None yet.');
  scanMeter();
- const use=cfg(),ri=$('riskinfo'),eqv=equity(),over=eqv!=null&&use.riskusd>capAmount();
+ const use=cfg(),ri=$('riskinfo'),eqv=equity(),over=capOn()&&eqv!=null&&use.riskusd>capAmount();
  ri.textContent=eqv==null?'Win target $'+(use.riskusd*use.rr).toFixed(2)+' per trade':over?'No trade can open: $'+use.riskusd+' risk is above your daily loss cap of $'+capAmount().toFixed(2)+'.':'Win target $'+(use.riskusd*use.rr).toFixed(2)+' · risk is '+(use.riskusd/eqv*100).toFixed(1)+'% of your account';
  ri.className=over?'dn':eqv&&use.riskusd/eqv>0.02?'au':'mu';
  const d=data[sel],s=d?.s;
@@ -936,9 +945,10 @@ function paint(){
  $('bal').textContent='Balance '+(balance==null?'—':'$'+balance.toFixed(2));
  const dp=dayPnl();$('day').textContent='Today '+(acct?money(dp):'—');$('day').className='pill '+(dp>0?'up':dp<0?'dn':'');
  const cap=capAmount(),loss=Math.max(0,-dayPnl(lockState().since));
- $('ddtext').textContent=locked?'DAILY LOCK ACTIVE':acct?'Realised loss $'+loss.toFixed(2)+' of $'+cap.toFixed(2):'Connect to track drawdown';
+ $('free').checked=FREE;$('capon').checked=capOn();
+ $('ddtext').textContent=!capOn()?'Daily loss cap is OFF':locked?'DAILY LOCK ACTIVE':acct?'Realised loss $'+loss.toFixed(2)+' of $'+cap.toFixed(2):'Connect to track drawdown';
  $('ddtext').className=locked?'dn':'';
- $('ddbar').style.width=(locked?100:cap?clamp(loss/cap*100,0,100):0)+'%';$('ddbar').style.background=locked||loss>cap*0.66?'var(--dn)':'var(--au)';
+ $('ddbar').style.width=(!capOn()?0:locked?100:cap?clamp(loss/cap*100,0,100):0)+'%';$('ddbar').style.background=locked||loss>cap*0.66?'var(--dn)':'var(--au)';
  $('reset').disabled=!locked;
  $('openrisk').textContent=open.length?'Open risk $'+openRisk().toFixed(2):'';
  /* positions: keep DOM nodes so buttons never vanish under the pointer */
@@ -1199,14 +1209,24 @@ $('reset').onclick=()=>{
  if(!acct)return;
  if(prompt('The lock protects you from chasing losses. Type RESET to unlock anyway.')!=='RESET')return;
  locks[acct.account_id]={day:dayKey(),locked:false,since:Math.floor(Date.now()/1000)};store.set('locks',locks);note('Daily lock reset by you. Auto-Trade stays OFF until you turn it on.');render()};
+$('free').onchange=()=>{FREE=$('free').checked;store.set('free',FREE);render()};
+$('capon').onchange=()=>{
+ if(!$('capon').checked&&acct?.account_type==='real'&&!confirm('Turn off the daily loss cap on your REAL account? Auto-Trade could then keep losing until the balance is gone.')){$('capon').checked=true;return}
+ store.set(capKey(),$('capon').checked);checkLock();render()};
 $('pair').onchange=()=>select($('pair').value);
 $('jump').onclick=()=>readyHit&&show(readyHit.sym,readyHit.tf);
 $('riskusd').oninput=$('rr').oninput=render;
 $('fit').onclick=reset;$('bt').onclick=()=>{const was=STRICT,min=MIN;STRICT=false;const out=['Basic (5 checks): '+backtest()];
  STRICT=true;for(MIN of[8,9,10])out.push(MIN+' of 10 or better: '+backtest());
  STRICT=was;MIN=min;$('btout').textContent=out.join('\n\n')};
-for(const id of['riskusd','rr','dll','maxpos','maxday','autobe']){const saved=store.get('cfg_'+id,null);if(saved!=null)$(id).value=saved;$(id).onchange=()=>{const c=cfg();if(id!=='autobe')$(id).value=c[id];store.set('cfg_'+id,$(id).value);checkLock();render()}}
+for(const id of['riskusd','rr','dll','maxpos','maxday','maxfee','autobe']){const saved=store.get('cfg_'+id,null);if(saved!=null)$(id).value=saved;$(id).onchange=()=>{const c=cfg();if(id!=='autobe')$(id).value=c[id];store.set('cfg_'+id,$(id).value);checkLock();render()}}
 ['multsel','csl','ctp'].forEach(i=>$(i).oninput=render);
+
+$('refresh').onclick=()=>{
+ if(Object.keys(pending).length)return alert('An order is being placed. Try again in a few seconds.');
+ if(auto&&acct?.account_type!=='demo'&&!confirm('Refreshing turns Auto-Trade off on a REAL account. Refresh now?'))return;
+ location.reload();
+};
 
 /* ---- ONENU chat bubble ---- */
 function toggleChat(v){const was=$('onenu').classList.contains('open'),open=$('onenu').classList.toggle('open',v);$('fab').setAttribute('aria-expanded',open);
@@ -1412,7 +1432,7 @@ paint=function(){
  if(!on)return;
  const el=$('riskinfo'),p=plan;
  if(!p||p.err){el.textContent=p?.err||'Waiting for data.';el.className='au';return}
- const over=p.risk>capAmount();
+ const over=capOn()&&p.risk>capAmount();
  el.textContent=p.lot+' lot = $'+p.exposure.toFixed(0)+' exposure · loss at stop $'+p.risk.toFixed(2)+' ('+p.riskPct+'%) · target $'+p.tpAmt.toFixed(2)+(over?' · above your daily loss cap, so it will be refused':'');
  el.className=over?'dn':p.riskPct>2?'au':'mu';
 };
