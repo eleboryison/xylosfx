@@ -55,7 +55,8 @@ label{display:grid;gap:2px;font-size:11px;color:var(--mu);flex:1 1 110px}
 #fab{position:fixed;right:16px;bottom:16px;z-index:33;width:76px;height:76px;border-radius:50%;padding:0;line-height:0;box-shadow:0 6px 20px #000a}#fab svg{width:100%;height:100%;display:block}
 #rules{max-height:14vh;flex:none;overflow:auto;border-top:1px solid var(--l);border-bottom:1px solid var(--l)}
 #chat{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
-.msg{padding:8px 10px;border-radius:10px;background:#141d33;white-space:pre-wrap;max-width:94%}.msg.me{align-self:flex-end;background:#3a2f12}
+.msg{padding:9px 13px;border-radius:16px 16px 16px 4px;background:#141d33;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;max-width:88%;align-self:flex-start;flex:none}.msg.me{align-self:flex-end;background:var(--au);color:#141007;border-radius:16px 16px 4px 16px}
+#notices{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}#nbell{position:relative}#notices .line{align-items:center}#notices button{flex:none}#ncount{position:absolute;top:-6px;right:-6px;min-width:19px;padding:0 5px;border-radius:12px;background:var(--dn);color:#1a0509;font-size:11px}
 #modal{position:fixed;inset:0;z-index:40;background:#000a;display:none;place-items:center;padding:16px}
 #modal.open{display:grid}#modal>div{background:#0f1626;border:1px solid var(--au);border-radius:16px;padding:18px;width:min(460px,100%);max-height:90vh;overflow:auto}
 @media(max-width:900px){.desk,.scanbar{grid-template-columns:1fr}#cv{flex:none;height:56vh;min-height:340px}}
@@ -183,8 +184,9 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
 <g font-size="16" font-weight="800" letter-spacing="2" fill="#141007" text-anchor="middle"><text><textPath href="#fabtop" startOffset="50%">ONENU</textPath></text><text><textPath href="#fabbot" startOffset="50%">AI</textPath></text></g>
 <text x="50" y="60" font-size="28" text-anchor="middle">💬</text></svg></button>
 <aside id="onenu" aria-label="ONENU assistant">
- <div class="row between" style="flex-wrap:nowrap"><div><b class="au">ONENU</b><div class="mu" id="aimode">Offline mode: desk commands and questions.</div></div><button id="shut" aria-label="Close chat">✕</button></div>
- <div class="row between"><span class="mu">Orders run only while this app stays open and connected.</span><button data-page="ai">AI chat keys</button></div>
+ <div class="row between" style="flex-wrap:nowrap"><div><b class="au">ONENU</b><div class="mu" id="aimode">Offline mode: desk commands and questions.</div></div><div class="row" style="flex:none;flex-wrap:nowrap"><button id="nbell" aria-label="Notifications" aria-expanded="false">🔔<b id="ncount" hidden></b></button><button id="shut" aria-label="Close chat">✕</button></div></div>
+ <div class="row between" style="flex-wrap:nowrap"><span class="mu">Orders run only while this app stays open and connected.</span><button data-page="ai" style="flex:none;font-size:12px">AI chat keys</button></div>
+ <div id="notices" hidden></div>
  <div id="rules"></div>
  <div id="chat" aria-live="polite"></div>
  <form id="ask" class="row" style="flex-wrap:nowrap"><input id="q" style="flex:1" placeholder="Ask, or give an order. Type help" autocomplete="off"><button class="go">Send</button></form>
@@ -744,8 +746,21 @@ async function stopAll(source='CLOSED MANUALLY'){
 /* ================= ONENU ================= */
 const saveRules=()=>{store.set('rules',rules.slice(0,60));paintRules()};
 let chatLog=[];
-function post(text,me){chatLog.push(1);const d=document.createElement('div');d.className='msg'+(me?' me':'');d.textContent=text;const c=$('chat');c.appendChild(d);while(c.children.length>120)c.firstChild.remove();c.scrollTop=c.scrollHeight}
-function note(t,banner){post('['+new Date().toLocaleTimeString()+'] '+t);say(t);if(banner&&document.hidden&&window.Notification&&Notification.permission==='granted')try{new Notification('XYLOS FX',{body:t})}catch(e){}}
+function post(text,me){chatLog.push(1);const d=document.createElement('div');d.className='msg'+(me?' me':'');d.textContent=text;const c=$('chat');const atEnd=c.scrollHeight-c.scrollTop-c.clientHeight<60;c.appendChild(d);while(c.children.length>120)c.firstChild.remove();if(me||atEnd)c.scrollTop=c.scrollHeight}
+let inbox=[],unread=0;
+function paintInbox(){
+ $('ncount').textContent=unread>99?'99+':unread;$('ncount').hidden=!unread;
+ $('notices').innerHTML=inbox.map(n=>`<div class="line"><div>${esc(n.text)}<div class="mu">${new Date(n.at).toLocaleTimeString()}</div></div>${n.go?`<button class="go" data-go="${esc(n.go)}">View</button>`:''}</div>`).join('')||'<div class="mu">No notifications yet.</div>';
+}
+function hold(text,go){inbox.unshift({text,go,at:Date.now()});inbox.length=Math.min(inbox.length,50);if($('notices').hidden)unread++;paintInbox()}
+function showInbox(v){$('notices').hidden=!v;$('chat').hidden=$('ask').hidden=v;$('rules').hidden=v;$('nbell').setAttribute('aria-expanded',v);if(v)unread=0;paintInbox()}
+/* plain text only: remove the formatting marks that AI models add */
+const clean=t=>String(t).replace(/^\s*```.*$/gm,'').replace(/`/g,'').replace(/\*\*|__(?=\S)|(?<=\S)__/g,'')
+ .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'$1 ($2)').replace(/^\s{0,3}#{1,6}\s+/gm,'').replace(/^\s*>\s?/gm,'')
+ .replace(/^\s*\|?[\s:|-]*-{3,}[\s:|-]*$/gm,'').replace(/^\s*\|(.*)\|\s*$/gm,(m,r)=>r.split('|').map(x=>x.trim()).join(', '))
+ .replace(/^(\s*)[*+-]\s+/gm,'$1• ').replace(/(^|[\s(])\*(?!\s)([^*\n]+?)\*(?=[\s).,!?:;]|$)/gm,'$1$2')
+ .replace(/\n{3,}/g,'\n\n').trim();
+function note(t,banner){hold(t);say(t);if(banner&&document.hidden&&window.Notification&&Notification.permission==='granted')try{new Notification('XYLOS FX',{body:t})}catch(e){}}
 
 const PAIR_RE='([a-z0-9]{3}\\s*\\/\\s*[a-z]{3}|eur\\s?usd|gbp\\s?usd|usd\\s?jpy|aud\\s?usd|eur\\s?jpy|gbp\\s?jpy|xau\\s?usd|btc\\s?usd|eth\\s?usd|gold|silver|bitcoin|ethereum)';
 const ALIAS={gold:'xauusd',silver:'xagusd',bitcoin:'btcusd',ethereum:'ethusd'};
@@ -805,8 +820,8 @@ function answer(q){
   const s=sym||sel,d=data[s],t=mine().find(x=>x.sym===s);let out='';
   if(t)out+='Latest '+PAIRS[s]+' trade ('+t.source+', '+when(t.openTime)+'): '+t.why+'\n\n';
   if(!d?.s)return out+'No live analysis for '+PAIRS[s]+' yet.';
-  const fail=d.s.checks.filter(c=>!c.ok).map(c=>'✗ '+c.t+': '+c.n);
-  if(d.s.tooWide)fail.push('✗ Swing stop is wider than 3.5 ATR');
+  const fail=d.s.checks.filter(c=>!c.ok).map(c=>'• '+c.t+': '+c.n);
+  if(d.s.tooWide)fail.push('• Swing stop is wider than 3.5 ATR');
   if(!auto)fail.push('• Auto-Trade is OFF');if(lockState().locked)fail.push('• Daily lock is active');if(blackout())fail.push('• Inside a no-trade time window');
   if(d.s.dir&&!sideAllowed(s,d.s.dir))fail.push('• A standing instruction blocks this side');
   return out+PAIRS[s]+' now:\n'+(fail.join('\n')||'All rules pass. Entry happens only just after a candle closes, subject to your risk limits.');
@@ -851,7 +866,7 @@ function runRules(){
  if(changed)saveRules();
 }
 function paintRules(){
- $('rules').innerHTML='<b>Active Instructions</b>'+(rules.length?rules.map(r=>`<div class="line"><div><span class="${r.status==='WATCHING'?'au':r.status==='TRIGGERED'?'up':'mu'}">${r.status}</span> ${esc(r.text)}<div class="mu">${new Date(r.at).toLocaleString()}${r.account?' · '+esc(r.account):''}${r.note?' · '+esc(r.note):''}</div></div><button data-del="${r.id}">Delete</button></div>`).join(''):'<div class="mu">None. Type help for examples.</div>');
+ $('rules').style.display=rules.length?'':'none';$('rules').innerHTML='<b>Active Instructions</b>'+(rules.length?rules.map(r=>`<div class="line"><div><span class="${r.status==='WATCHING'?'au':r.status==='TRIGGERED'?'up':'mu'}">${r.status}</span> ${esc(r.text)}<div class="mu">${new Date(r.at).toLocaleString()}${r.account?' · '+esc(r.account):''}${r.note?' · '+esc(r.note):''}</div></div><button data-del="${r.id}">Delete</button></div>`).join(''):'<div class="mu">None. Type help for examples.</div>');
 }
 
 /* ================= UI ================= */
@@ -1165,7 +1180,9 @@ for(const id of['riskusd','rr','dll','maxpos','maxday','autobe']){const saved=st
 ['multsel','csl','ctp'].forEach(i=>$(i).oninput=render);
 
 /* ---- ONENU chat bubble ---- */
-function toggleChat(v){const open=$('onenu').classList.toggle('open',v);$('fab').setAttribute('aria-expanded',open);if(open)$('chat').scrollTop=$('chat').scrollHeight}
+function toggleChat(v){const was=$('onenu').classList.contains('open'),open=$('onenu').classList.toggle('open',v);$('fab').setAttribute('aria-expanded',open);
+ if(open){$('toast').classList.remove('open');if(!was)$('chat').scrollTop=$('chat').scrollHeight}else showInbox(false)}
+$('nbell').onclick=()=>showInbox($('notices').hidden);paintInbox();
 $('fab').onclick=()=>toggleChat();$('shut').onclick=()=>toggleChat(false);
 
 /* ---- side bar, pages, bottom tabs ---- */
@@ -1173,7 +1190,7 @@ const openSide=v=>{$('side').classList.toggle('open',v);$('veil').classList.togg
 function openPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('open',p.id==='pg-'+id));openSide(false);if(id)toggleChat(false)}
 document.addEventListener('click',e=>{
  const p=e.target.closest('[data-page]');if(p)return openPage(p.dataset.page);
- const g=e.target.closest('[data-go]');if(g){const[sym,t]=g.dataset.go.split('|');$('toast').classList.remove('open');openPage('');show(sym,+t);$('chartp').scrollIntoView({behavior:'smooth',block:'start'})}
+ const g=e.target.closest('[data-go]');if(g){const[sym,t]=g.dataset.go.split('|');$('toast').classList.remove('open');toggleChat(false);openPage('');setCollapsed(false);show(sym,+t);$('chartp').scrollIntoView({behavior:'smooth',block:'start'})}
  const t=e.target.closest('[data-tf]');if(t)show(sel,+t.dataset.tf);
  if(e.target.id==='more'){showN+=30;render()}
 });
@@ -1198,7 +1215,8 @@ function notify(title,body){if(!window.Notification||Notification.permission!=='
 let toastT;
 function alertSignal(g){
  const title=(g.side>0?'BUY':'SELL')+' signal '+g.score+': '+nameOf(g.sym)+' '+TFN[g.tf],body='Price '+fx(g.price,g.sym)+(auto?'. Auto-Trade is checking its rules.':'. Auto-Trade is off.');
- chime();notify(title,body);note(title+'. '+body);
+ chime();notify(title,body);hold(title+'. '+body,g.sym+'|'+g.tf);say(title);
+ if($('onenu').classList.contains('open'))return;   /* the bell holds it, nothing pops over the chat */
  $('toast').innerHTML=`<b class="${g.side>0?'up':'dn'}">${esc(title)}</b><div class="mu">${esc(body)}</div><div class="row" style="margin-top:8px"><button class="go" data-go="${esc(g.sym)}|${g.tf}">View chart</button><button id="dismiss">Dismiss</button></div>`;
  $('toast').classList.add('open');$('dismiss').onclick=()=>$('toast').classList.remove('open');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('open'),15000);
 }
@@ -1272,7 +1290,7 @@ function snapshot(){
 }
 async function chat(q){
  const p=prov(),model=$('model').value;
- const system='You are ONENU, the assistant inside the XYLOS FX trading app, created by Endurance Peter. Chat naturally and helpfully about any subject. You cannot place, change or close trades and must never say you did. Do not promise profits. Use the desk data below only when relevant, and never invent desk data. You have no live web access.\n\nDESK DATA\n'+snapshot()+(findSym(q)?'\nAsked about:\n'+describe(findSym(q)):'');
+ const system='You are ONENU, the assistant inside the XYLOS FX trading app, created by Endurance Peter. Chat naturally and helpfully about any subject. You cannot place, change or close trades and must never say you did. Do not promise profits. Use the desk data below only when relevant, and never invent desk data. You have no live web access. Reply in short plain sentences with no Markdown: no asterisks, hashes, tables or code marks.\n\nDESK DATA\n'+snapshot()+(findSym(q)?'\nAsked about:\n'+describe(findSym(q)):'');
  aiHistory.push({role:'user',content:q});aiHistory=aiHistory.slice(-12);
  while(aiHistory[0]?.role!=='user')aiHistory.shift();
  let text;
@@ -1285,7 +1303,7 @@ const ORDERISH=/^(please )?(buy|sell|close|pause|stop|cancel|only|avoid|no trad|
 $('ask').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('q').value='';post(q,true);
  try{
   const done=command(q);if(done!=null)return post(done);
-  if($('aion').checked&&aiKeys[prov()]&&!ORDERISH.test(q)&&!/^help$/i.test(q)){post('…');const wait=$('chat').lastChild;try{wait.textContent=await chat(q)}catch(err){aiHistory.pop();wait.textContent='AI reply failed: '+err.message+'\n\n'+answer(q)}$('chat').scrollTop=$('chat').scrollHeight;return}
+  if($('aion').checked&&aiKeys[prov()]&&!ORDERISH.test(q)&&!/^help$/i.test(q)){post('…');const wait=$('chat').lastChild;try{wait.textContent=clean(await chat(q))}catch(err){aiHistory.pop();wait.textContent='AI reply failed: '+err.message+'\n\n'+answer(q)}$('chat').scrollTop=$('chat').scrollHeight;return}
   post(answer(q));
  }catch(err){console.error(err);post('Something went wrong reading that: '+err.message+'. Nothing was executed.')}
 };
