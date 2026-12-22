@@ -50,9 +50,11 @@ label{display:grid;gap:2px;font-size:11px;color:var(--mu);flex:1 1 110px}
 .bar{height:9px;background:#1c2640;border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:var(--au)}
 .tw{overflow:auto;max-height:340px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--l)}th{color:var(--mu);font-weight:400;font-size:11px}
 .kpis{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.kpis div{border:1px solid var(--l);border-radius:10px;padding:6px 14px}.kpis b{display:block;font-size:16px}
-#onenu{display:flex;flex-direction:column;gap:10px;scroll-margin-top:130px}
-#rules{max-height:26vh;overflow:auto;border-top:1px solid var(--l);border-bottom:1px solid var(--l)}
-#chat{height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#onenu{position:fixed;right:12px;bottom:104px;z-index:32;width:min(380px,calc(100% - 24px));height:min(540px,70vh);display:none;flex-direction:column;gap:8px;padding:12px;background:#0b1120;border:1px solid var(--au);border-radius:18px;box-shadow:0 12px 40px #000c}
+#onenu.open{display:flex}
+#fab{position:fixed;right:16px;bottom:16px;z-index:33;width:76px;height:76px;border-radius:50%;padding:0;line-height:0;box-shadow:0 6px 20px #000a}#fab svg{width:100%;height:100%;display:block}
+#rules{max-height:14vh;flex:none;overflow:auto;border-top:1px solid var(--l);border-bottom:1px solid var(--l)}
+#chat{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .msg{padding:8px 10px;border-radius:10px;background:#141d33;white-space:pre-wrap;max-width:94%}.msg.me{align-self:flex-end;background:#3a2f12}
 #modal{position:fixed;inset:0;z-index:40;background:#000a;display:none;place-items:center;padding:16px}
 #modal.open{display:grid}#modal>div{background:#0f1626;border:1px solid var(--au);border-radius:16px;padding:18px;width:min(460px,100%);max-height:90vh;overflow:auto}
@@ -70,7 +72,7 @@ button,select,input{min-height:40px}
 #side.open{transform:none}#side button{text-align:left}
 #veil{position:fixed;inset:0;background:#0009;z-index:45;display:none}#veil.open{display:block}
 .page{position:fixed;inset:0;z-index:35;background:var(--bg);overflow:auto;overscroll-behavior:contain;padding:14px 14px 90px;display:none}.page.open{display:block}.page>div{max-width:620px;margin:0 auto;display:grid;gap:12px}
-#toast{position:fixed;left:12px;right:12px;bottom:76px;margin:auto;max-width:440px;z-index:60;background:#101a30;border:1px solid var(--au);border-radius:16px;padding:12px;display:none;box-shadow:0 10px 30px #000a}#toast.open{display:block}
+#toast{position:fixed;left:12px;right:12px;bottom:156px;margin:auto;max-width:440px;z-index:60;background:#101a30;border:1px solid var(--au);border-radius:16px;padding:12px;display:none;box-shadow:0 10px 30px #000a}#toast.open{display:block}
 #lockscreen{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;place-items:center;padding:20px}#lockscreen.open{display:grid}
 #tabs{display:none}#chat,#rules{overscroll-behavior:contain}
 footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
@@ -79,7 +81,7 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
  main{padding:8px 8px 20px;gap:9px}.p{padding:11px;border-radius:14px}
  #cv{height:46vh;min-height:280px}.list{max-height:none;overflow:visible}.ctl{grid-template-columns:repeat(2,minmax(0,1fr))}
  #tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:28;background:#0b1120;border-top:1px solid var(--l);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
- #tabs button{border:0;background:none;font-size:12px}body{padding-bottom:58px}
+ #tabs button{border:0;background:none;font-size:12px}#fab{bottom:calc(68px + env(safe-area-inset-bottom))}#onenu{bottom:calc(152px + env(safe-area-inset-bottom));height:min(520px,62vh)}body{padding-bottom:58px}
  input,select{font-size:16px}
 }
 [hidden]{display:none!important}
@@ -147,14 +149,6 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
   </section>
  </div>
 
- <section class="p" id="onenu" aria-label="ONENU assistant">
- <div class="row between"><div><b class="au">ONENU</b><div class="mu" id="aimode">Offline mode: desk commands and questions.</div></div></div>
- <div class="row between"><span class="mu">Orders run only while this app stays open and connected.</span><button data-page="ai">AI chat keys</button></div>
- <div id="rules"></div>
- <div id="chat" aria-live="polite"></div>
- <form id="ask" class="row" style="flex-wrap:nowrap"><input id="q" style="flex:1" placeholder="Ask, or give an order. Type help" autocomplete="off"><button class="go">Send</button></form>
-</section>
-
  <section class="p"><h2>Signals found</h2><div id="signals" class="mu">None yet.</div></section>
 
  <section class="p" id="tradesec">
@@ -184,6 +178,17 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
 </main>
 <footer>XYLOS FX · Designed, created and developed by ENDURANCE PETER · © 2026 Endurance Peter. All rights reserved.<br>Trading carries a risk of loss. No strategy guarantees profit.</footer>
 
+<button id="fab" class="go" aria-label="Open ONENU chat" aria-expanded="false"><svg viewBox="0 0 100 100" aria-hidden="true">
+<path id="fabtop" fill="none" d="M16 50a34 34 0 0 1 68 0"/><path id="fabbot" fill="none" d="M8 50a42 42 0 0 0 84 0"/>
+<g font-size="16" font-weight="800" letter-spacing="2" fill="#141007" text-anchor="middle"><text><textPath href="#fabtop" startOffset="50%">ONENU</textPath></text><text><textPath href="#fabbot" startOffset="50%">AI</textPath></text></g>
+<text x="50" y="60" font-size="28" text-anchor="middle">💬</text></svg></button>
+<aside id="onenu" aria-label="ONENU assistant">
+ <div class="row between" style="flex-wrap:nowrap"><div><b class="au">ONENU</b><div class="mu" id="aimode">Offline mode: desk commands and questions.</div></div><button id="shut" aria-label="Close chat">✕</button></div>
+ <div class="row between"><span class="mu">Orders run only while this app stays open and connected.</span><button data-page="ai">AI chat keys</button></div>
+ <div id="rules"></div>
+ <div id="chat" aria-live="polite"></div>
+ <form id="ask" class="row" style="flex-wrap:nowrap"><input id="q" style="flex:1" placeholder="Ask, or give an order. Type help" autocomplete="off"><button class="go">Send</button></form>
+</aside>
 <div id="veil"></div>
 <nav id="side" aria-label="Menu">
  <b class="au">XYLOS FX</b>
@@ -215,7 +220,7 @@ footer{text-align:center;color:var(--mu);font-size:11px;padding:0 16px 24px}
  <section class="p" style="display:grid;gap:10px">
   <label class="switch"><input id="sound" type="checkbox" role="switch" checked><span class="tr"></span><span>Signal alarm sound</span></label>
   <label>Volume<input id="vol" type="range" min="0" max="1" step="0.1" value="0.7"></label>
-  <label class="switch"><input id="follow" type="checkbox" role="switch" checked><span class="tr"></span><span>Chart jumps to new signals</span></label>
+  <div class="mu">Alerts sound only for signals scoring 9 or 10. The chart changes only when you press View.</div>
   <label class="switch"><input id="strict" type="checkbox" role="switch"><span class="tr"></span><span>High confidence trades only</span></label>
   <div class="row"><label>Signal when score is at least<select id="minsig"><option value="8">8 of 10</option><option value="9">9 of 10</option><option value="10">10 of 10</option></select></label></div>
   <div class="row"><button id="testsound">Test alarm</button><button id="askperm">Allow notifications</button></div>
@@ -629,8 +634,7 @@ function onScan(r){
  if(Date.now()/1000-r.lastOpen>r.tf*2)return;
  seen[key]=1;
  const sig={sym:r.sym,tf:r.tf,side:s.dir,score:s.score+'/'+s.total,at:Date.now(),price:r.price,outcome:auto?'executing':'alert only (Auto-Trade off)'};signals.unshift(sig);signals.length=Math.min(signals.length,30);
- if($('follow').checked&&!document.querySelector('.page.open,#modal.open'))show(r.sym,r.tf);
- alertSignal(sig);
+ if(!STRICT||s.score>=9)alertSignal(sig);
  if(!auto||!broker.authed||!leader())return;
  const skip=why=>{sig.outcome='not traded: '+why;note('Not traded '+nameOf(r.sym)+' '+TFN[r.tf]+': '+why);render()};
  if(STRICT&&s.score<AUTOMIN)return skip('score '+s.score+'/'+s.total+' is below the Auto-Trade minimum of '+AUTOMIN);
@@ -655,7 +659,6 @@ async function execute(o,source,maxSlip,setup){
   Object.assign(t,{sym,side:o.side,source,tx:b.transaction_id,stake:+b.buy_price,mult:o.mult,slAmt:t.slAmt??o.risk,tpAmt:t.tpAmt??o.tpAmt,risk:o.risk,entry:t.entry??o.entry,sl:t.sl??o.sl,tp:t.tp??o.tp,commission:t.commission??o.commission,openTime:b.purchase_time||Math.floor(Date.now()/1000),tf:otf,
    why:setup&&source==='BOT'?setup.checks.map(x=>x.t+': '+x.n).join(' | '):source==='MANUAL'?'Manual order':'ONENU standing instruction'});
   saveTrades();broker.watch(t.id);
-  if($('follow').checked)show(sym,otf);
   note('Opened '+(o.side>0?'BUY ':'SELL ')+PAIRS[sym]+' ('+source+'). Stake $'+t.stake.toFixed(2)+' x'+o.mult+', risk $'+o.risk.toFixed(2)+', target $'+o.tpAmt.toFixed(2)+'.',true);
   return true;
  }catch(e){
@@ -1161,9 +1164,13 @@ $('fit').onclick=reset;$('bt').onclick=()=>{const was=STRICT,min=MIN;STRICT=fals
 for(const id of['riskusd','rr','dll','maxpos','maxday','autobe']){const saved=store.get('cfg_'+id,null);if(saved!=null)$(id).value=saved;$(id).onchange=()=>{const c=cfg();if(id!=='autobe')$(id).value=c[id];store.set('cfg_'+id,$(id).value);checkLock();render()}}
 ['multsel','csl','ctp'].forEach(i=>$(i).oninput=render);
 
+/* ---- ONENU chat bubble ---- */
+function toggleChat(v){const open=$('onenu').classList.toggle('open',v);$('fab').setAttribute('aria-expanded',open);if(open)$('chat').scrollTop=$('chat').scrollHeight}
+$('fab').onclick=()=>toggleChat();$('shut').onclick=()=>toggleChat(false);
+
 /* ---- side bar, pages, bottom tabs ---- */
 const openSide=v=>{$('side').classList.toggle('open',v);$('veil').classList.toggle('open',v)};
-function openPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('open',p.id==='pg-'+id));openSide(false)}
+function openPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('open',p.id==='pg-'+id));openSide(false);if(id)toggleChat(false)}
 document.addEventListener('click',e=>{
  const p=e.target.closest('[data-page]');if(p)return openPage(p.dataset.page);
  const g=e.target.closest('[data-go]');if(g){const[sym,t]=g.dataset.go.split('|');$('toast').classList.remove('open');openPage('');show(sym,+t);$('chartp').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -1173,7 +1180,7 @@ document.addEventListener('click',e=>{
 $('menu').onclick=$('t-menu').onclick=()=>openSide(!$('side').classList.contains('open'));$('veil').onclick=()=>openSide(false);
 $('t-home').onclick=()=>{openPage('');scrollTo({top:0,behavior:'smooth'})};
 $('t-trades').onclick=()=>{openPage('');$('tradesec').scrollIntoView({behavior:'smooth'})};
-$('t-ai').onclick=()=>{openPage('');$('onenu').scrollIntoView({behavior:'smooth'})};
+$('t-ai').onclick=()=>{openPage('');toggleChat()};
 function setCollapsed(v){$('chartp').classList.toggle('shut',v);$('collapse').textContent=v?'Show chart ▼':'Hide chart ▲';$('collapse').setAttribute('aria-expanded',!v);store.set('shut',v)}
 $('collapse').onclick=()=>setCollapsed(!$('chartp').classList.contains('shut'));setCollapsed(store.get('shut',false));
 
@@ -1197,7 +1204,7 @@ function alertSignal(g){
 }
 const paintBell=()=>{$('alarm').textContent=$('sound').checked?'🔔':'🔕';$('alarm').setAttribute('aria-pressed',$('sound').checked)};
 $('alarm').onclick=()=>{$('sound').checked=!$('sound').checked;$('sound').onchange();say('Alarm '+($('sound').checked?'on':'off'));if($('sound').checked)chime()};
-for(const id of['sound','follow']){$(id).checked=store.get('ui_'+id,true);$(id).onchange=()=>{store.set('ui_'+id,$(id).checked);paintBell()}}
+for(const id of['sound']){$(id).checked=store.get('ui_'+id,true);$(id).onchange=()=>{store.set('ui_'+id,$(id).checked);paintBell()}}
 $('vol').value=store.get('vol',0.7);$('vol').oninput=()=>store.set('vol',+$('vol').value);paintBell();
 $('testsound').onclick=()=>{if(!$('sound').checked)return say('The alarm is off.');chime()};
 $('askperm').onclick=async()=>{if(!window.Notification)return say('This browser has no notifications. The sound and on-screen alert still work.');say('Notifications: '+await Notification.requestPermission())};
