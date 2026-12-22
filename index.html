@@ -451,6 +451,8 @@ let results={}, signals=[], fees=store.get('fees',{}), secret={token:'',app:''},
 let scanTfs=store.get('scanTfs',TFS.filter(g=>g<=900)), scanMk=store.get('scanMk',Object.keys(MARKETS));
 /* scalping: M30 and H1 start unticked; tick them again in Alerts & scanner if wanted */
 if(!store.get('scalpV1',false)){scanTfs=scanTfs.filter(g=>g<=900);store.set('scanTfs',scanTfs);store.set('scalpV1',true)}
+/* metals scalping preset, applied once; change it any time in Alerts & scanner */
+if(!store.get('metalsV1',false)){scanTfs=[180,300,600];scanMk=['commodities'];store.set('scanTfs',scanTfs);store.set('scanMk',scanMk);store.set('metalsV1',true)}
 const mkt=s=>markets.find(m=>m.sym===s);
 const nameOf=s=>PAIRS[s]||s;
 const feeFor=s=>fees[s]??FEES[mkt(s)?.market]??0.0005;
